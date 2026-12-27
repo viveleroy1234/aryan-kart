@@ -22,9 +22,9 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Look behind | LB | Q | Slash |
 | Pause | Start | Esc or P | Esc or P |
 
-## Renaming power-ups
+## Renaming drivers and power-ups
 
-Press **Y** to open the Admin Menu. Choose a power-up with **Enter/A** and type a name up to 16 characters. On a controller, use left/right to pick a character, up/down to change it and **X** to delete. Confirm with **Enter/A**. Use **Save**, **Ctrl+S** or **Start** to write the names. **Esc/B** cancels an edit or closes the menu. Local races pause while editing. LAN races continue.
+Press **Y** to open the Admin Menu. Switch between power-ups and driver names with left/right. Driver names allow 12 characters. Choose a row with **Enter/A** and type a name up to 16 characters. On a controller, use left/right to pick a character, up/down to change it and **X** to delete. Confirm with **Enter/A**. Use **Save**, **Ctrl+S** or **Start** to write the names. **Esc/B** cancels an edit or closes the menu. Local races pause while editing. LAN races continue.
 
 The Windows build writes `powerups.json` beside the executable. Running from Godot writes `game/powerups.json`. Keep the game in a writable folder. Names apply to this installation and leave power-up behavior and network IDs unchanged.
 
@@ -47,7 +47,7 @@ Choose **Single player** or **2P split screen** to open **Choose Driver**. Pick 
 1. Select **New driver** or press **C** on the grid to create another character. To edit an existing driver, select them, then open the creator with **C** in race setup. Highlight the P2 kart row first to edit P2.
 2. Select **Name**, press **Enter**, type up to 12 characters and press **Enter** again. The retro font accepts English letters, numbers, spaces, hyphens, apostrophes and periods. Your name appears in the race HUD and standings.
 3. Use **Choose photo** or drop a PNG, JPEG or WebP file into the creator. Pick a front-facing headshot up to 32 MB. Use the wheel to zoom, drag to align the face, or adjust the rows with arrow keys. Rotate sideways photos in 90-degree steps.
-4. Pick hair, hair color, skin tone and kart color. **Save and return** updates the selected profiles. **Save as new driver** keeps the original and adds a copy. To remove a custom driver, highlight it on the grid, press **Delete** and confirm with Enter. Existing custom drivers from older saves appear automatically. **Esc** discards edits. Select **Restore stock driver** and save to return to a helmeted driver.
+4. Pick hair, hair color, skin tone and kart color. **Save and return** updates the selected profiles. **Save as new driver** keeps the original and adds a copy. To remove a custom driver, highlight it on the grid, press **Delete** and confirm with Enter. Existing custom drivers from older saves appear automatically. **Esc** discards edits. Select **Restore stock driver** and save to return to the selected stock driver.
 
 Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait onto the head and shows a badge next to the HUD. Hold **Q** or **LB** for a front view. The game stores a working copy up to 1024 pixels on its longest side in `user://drivers.cfg` so you can adjust it later. **Remove photo** followed by **Save and return** removes the saved copy while keeping the name and appearance. The original file is untouched.
 
@@ -62,7 +62,7 @@ Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview ve
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.
 * **Grand Prix** has four cups of four races. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
-* Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. All eight drivers share the same handling.
+* Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. The six stock characters and custom drivers use the handling of their selected vehicle. Eight-racer fields reuse some characters.
 * Release a charged drift clear of the rail to earn 20% Vril, or 35% for a super drift. Targets with red bullseyes move back and forth across the road. Hitting one gives 20% Vril at an 8% speed cost. Targets respawn after six seconds and stay out of time trials. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
 * Press the accelerator on **1** for a launch boost. Hold drift while steering at speed and release after charging. A longer drift gives a stronger boost. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
 * **Evil Eye** follows its lane. **Panzerfaust** homes in on a nearby rival. Hold look behind to fire either backward. A flashing **!** warns of an incoming projectile.

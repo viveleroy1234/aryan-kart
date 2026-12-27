@@ -183,12 +183,12 @@ func run():
 		if not r.human:
 			r.distance = game.race.racers[0].distance+8+r.slot*4
 		r.model.transform = game.track.pose(r.distance,r.x)
-	shooter.item = "SEEKER"
+	shooter.item = "PANZERFAUST"
 	game.race.fire(shooter)
 	game.race.update_items(0.05)
 	check(game.race.racers[0].incoming,"player warning")
-	shooter.item = "SUPER TURBO"
-	game.race.racers[0].item = "SEEKER"
+	shooter.item = "CHOCOLATE"
+	game.race.racers[0].item = "PANZERFAUST"
 	await capture("warning")
 	game.race.racers[0].rear = true
 	game.race.view(0,true)
