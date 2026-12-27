@@ -53,9 +53,10 @@ func start(game):
 		add_child(kart)
 		if lan.playing:
 			var profile = lan.members[lan.grid[i]].profile
-			kart.build(profile.kart_color,profile)
+			kart.build(profile.kart_color,profile,lan.members[lan.grid[i]].vehicle)
 		else:
-			kart.build(ids[i],game.profiles[i] if i<humans else null)
+			var choice = game.vehicles[i] if i<humans else (i+game.course)%game.Vehicles.MODELS.size()
+			kart.build(ids[i],game.profiles[i] if i<humans else null,choice)
 		var r = Racer.new(i,i<humans,kart)
 		if count==8 and not lan.playing:
 			# Put the players together behind the front two rows.
@@ -253,11 +254,12 @@ func traffic(dt):
 func separate(a,b) -> bool:
 	var gap = track.gap(b.distance,a.distance)
 	var dx = b.x-a.x
-	if absf(dx)>=2.28 or absf(gap)>16:
+	var size = (a.dimensions+b.dimensions)*0.5
+	if absf(dx)>=size.x or absf(gap)>16:
 		return false
 	# On a tight bend the inner lane covers less ground per path metre.
 	var scale_s = clampf(1.0-track.bend(a.distance+gap*0.5)*0.5*(a.x+b.x),0.2,1.8)
-	var overlap_s = 3.02-absf(gap)*scale_s
+	var overlap_s = size.y-absf(gap)*scale_s
 	if overlap_s<=0:
 		return false
 	var side = 1 if dx>=0 else -1
@@ -269,21 +271,21 @@ func separate(a,b) -> bool:
 			strike(b,a) if a.guard>0 else strike(a,b)
 		a.bump = 0.34
 		b.bump = 0.34
-	var overlap_x = 2.28-absf(dx)
+	var overlap_x = size.x-absf(dx)
 	if overlap_x<overlap_s:
 		var left = a if side>0 else b
 		var right = b if side>0 else a
 		# Transfer all remaining separation to the free side at a rail.
-		left.x = clampf(left.x-overlap_x*0.5,-Racer.RAIL_LIMIT,Racer.RAIL_LIMIT-2.28)
-		right.x = left.x+2.28
-		left.push = minf(left.push,-3.6 if impact else 0.0)
-		right.push = maxf(right.push,3.6 if impact else 0.0)
+		left.x = clampf(left.x-overlap_x*right.mass/(left.mass+right.mass),-left.rail,right.rail-size.x)
+		right.x = left.x+size.x
+		left.push = minf(left.push,-3.6/left.mass if impact else 0.0)
+		right.push = maxf(right.push,3.6/right.mass if impact else 0.0)
 	else:
 		rear.distance -= overlap_s/scale_s
 		rear.speed = minf(rear.speed,front.speed)
 		if impact:
-			a.push = -side*4.8
-			b.push = side*4.8
+			a.push = -side*4.8/a.mass
+			b.push = side*4.8/b.mass
 	return true
 
 func command(i):

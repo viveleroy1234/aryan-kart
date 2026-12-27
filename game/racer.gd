@@ -1,6 +1,13 @@
 extends RefCounted
 
 const RAIL_LIMIT = 9.42
+const Vehicles = preload("res://vehicles.gd")
+var dimensions = Vehicles.dimensions(0)
+var top_speed := 1.0
+var acceleration := 1.0
+var handling := 1.0
+var mass := 1.0
+var rail := RAIL_LIMIT
 var touching_rail := false
 var model
 var slot: int
@@ -45,6 +52,14 @@ func _init(index: int,local: bool,kart):
 	slot = index
 	human = local
 	model = kart
+	if kart:
+		var stats = Vehicles.stats(kart.vehicle_id)
+		dimensions = Vehicles.dimensions(kart.vehicle_id)
+		top_speed += (stats.x-3)*0.035
+		acceleration += (stats.y-3)*0.125
+		handling += (stats.z-3)*0.075
+		mass += (stats.w-3)*0.18
+		rail = 10.56-dimensions.x*0.5
 	grid(index)
 
 func grid(index: int):
@@ -63,7 +78,7 @@ func hit(direction: float) -> bool:
 	spin = 0.85
 	immune = 2.4
 	speed *= 0.33
-	push = direction*4
+	push = direction*4/mass
 	boost = 0
 	super_boost = 0
 	charge = 0
@@ -79,11 +94,12 @@ func turbo(time: float,source: String):
 # the actual approach speed and let the driver steer away immediately.
 func visual_angle() -> float:
 	if angle*x>0:
-		return angle*smoothstep(0.0,1.6,RAIL_LIMIT-absf(x))
+		return angle*smoothstep(0.0,1.6,rail-absf(x))
 	return angle
 
 func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
-	steer = move_toward(steer,cmd.steer,dt*5.7)
+	limit *= top_speed
+	steer = move_toward(steer,cmd.steer,dt*5.7*handling)
 	rear = cmd.look
 	if cmd.reset and not was_reset:
 		x = 0
@@ -113,7 +129,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	elif cmd.brake > 0.05:
 		speed = move_toward(speed,-10.0,dt*cmd.brake*(34 if speed>0 else 12))
 	elif cmd.gas > 0.04 and spin <= 0:
-		speed = move_toward(speed,max_speed*cmd.gas,dt*(21-9*clampf(speed/limit,0,1)))
+		speed = move_toward(speed,max_speed*cmd.gas,dt*acceleration*(21-9*clampf(speed/limit,0,1)))
 	else:
 		speed = move_toward(speed,0,dt*8.4)
 	var curvature = track.bend(distance+speed*0.15,10.0)
@@ -122,6 +138,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	var turn = steer*1.63
 	if slide != 0:
 		turn = steer*1.34 + slide*0.66
+	turn *= handling
 	if speed < 0:
 		turn = -turn
 	var centrifugal = curvature*speed*(0.84 if assist else 1.0)
@@ -135,6 +152,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	distance += speed*cos(angle)*dt
 
 func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
+	limit *= top_speed
 	var curve = track.bend(distance+18,20)
 	var goal = clampf(curve*77+sin(0.73*clock+slot*3.3)*2.9,-5.7,5.7)
 	for pad in track.pads:
@@ -153,7 +171,7 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 		target = limit*(1.63 if super_boost>0 else 1.36)
 	if spin > 0:
 		target = 5
-	speed = move_toward(speed,target,dt*(31 if boost>0 else 14))
+	speed = move_toward(speed,target,dt*(31 if boost>0 else 14*acceleration))
 	angle = clampf((bot_lane-x)*0.096,-0.32,0.32)
 	steer = clampf(angle*3.3+curve*10,-1,1)
 	x += sin(angle)*speed*dt
@@ -167,9 +185,9 @@ func update(dt: float,track,place_model := true):
 	push = move_toward(push,0,dt*19)
 	if absf(x)>7.95 and boost<=0:
 		speed = move_toward(speed,clampf(speed,-8,20),dt*39)
-	if absf(x)>=RAIL_LIMIT:
+	if absf(x)>=rail:
 		var side = signf(x)
-		x = side*RAIL_LIMIT
+		x = side*rail
 		# Cancel only motion into the rail. Reversing it every tick causes
 		# repeated impacts while the driver holds the same steering input.
 		if angle*side>0:
@@ -181,7 +199,7 @@ func update(dt: float,track,place_model := true):
 			bump = 0.55
 			flash = 0.17
 		touching_rail = true
-	elif absf(x)<RAIL_LIMIT-0.25:
+	elif absf(x)<rail-0.25:
 		touching_rail = false
 	for j in track.pads.size():
 		var p = track.pads[j]

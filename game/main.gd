@@ -2,6 +2,8 @@ extends Node
 
 const Circuit = preload("res://circuit.gd")
 const Kart = preload("res://kart.gd")
+const Vehicles = preload("res://vehicles.gd")
+var vehicles = [0,0]
 const Race = preload("res://race.gd")
 const Controls = preload("res://controls.gd")
 const Audio = preload("res://sound.gd")
@@ -51,6 +53,10 @@ func _ready():
 	speed_class = config.get_value("game","speed",1)
 	assist = config.get_value("game","assist",true)
 	paint = config.get_value("game","colors",[0,1])
+	var choices = config.get_value("game","vehicles",[])
+	for i in 2:
+		if choices is Array and choices.size()>i and Vehicles.valid(choices[i]):
+			vehicles[i] = int(choices[i])
 	creator.game = self
 	add_child(creator)
 	selector.game = self
@@ -85,6 +91,7 @@ func save_settings():
 	config.set_value("game","speed",speed_class)
 	config.set_value("game","assist",assist)
 	config.set_value("game","colors",paint)
+	config.set_value("game","vehicles",vehicles)
 	config.save(settings_path)
 
 func layout(split: bool):
@@ -115,15 +122,16 @@ func showcase():
 		selector.preview(display_kart)
 	elif state=="lan" and lan.grid.size()>=2:
 		var rival = lan.members[lan.grid[1]].profile
-		display_kart.build(rival.kart_color,rival)
+		display_kart.build(rival.kart_color,rival,lan.members[lan.grid[1]].vehicle)
 	else:
-		var seat = 1 if state=="setup" and rows()[cursor][0]=="P2 kart" else 0
-		display_kart.build(paint[seat],profiles[seat])
+		var seat = 1 if state=="setup" and rows()[cursor][0].begins_with("P2 ") else 0
+		display_kart.build(paint[seat],profiles[seat],vehicles[seat])
 	display_kart.transform = track.pose(-10,1.42)
 	menu_camera()
 
 func menu_camera():
 	var camera = cameras[0]
+	camera.v_offset = 0.0
 	camera.cull_mask = 0xfffff
 	var base = display_kart.transform
 	if state=="lan":
@@ -144,6 +152,10 @@ func menu_camera():
 	camera.transform = base*Transform3D(basis,eye)
 	camera.h_offset = -1.72 if state=="home" else -2.04
 	camera.fov = 43.0
+	if state=="setup" and rows()[cursor][0].ends_with(" kart"):
+		camera.fov = 61.0
+		camera.h_offset = -2.69
+		camera.v_offset = -0.75
 
 func home():
 	if race!=null:
@@ -172,9 +184,12 @@ func rows() -> Array:
 			var is_gp = mode==1
 			var list = [["Start cup" if is_gp else "Start race"],["Mode",MODES[mode]],
 				["Cup" if is_gp else "Track",Circuit.CUPS[course/4] if is_gp else Circuit.NAMES[course]],
-				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",Kart.NAMES[paint[0]]]]
+				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",Vehicles.title(vehicles[0])]]
 			if humans==2:
-				list.append(["P2 kart",Kart.NAMES[paint[1]]])
+				list.append(["P2 kart",Vehicles.title(vehicles[1])])
+			for i in humans:
+				list.append(["P%d paint"%(i+1),Kart.NAMES[paint[i]]])
+			if humans==2:
 				if Input.get_connected_joypads().size()==1:
 					list.append(["Gamepad","P2" if controls.single_to_p2 else "P1"])
 			list.append(["Steer assist","On" if assist else "Off"])
@@ -209,7 +224,9 @@ func adjust(delta: int):
 		"Laps":
 			laps = wrapi(laps+delta,1,6)
 		"P1 kart","P2 kart":
-			var i = 1 if key=="P2 kart" else 0
+			choose_vehicle(1 if key=="P2 kart" else 0,delta)
+		"P1 paint","P2 paint":
+			var i = 1 if key=="P2 paint" else 0
 			paint[i] = wrapi(paint[i]+delta,0,8)
 			if paint[i]==paint[1-i]:
 				paint[i] = wrapi(paint[i]+delta,0,8)
@@ -221,6 +238,11 @@ func adjust(delta: int):
 			save_settings()
 		"Gamepad":
 			controls.single_to_p2 = not controls.single_to_p2
+
+func choose_vehicle(seat,delta):
+	vehicles[seat] = wrapi(vehicles[seat]+delta,0,Vehicles.MODELS.size())
+	showcase()
+	save_settings()
 
 func setup(players: int):
 	if race!=null:
@@ -253,6 +275,7 @@ func begin(new_series := false):
 	change_track()
 	layout(humans==2)
 	cameras[0].h_offset = 0
+	cameras[0].v_offset = 0
 	state = "race"
 	race = Race.new()
 	add_child(race)
@@ -260,7 +283,8 @@ func begin(new_series := false):
 	cursor = 0
 
 func record_key():
-	return "%d-%d-%d-%d"%[course,speed_class,laps,int(assist)]
+	var key = "%d-%d-%d-%d"%[course,speed_class,laps,int(assist)]
+	return key if vehicles[0]==0 else key+"-v"+str(vehicles[0])
 
 func results():
 	sound.silence()
@@ -309,7 +333,7 @@ func _input(event):
 			lan.pointer(event.position)
 		return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_C and state in ["home","setup"] and not event.echo:
-		creator.open(1 if rows()[cursor][0]=="P2 kart" else 0)
+		creator.open(1 if rows()[cursor][0].begins_with("P2 ") else 0)
 		return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_F11 and not event.echo:
 		var win = get_window()
@@ -375,9 +399,9 @@ func menu_action(action):
 	var list = rows()
 	cursor = clampi(cursor,0,list.size()-1)
 	if action in ["up","down"]:
-		var was_p2 = list[cursor][0]=="P2 kart"
+		var was_p2 = list[cursor][0].begins_with("P2 ")
 		cursor = wrapi(cursor+(1 if action=="down" else -1),0,list.size())
-		if state=="setup" and (was_p2 or list[cursor][0]=="P2 kart"):
+		if state=="setup" and was_p2!=list[cursor][0].begins_with("P2 "):
 			showcase()
 		sound.fx("move")
 		return

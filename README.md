@@ -46,6 +46,8 @@ Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait ont
 
 ## Racing
 
+Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview vehicles. Paint and drivers are independent. In LAN party, choose **Kart** before inviting or joining. Both PCs need the same vehicle list. Speed determines maximum pace, acceleration affects recovery, handling changes steering response, and weight reduces knockback. Time trials keep separate records for each vehicle.
+
 **Prison** is the default track for Single race, Duel and Time trial. Pass through the brick gatehouse, link the two yard hairpins and straighten out early for the boost pads. The last two S-bends lead back to the iron finish arch. Select Grand Prix to race the four original cups.
 
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.

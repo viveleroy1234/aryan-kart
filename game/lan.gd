@@ -5,7 +5,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-const VERSION = "AKLAN3"
+var version = "AKLAN4-"+str(Kart.Vehicles.MODELS.size())
 const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
@@ -64,7 +64,7 @@ func clean(value):
 
 func send_udp(ip,p,kind,data):
 	socket.set_dest_address(ip,p)
-	socket.put_packet(("|".join([VERSION,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
+	socket.put_packet(("|".join([version,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
 
 func available():
 	return game.state in ["home","lan","setup","select","guide"] and not net
@@ -97,7 +97,7 @@ func discover():
 		if raw.size()>128 or p<PORT or p>=PORT+4:
 			continue
 		var a = raw.get_string_from_utf8().split("|")
-		if a.size()!=6 or a[0]!=VERSION or a[1]==tag or a[1].length()!=8:
+		if a.size()!=6 or a[0]!=version or a[1]==tag or a[1].length()!=8:
 			continue
 		var id = a[1]
 		if a[2]=="hello":
@@ -118,10 +118,14 @@ func discover():
 func avatar():
 	var profile = game.profiles[0]
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
+		"vehicle":game.vehicles[0],
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
 
 func decode_avatar(a):
+	if not a is Dictionary or not Kart.Vehicles.valid(a.get("vehicle")):
+		return null
+	a.vehicle = int(a.vehicle)
 	if not a is Dictionary or not a.get("face") is String or not a.get("name") is String:
 		return null
 	for key in ["paint","hair","tint","skin"]:
@@ -377,6 +381,7 @@ func rows():
 				list.append([("Resend " if sent.has(id) else "Invite ")+peers[id].name,id,"invite"])
 	if not net:
 		list.append(["Pick driver","","pick"])
+		list.append(["Kart",Kart.Vehicles.title(game.vehicles[0]),"kart"])
 	list.append(["Leave lobby" if net else "Back","","exit"])
 	return list
 
@@ -386,7 +391,7 @@ func pointer(pos: Vector2):
 	for i in range(start,mini(start+8,list.size())):
 		if Rect2(65,172+(i-start)*53,540,42).has_point(pos):
 			game.cursor = i
-			if list[i][2] in ["track","laps"]:
+			if list[i][2] in ["track","laps","kart"]:
 				var value_width = (list[i][1].length()+4)*6.0*19/9
 				action("left" if pos.x<584-value_width*0.5 else "right")
 			else:
@@ -407,6 +412,9 @@ func action(cmd):
 			game.home()
 		return
 	if cmd not in ["accept","left","right","pause"]:
+		return
+	if row[2]=="kart":
+		game.choose_vehicle(0,-1 if cmd=="left" else 1)
 		return
 	if row[2] in ["track","laps"]:
 		var delta = -1 if cmd=="left" else 1

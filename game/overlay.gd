@@ -160,8 +160,8 @@ func buttons(x,y,w,pitch,px):
 		if rows[i].size()>1:
 			var value = rows[i][1]
 			var color = GOLD if on else CYAN
-			if txt in ["P1 kart","P2 kart"]:
-				bevel(x+w-211,oy+10,19,17,Kart.PAINT[game.paint[0 if txt=="P1 kart" else 1]])
+			if txt in ["P1 paint","P2 paint"]:
+				bevel(x+w-211,oy+8,19,17,Kart.PAINT[game.paint[0 if txt=="P1 paint" else 1]])
 			var val = ("< "+value+" >") if on and txt!="Name" else value
 			label(val,x+w-11,base+3,px,BLACK,1)
 			label(val,x+w-13,base,px,color,1)
@@ -171,6 +171,15 @@ func footer(a,b):
 	label(a,48,704,18,WHITE)
 	label(b,1235,704,18,GOLD,1)
 
+func vehicle_stats(id,x,y):
+	var stats = Kart.Vehicles.stats(id)
+	for i in 4:
+		var left = x+(i%2)*272
+		var top = y+(i/2)*37
+		label(Kart.Vehicles.LABELS[i],left,top+15,18,WHITE)
+		for j in 5:
+			rect(left+113+j*25,top,21,15,(CYAN if i%2 else GOLD) if j<stats[i] else Color("374879"))
+
 func setup():
 	panel(630)
 	var list = game.rows()
@@ -178,8 +187,9 @@ func setup():
 	checks(54,36,8,11,RED)
 	label("RACE SETUP",50,112,54,WHITE,0,0.19)
 	label("1P" if game.humans==1 else "2P",511,110,41,GOLD,1,0.18)
-	buttons(50,139,496,42,19)
-	var place = 139+list.size()*42
+	var pitch = mini(42,455/list.size())
+	buttons(50,139,496,pitch,19)
+	var place = 139+list.size()*pitch
 	for i in game.humans:
 		var name_tag = game.profiles[i].nickname
 		if name_tag:
@@ -192,6 +202,12 @@ func setup():
 		label(line.left(31 if name_tag else 39),202 if name_tag else 101,place+i*31+19,17,WHITE,0,0,true)
 	var track = game.track
 	bevel(660,500,594,148,Color("15266a"))
+	if list[game.cursor][0].ends_with(" kart"):
+		var id = game.vehicles[1 if list[game.cursor][0]=="P2 kart" else 0]
+		label(Kart.Vehicles.title(id),689,544,30,GOLD,0,0.12)
+		vehicle_stats(id,690,569)
+		footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE KART")
+		return
 
 	var series = "SPECIAL CIRCUIT" if game.course == Circuit.PRISON else Circuit.CUPS[game.course/4].to_upper()+" CUP"
 	label("%02d   /   %s"%[game.course+1,series],714,537,16,GOLD,0,0.1)
@@ -495,7 +511,7 @@ func lobby():
 		var hot = i==game.cursor
 		bevel(65,y,540,42,Color("be331e") if hot else Color("203b97"))
 		label(row[0],83,y+30,22,GOLD if hot else WHITE)
-		if row[2] in ["track","laps"]:
+		if row[2] in ["track","laps","kart"]:
 			label("< "+row[1]+" >",584,y+30,19,CYAN,1)
 		if hot:
 			arcade(">",32,y+31,24,GOLD)
@@ -517,6 +533,11 @@ func lobby():
 			n+=1
 		label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],664,604,20,WHITE)
 	else:
+		if list[game.cursor][2]=="kart":
+			label(Kart.Vehicles.title(game.vehicles[0]),665,267,30,GOLD)
+			vehicle_stats(game.vehicles[0],666,304)
+			footer("LEFT / RIGHT  CHANGE KART","ESC / B  BACK")
+			return
 		for id in lan.peers:
 			var peer = lan.peers[id]
 			var y = 216+n*43

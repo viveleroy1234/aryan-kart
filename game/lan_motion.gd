@@ -212,7 +212,7 @@ func advance(lan,dt):
 	for field in FIELDS:
 		r.set(field,predicted.get(field))
 	r.distance += correction.x
-	r.x = clampf(r.x+correction.y,-Racer.RAIL_LIMIT,Racer.RAIL_LIMIT)
+	r.x = clampf(r.x+correction.y,-r.rail,r.rail)
 	r.height = sin(r.hop/0.28*PI)*0.37
 	r.model.transform = race.track.pose(r.distance,r.x)
 	interpolate(race)
@@ -270,7 +270,7 @@ func interpolate(race):
 		if absf(to_pose.y-from_pose.y)>3:
 			pose = to_pose if weight>=1 else from_pose
 		r.distance = pose.x
-		r.x = clampf(pose.y,-Racer.RAIL_LIMIT,Racer.RAIL_LIMIT)
+		r.x = clampf(pose.y,-r.rail,r.rail)
 		r.angle = clampf(pose.z,-0.69,0.69)
 		r.height = sin(r.hop/0.28*PI)*0.37
 		r.model.transform = race.track.pose(r.distance,r.x)

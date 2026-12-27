@@ -15,16 +15,31 @@ var sparks: Node3D
 var driver: Node3D
 var wheels = []
 var car_id: int
+const Vehicles = preload("res://vehicles.gd")
+var vehicle_id := 0
+var vehicle
 
-func build(id: int,profile=null):
-	var custom = profile!=null and profile.custom
+func build(id: int,profile=null,choice := 0):
 	car_id = id
+	vehicle_id = choice
+	var size = Vehicles.dimensions(choice)
 	var paint = PAINT[id]
 	var g = Geo.new()
-	g.ball(Vector3(0,0.026,0),Vector3(1.13,0.014,1.43),Color("28293f"),16,4)
+	g.ball(Vector3(0,0.026,0),Vector3(size.x*0.50,0.014,size.y*0.48),Color("28293f"),16,4)
 	g.finish(self)
 	shell = Node3D.new()
 	add_child(shell)
+	if choice:
+		vehicle = Vehicles.MODELS[choice].new()
+		vehicle.build(self,paint)
+	else:
+		classic(g,paint)
+	rider(g,profile,id,paint)
+	jets.position.z = size.y*0.49
+	shield.scale = Vector3(size.x/2.28,1,size.y/3.02)
+	sparks.position.z = size.y*0.5-1.51
+
+func classic(g,paint):
 	g.box(Vector3(0,0.28,0),Vector3(1.52,0.25,2.38),INK)
 	g.box(Vector3(0,0.48,0.06),Vector3(1.45,0.37,2.05),paint)
 	g.box(Vector3(0,0.42,-1.14),Vector3(1.85,0.24,0.39),paint)
@@ -64,13 +79,17 @@ func build(id: int,profile=null):
 			var w = g.finish(shell)
 			w.position = Vector3(s*0.89,0.405,z)
 			wheels.append(w)
-	# Racing suit, oversize helmet, glass faceplate and ridge.
+
+func rider(g,profile,id,paint):
+	var custom = profile!=null and profile.custom
 	g.ball(Vector3(0,0.93,0.07),Vector3(0.446,0.51,0.4),paint)
 	if custom:
 		custom_driver(g,profile,paint)
 	else:
 		stock_driver(g,paint,id)
 	driver = g.finish(shell)
+	if vehicle:
+		driver.position = vehicle.seat
 	if custom and profile.portrait:
 		fit_face(profile.portrait)
 	for s in [-1,1]:
@@ -159,8 +178,10 @@ func custom_driver(g,profile,paint):
 
 func animate(dt, r, clock):
 	shell.rotation.y = -r.visual_angle() - r.slide*0.31 + TAU*r.spin/0.85
-	shell.rotation.z = r.steer*0.045
+	shell.rotation.z = r.steer*(vehicle.lean if vehicle else 0.045)
 	shell.position.y = r.height
+	if vehicle:
+		vehicle.animate(dt,r,clock)
 	driver.rotation.z = -r.steer*0.117
 	jets.visible = r.boost > 0
 	jets.scale.z = 1.0+sin(clock*54)*0.27
@@ -170,8 +191,8 @@ func animate(dt, r, clock):
 	sparks.visible = r.charge > 0.28
 	sparks.scale.z = 0.99+0.11*sin(clock*50)
 	for w in wheels:
-		w.rotation.x -= dt*r.speed*2.49
-		if w.position.z < 0:
+		w.rotation.x -= dt*r.speed/w.position.y
+		if w.get_meta("steers",w.position.z < 0):
 			w.rotation.y = -r.steer*0.36
 
 
