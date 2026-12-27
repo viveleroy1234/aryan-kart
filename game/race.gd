@@ -73,7 +73,8 @@ func start(game):
 	order.sort_custom(func(a,b):return a.place<b.place)
 	if not trial:
 		make_pickups()
-		make_targets()
+		if track.id!=track.FIUME:
+			make_targets()
 	view(0.0,true)
 
 func make_targets():

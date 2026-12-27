@@ -161,7 +161,7 @@ func run() -> void:
 	game.set_physics_process(false)
 	await process_frame
 	admin_checks(game)
-	check(game.courses.size() == 17, "expected 17 courses")
+	check(game.courses.size() == 18, "expected 18 courses")
 
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
@@ -194,6 +194,8 @@ func run() -> void:
 	check(r.boost > 0, "charged drift release did not boost")
 
 	# Two human racers, item collection/use path, and split camera.
+	# Duel spacing checks assume Classic dimensions regardless of saved karts.
+	game.vehicles = [0,0]
 	game.course = 0
 	game.mode = 3
 	game.setup(2)

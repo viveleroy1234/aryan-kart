@@ -48,6 +48,7 @@ func _ready():
 	admin.load_names()
 	courses = JSON.parse_string(FileAccess.get_file_as_string("res://circuits.json"))
 	courses.append(Circuit.Prison.course())
+	courses.append(Circuit.Fiume.course())
 	add_child(controls)
 	config.load(settings_path)
 	sound.enabled = config.get_value("game","audio",true)
@@ -212,7 +213,7 @@ func adjust(delta: int):
 			var choices = [0,1,2] if humans==1 else [0,1,3]
 			mode = choices[wrapi(choices.find(mode)+delta,0,choices.size())]
 			if mode==1:
-				course = 0 if course == Circuit.PRISON else course/4*4
+				course = 0 if course >= Circuit.PRISON else course/4*4
 				showcase()
 		"Track":
 			course = wrapi(course+delta,0,courses.size())

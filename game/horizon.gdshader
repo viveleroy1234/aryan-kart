@@ -4,6 +4,7 @@ uniform vec3 zenith : source_color;
 uniform vec3 haze : source_color;
 uniform vec3 ridge : source_color;
 uniform bool night;
+uniform bool plain_sun;
 uniform sampler2D solar : filter_linear, repeat_disable;
 
 float hash(vec2 p) {
@@ -33,7 +34,9 @@ void sky(){
 		}
 		vec3 axis = normalize(vec3(0.0,0.29,-1.0));
 		float alignment = dot(EYEDIR,axis);
-		if (alignment > 0.97) {
+		if (plain_sun) {
+			col = mix(col,vec3(1.,0.93,0.67),smoothstep(0.994,0.996,alignment));
+		} else if (alignment > 0.97) {
 			vec2 p = vec2(EYEDIR.x, dot(EYEDIR,cross(vec3(1.,0.,0.),axis))) * 6.0;
 			float angle = TIME * 0.09817477;
 			vec2 uv = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * p;

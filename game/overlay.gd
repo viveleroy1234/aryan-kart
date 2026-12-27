@@ -240,7 +240,7 @@ func setup():
 		footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE KART")
 		return
 
-	var series = "SPECIAL CIRCUIT" if game.course == Circuit.PRISON else Circuit.CUPS[game.course/4].to_upper()+" CUP"
+	var series = "SPECIAL CIRCUIT" if game.course >= Circuit.PRISON else Circuit.CUPS[game.course/4].to_upper()+" CUP"
 	label("%02d   /   %s"%[game.course+1,series],714,537,16,GOLD,0,0.1)
 	label(Circuit.NAMES[game.course],694,581,30,WHITE,0,0.12)
 	var info = "%.2f km    /    %d laps"%[track.length/1000.0,game.laps]
@@ -420,6 +420,12 @@ func hud(i):
 		if race.clock<0 and race.track.id==Circuit.PRISON:
 			cy = y+h*0.18
 		arcade(text,640,cy,px,accent,0.5,0.10)
+	if race.track.id==Circuit.FIUME and race.clock>=0 and r.finished<0:
+		var story = Circuit.Fiume.chapter(maxf(0,r.distance),race.track.length)
+		rect(234,bottom-101,760,51,Color("152738e8"))
+		rect(234,bottom-101,5,51,GOLD)
+		label(story[0],250,bottom-81,15,GOLD)
+		label(story[1],250,bottom-58,18,WHITE)
 	if r.incoming:
 		var camera = race.cameras[i]
 		var point = camera.unproject_position(r.model.global_position+Vector3.UP*(3.03+r.height))

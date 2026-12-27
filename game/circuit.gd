@@ -3,17 +3,19 @@ const Geo = preload("res://geometry.gd")
 const Tiles = preload("res://tiles.gd")
 const Trees = preload("res://foliage.gd")
 const Prison = preload("res://prison.gd")
+const Fiume = preload("res://fiume.gd")
 const SKY = preload("res://horizon.gdshader")
 const WALL = [Color("f12b17"),Color("fcf230"),Color("1376f4"),Color("24d834")]
 var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919"]
 const PRISON = 16
+const FIUME = 17
 const CUPS = ["Sunrise","Alpine","Velocity","Eclipse"]
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -32,7 +34,8 @@ const PALETTE = [
 	["448bdd","ffe6b4","9ac854","228b71","548a83","58576c","ffb73a"],
 	["18143d","9786c5","564a76","9269a2","48406c","584762","7df7ce"],
 	["0b092f","49289e","363070","b85fe6","272464","2a285c","61edff"],
-	["327ec6","ffebcc","9bab58","718d39","617f76","726d70","dc482c"]]
+	["327ec6","ffebcc","9bab58","718d39","617f76","726d70","dc482c"],
+	["2876ae","ffe1b6","c4ae91","486d55","668399","716b68","12768b"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -137,6 +140,7 @@ func make_sky():
 	sky.set_shader_parameter("haze",palette[1])
 	sky.set_shader_parameter("ridge",palette[4])
 	sky.set_shader_parameter("night",dark)
+	sky.set_shader_parameter("plain_sun",id==FIUME)
 	env.sky.sky_material = sky
 	env.fog_enabled = true
 	env.fog_sky_affect = 0
@@ -154,7 +158,7 @@ func make_sky():
 		floor_color = {"palm":Color("22d7d4"),"ice":Color("61bfea"),"ghost":Color("393362"),"lava":Color("ff4a24"),"space":Color("160e37")}[theme]
 	g.box(origin-Vector3.UP*2,Vector3(2500,4,2500),floor_color)
 	var radius = bounds.size.length()*0.49
-	if not dark and id != PRISON:
+	if not dark and id < PRISON:
 		for i in 8:
 			var p = origin+Basis(Vector3.UP,TAU*i/8).z*radius*0.65+Vector3.UP*(high-low+rng.randf_range(22,47))
 			var col = [Color("ff444c"),Color("ffbd28"),Color("395fea")][i%3]
@@ -194,7 +198,7 @@ func build_road():
 		elif theme in ["ice","snow"]:
 			road = Color("b2d8fa")
 			surface = Tiles.ICE
-		elif theme in ["lava","garden"]:
+		elif theme in ["lava","garden","fiume"]:
 			surface = Tiles.BRICK
 		elif theme in ["desert","farm","palm","jungle","arena"]:
 			road = [Color("df9653"),Color("dbad72"),Color("ffde89"),Color("c27b47"),Color("d99d57")][["desert","farm","palm","jungle","arena"].find(theme)]
@@ -208,7 +212,7 @@ func build_road():
 				var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
 				band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
 				band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
-			if not ocean and id != PRISON and not bridges.has(i):
+			if not ocean and id < PRISON and not bridges.has(i):
 				band(i,side*10.72,side*20,-0.07,-1.45,palette[2],Tiles.GRASS)
 				band(i,side*20,side*30,-1.45,low-points[i].y-4.1,palette[2].darkened(0.04),Tiles.GRASS)
 			if i%4 == 0 and absf(bend(s)) > 0.019 and bend(s)*side < 0:
@@ -217,7 +221,7 @@ func build_road():
 				for k in [-1,1]:
 					g.box(Vector3(0,k*0.21,0.09),Vector3(0.85,0.24,0.06),Color("ffe545"),Basis(Vector3.BACK,k*side*0.58))
 				g.frame = Transform3D.IDENTITY
-			if id != PRISON and not bridges.has(i) and i%5 == (2 if side == 1 else 0):
+			if id < PRISON and not bridges.has(i) and i%5 == (2 if side == 1 else 0):
 				decorate(s,side)
 		if i%40 == 39:
 			g.finish(self,365.0)
@@ -232,6 +236,8 @@ func build_road():
 				g.quad(at(a,x,0.08),at(a+0.9,pad.y,0.08),at(b+0.9,pad.y,0.08),at(b,x,0.08),Color("ff7226") if j%2 else Color("fff44a"))
 	if id == PRISON:
 		Prison.new().build(self)
+	elif id == FIUME:
+		Fiume.new().build(self)
 	if not trees.is_empty():
 		var foliage = MultiMeshInstance3D.new()
 		foliage.multimesh = MultiMesh.new()
