@@ -11,6 +11,7 @@ const GATEHOUSE_S = 69
 var g = Geo.new()
 var track
 var texture = Surfaces.make()
+var footprints = []
 
 # Plan coordinates are (x,z) in metres. The grid faces north, along -Z.
 static func arc(path: Curve2D, pivot: Vector2, degrees: float):
@@ -81,6 +82,7 @@ func build(c):
 	blocks()
 	perimeter()
 	landscape()
+	spectators()
 
 # A wall bay includes the brick bond, stone sill, lintel and window muntins.
 func wall(a: Vector3,b: Vector3,floors: int,shade: Color,door := false):
@@ -95,6 +97,8 @@ func wall(a: Vector3,b: Vector3,floors: int,shade: Color,door := false):
 			g.tile(p+top,q+top,q+bottom,p+bottom,shade,tile,0,1)
 
 func block(x: float,z: float,bays: int,floors: int,along_z := false):
+	var half = Vector2(6.5,bays*2.0) if along_z else Vector2(bays*2.0,6.5)
+	footprints.append(Rect2(Vector2(x,z)-half,half*2))
 	g.frame = Transform3D(Basis(Vector3.UP,PI/2 if along_z else 0.0),Vector3(x,0,z))
 	var end = bays*2.0
 	var h = floors*4.0
@@ -326,27 +330,81 @@ func perimeter():
 	flush()
 
 func landscape():
-	# Tree rows follow the avenues. Leave the infield hairpins open.
-	for z in range(-48,127,11):
-		for x in [-15,15]:
-			tree(x,z)
-	for x in range(49,190,10):
-		for z in [-149,-115,-12,16,75,134]:
-			tree(x,z)
-	for z in range(-168,221,9):
-		for x in [-56,309]:
-			tree(x,z)
-	for x in range(-45,301,9):
-		for z in [-238,266]:
-			tree(x,z)
-	for z in range(-80,44,10):
-		tree(274,z)
-	for x in range(42,223,10):
-		tree(x,230)
+	for i in 115:
+		var center = Vector2(track.rng.randf_range(-100,342),track.rng.randf_range(-265,288))
+		for j in track.rng.randi_range(3,8):
+			var offset = Vector2.from_angle(track.rng.randf()*TAU)*track.rng.randf_range(0,22)
+			tree(center+offset)
 	flush()
 
-func tree(x: float,z: float):
-	var scale = track.rng.randf_range(0.82,1.55)
-	var pos = Vector3(x,-0.13,z)
-	track.trees.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.92,1.18,0.92)*scale),pos))
-	g.tube(pos+Vector3.UP*0.045,2.75*scale,2.75*scale,0.04,Color("586238"),8)
+func tree(p: Vector2):
+	var size = track.rng.randf_range(0.82,1.55)
+	var pos = Vector3(p.x,-0.13,p.y)
+	# Allow for the barrier, full billboard radius and half a sample step.
+	var clearance = 11.0+3.5*size+track.step*0.5
+	for point in track.points:
+		if point.distance_squared_to(pos)<clearance*clearance:
+			return
+	for rect in footprints:
+		if rect.grow(2.5*size).has_point(p):
+			return
+	for other in track.trees:
+		if pos.distance_squared_to(other.origin)<32:
+			return
+	track.trees.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.92,1.18,0.92)*size),pos))
+	g.tube(pos+Vector3.UP*0.045,2.75*size,2.75*size,0.04,Color("586238"),8)
+
+func spectators():
+	# One instanced draw per variation, outside the guardrails.
+	var groups = [[],[],[],[]]
+	for s in [25,101,194,262,352,463,538,630,706,809,907,1010,1134,1235,1264]:
+		for side in [-1,1]:
+			if side==1 and s%2==0:
+				continue
+			for j in track.rng.randi_range(4,8):
+				var d = s+j*1.72+track.rng.randf_range(-0.2,0.2)
+				var pos = track.at(d,side*track.rng.randf_range(11.62,11.98),-0.09)
+				var facing = Basis.looking_at(track.right(d)*side).rotated(Vector3.UP,side*0.46)
+				groups[track.rng.randi_range(0,3)].append(Transform3D(facing.scaled(Vector3.ONE*track.rng.randf_range(0.95,1.18)),pos))
+	for i in groups.size():
+		person(i)
+		var model = g.finish(track)
+		var crowd = MultiMeshInstance3D.new()
+		crowd.multimesh = MultiMesh.new()
+		crowd.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		crowd.multimesh.mesh = model.mesh
+		crowd.material_override = model.material_override
+		crowd.multimesh.instance_count = groups[i].size()
+		for j in groups[i].size():
+			crowd.multimesh.set_instance_transform(j,groups[i][j])
+		model.free()
+		track.add_child(crowd)
+
+func person(i: int):
+	var blue = Color("4477b4")
+	var white = Color("f6f2df")
+	var skin = [Color("f1b688"),Color("c58357"),Color("925742"),Color("ffd4ad")][i]
+	var hair = [IRON,Color("713a23"),Color("39242a"),Color("b87733")][i]
+	for side in [-1,1]:
+		g.box(Vector3(side*0.17,0.35,0),Vector3(0.29,0.68,0.34),blue)
+		g.box(Vector3(side*0.17,0.12,0.05),Vector3(0.31,0.21,0.44),IRON)
+		var arm = Basis(Vector3.BACK,side*(0.43 if i%2 else 0.18))
+		g.tube(Vector3(side*0.44,1,0),0.12,0.135,0.55,blue,7,arm)
+		g.ball(Vector3(side*0.44,1,0)-arm.y*0.31,Vector3.ONE*0.13,skin,6,4)
+	for j in 7:
+		g.box(Vector3((j-3)*0.1,0.99,0),Vector3(0.101,0.79,0.47),white if j%2 else blue)
+	var badge = Vector3(0.17,1.18,0.248)
+	g.box(badge,Vector3(0.24,0.24,0.02),white)
+	for side in [-1,1]:
+		var p = badge+Vector3.BACK*0.02
+		g.tri(p+Vector3(0,0.12*side,0),p+Vector3(-0.104,-0.06*side,0),p+Vector3(0.104,-0.06*side,0),IRON)
+	g.ball(Vector3(0,1.79,0),Vector3(0.51,0.55,0.47),skin,12,8)
+	g.ball(Vector3(0,1.93,-0.10),Vector3(0.54,0.49,0.45),hair,10,6)
+	for side in [-1,1]:
+		g.ball(Vector3(side*0.5,1.77,0),Vector3(0.1,0.13,0.09),skin,6,4)
+		g.ball(Vector3(side*0.18,1.82,0.434),Vector3(0.051,0.09,0.034),IRON,7,4)
+		g.box(Vector3(side*0.18,1.96,0.418),Vector3(0.16,0.035,0.035),hair)
+	g.box(Vector3(0,1.59,0.439),Vector3(0.18,0.031,0.026),IRON)
+	g.tube(Vector3(0,2.11,0),0.54,0.55,0.14,blue,12)
+	g.tube(Vector3(0,2.24,0),0.55,0.49,0.13,white,12)
+	g.tube(Vector3(0,2.35,0),0.49,0.32,0.1,blue,12)

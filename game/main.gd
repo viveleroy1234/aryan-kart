@@ -412,6 +412,7 @@ func menu_action(action):
 		_: adjust(1)
 
 func _physics_process(dt):
+	lan.poll()
 	if state=="race":
 		if lan.playing:
 			lan.physics(dt)

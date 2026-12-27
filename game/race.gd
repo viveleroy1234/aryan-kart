@@ -18,6 +18,7 @@ var racers = []
 var order = []
 var pickups = []
 var weapons = []
+var weapon_id := 0
 var cameras = []
 var lifts = [0.0,0.0]
 var clock := -3.4
@@ -66,7 +67,7 @@ func start(game):
 		order.append(r)
 		r.model.transform = track.pose(r.distance,r.x)
 	order.sort_custom(func(a,b):return a.place<b.place)
-	if not trial and not lan.playing:
+	if not trial:
 		make_pickups()
 	view(0.0,true)
 
@@ -115,7 +116,7 @@ func take(r):
 	if r.place > 4:
 		list = [0,1,4,4,3,5,5,6,6]
 	r.item = ITEMS[list[rng.randi_range(0,list.size()-1)]]
-	r.item_delay = 0.12 if r.human else rng.randf_range(1.1,3.8)
+	r.item_delay = 0.12 if r.human or lan.playing else rng.randf_range(1.1,3.8)
 	r.notice(r.item,0.67)
 	fx(r,"item")
 
@@ -147,19 +148,23 @@ func fire(r):
 		"ROCKET","SEEKER","MINE":
 			var rocket = r.item!="MINE"
 			var homing = r.item=="SEEKER"
-			var g = Geo.new()
-			if rocket:
-				g.tube(Vector3.ZERO,0.36,0.36,1.13,Color("ab35ff") if homing else Color("fc464a"),9,Kart.PIPE)
-				g.tube(Vector3(0,0,-0.83),0.01,0.36,0.58,Kart.WHITE,9,Kart.PIPE)
-				g.tube(Vector3(0,0,1.02),0.32,0,0.93,Color("ffbc1c"),8,Kart.PIPE)
-			else:
-				g.tube(Vector3.ZERO,0.84,0.49,0.72,Color("e92c5a"))
-				g.tube(Vector3(0,0.08,0),0.72,0.63,0.15,Color("ffe730"))
-				g.ball(Vector3(0,0.42,0),Vector3.ONE*0.23,Color("fff6b8"))
 			var direction = -1 if r.rear else 1
-			weapons.append({"rocket":rocket,"homing":homing,"direction":direction,"node":g.finish(self),"s":r.distance+(2.2*direction if rocket else -2.7),
+			weapon_id = (weapon_id+1)%65536
+			weapons.append({"uid":weapon_id,"rocket":rocket,"homing":homing,"direction":direction,"node":weapon_model(rocket,homing),"s":r.distance+(2.2*direction if rocket else -2.7),
 				"x":r.x,"owner":r,"ttl":5.0 if rocket else 28.0})
 	r.item = ""
+
+func weapon_model(rocket,homing):
+	var g = Geo.new()
+	if rocket:
+		g.tube(Vector3.ZERO,0.36,0.36,1.13,Color("ab35ff") if homing else Color("fc464a"),9,Kart.PIPE)
+		g.tube(Vector3(0,0,-0.83),0.01,0.36,0.58,Kart.WHITE,9,Kart.PIPE)
+		g.tube(Vector3(0,0,1.02),0.32,0,0.93,Color("ffbc1c"),8,Kart.PIPE)
+	else:
+		g.tube(Vector3.ZERO,0.84,0.49,0.72,Color("e92c5a"))
+		g.tube(Vector3(0,0.08,0),0.72,0.63,0.15,Color("ffe730"))
+		g.ball(Vector3(0,0.42,0),Vector3.ONE*0.23,Color("fff6b8"))
+	return g.finish(self)
 
 func update_items(dt):
 	for box in pickups:
@@ -207,7 +212,7 @@ func update_items(dt):
 				w.ttl = 0
 				break
 		if w.rocket and w.ttl>0:
-			for i_player in humans:
+			for i_player in (count if lan.playing else humans):
 				var player = racers[i_player]
 				var ahead = track.gap(player.distance,w.s)*w.direction
 				if player!=w.owner and player.finished<0 and ahead>0 and ahead<56 and (player==target or absf(player.x-w.x)<2.2):

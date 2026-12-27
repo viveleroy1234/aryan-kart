@@ -159,7 +159,7 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	x += sin(angle)*speed*dt
 	distance += cos(angle)*speed*dt
 
-func update(dt: float,track):
+func update(dt: float,track,place_model := true):
 	for key in ["boost","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
 		set(key,maxf(0,get(key)-dt))
 	height = sin(hop/0.28*PI)*0.37
@@ -191,4 +191,5 @@ func update(dt: float,track):
 				turbo(1.16,"TURBO STRIP")
 		elif j == last_pad:
 			last_pad = -1
-	model.transform = track.pose(distance,x)
+	if place_model:
+		model.transform = track.pose(distance,x)

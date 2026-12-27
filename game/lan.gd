@@ -5,7 +5,8 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-const VERSION = "AKLAN2" # Both peers must support the expanded course list.
+const VERSION = "AKLAN3"
+const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
 var game
@@ -30,9 +31,8 @@ var message = ""
 var next_beacon := 0.0
 var deadline := 0.0
 var saved = []
-var last_frame := 0
-var timer := 0
-var targets = []
+var motion = Motion.new()
+var round_id := 0
 var enabled := true
 
 func _ready():
@@ -234,18 +234,21 @@ func leave(reason := ""):
 	if game.state=="lan":
 		game.showcase()
 
-func send(id,packet,fast := false):
+func send(id,packet):
+	send_bytes(id,JSON.stringify(packet).to_utf8_buffer(),false)
+
+func send_bytes(id,packet: PackedByteArray,fast: bool):
 	if not net or net.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	net.set_target_peer(id)
 	net.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED if fast else MultiplayerPeer.TRANSFER_MODE_RELIABLE
 	net.transfer_channel = 0
-	net.put_packet(JSON.stringify(packet).to_utf8_buffer())
+	net.put_packet(packet)
 
-func broadcast(packet,fast := false):
+func broadcast(packet):
 	for id in members:
 		if id!=1:
-			send(id,packet,fast)
+			send(id,packet)
 
 func refresh_grid():
 	grid = [self_id]
@@ -288,15 +291,8 @@ func handle(id,p):
 		elif p[0]=="ready" and not playing:
 			ready_flags[id] = not ready_flags[id]
 			sync_room()
-		elif p[0]=="loaded" and playing:
+		elif p[0]=="loaded" and playing and p.size()==2 and p[1]==round_id:
 			loaded[id] = true
-		elif p[0]=="drive" and playing and p.size()==2 and p[1] is Array and p[1].size()==6:
-			var a = p[1]
-			for v in a:
-				if typeof(v) not in [TYPE_INT,TYPE_FLOAT]:
-					return
-			inputs[id] = {"gas":clampf(a[0],0,1),"brake":clampf(a[1],0,1),"steer":clampf(a[2],-1,1),
-				"drift":a[3]==1,"reset":a[4]==1,"look":a[5]==1,"fire":false,"time":game.t}
 		return
 	if id!=1:
 		return
@@ -326,12 +322,12 @@ func handle(id,p):
 			refresh_grid()
 			message = ""
 		"start":
-			if joined and not playing:
+			if joined and not playing and p.size()==4 and typeof(p[1])==TYPE_FLOAT and typeof(p[2])==TYPE_FLOAT and typeof(p[3])==TYPE_BOOL:
+				round_id = int(p[1])
 				start_local()
-				send(1,["loaded"])
-		"frame","finish":
-			if playing and game.state=="race" and p.size()==5:
-				apply_frame(p)
+				game.race.limit = clampf(p[2],31,43)
+				game.race.assist = p[3]
+				send(1,["loaded",round_id])
 		"return":
 			if playing:
 				end_local()
@@ -340,6 +336,9 @@ func _process(_dt):
 	if not port or not game:
 		return
 	discover()
+
+# Drain ENet before the simulation samples input, even on a slow render frame.
+func poll():
 	if not net:
 		return
 	net.poll()
@@ -349,7 +348,12 @@ func _process(_dt):
 	for j in mini(96,net.get_available_packet_count()):
 		var id = net.get_packet_peer()
 		var packet = net.get_packet()
-		if packet.size()<=130000:
+		if packet.is_empty():
+			continue
+		if packet[0]!=91: # Lobby messages are JSON arrays beginning with '['.
+			if playing and game.state=="race":
+				motion.receive(self,id,packet)
+		elif packet.size()<=130000:
 			handle(id,JSON.parse_string(packet.get_string_from_utf8()))
 			if not net:
 				break
@@ -428,16 +432,15 @@ func action(cmd):
 				message = "Waiting for ready players"
 			else:
 				sent.clear()
-				broadcast(["start"])
+				round_id += 1
+				broadcast(["start",round_id,game.Race.SPEED[game.speed_class],game.assist])
 				start_local()
 
 func start_local():
 	playing = true
 	loaded.clear()
 	inputs.clear()
-	timer = 0
-	last_frame = -1
-	targets.clear()
+	motion = Motion.new()
 	game.humans = 1
 	game.mode = 3
 	game.controls.single_to_p2 = false
@@ -446,6 +449,7 @@ func start_local():
 
 func end_local():
 	playing = false
+	motion = null
 	game.sound.silence()
 	if game.race:
 		game.race.free()
@@ -466,8 +470,14 @@ func return_lobby():
 func command(slot):
 	if slot==0:
 		return game.controls.sample(0)
-	var cmd = inputs.get(grid[slot],EMPTY)
-	return cmd if game.t-cmd.get("time",-1.0)<0.6 else EMPTY
+	var id = grid[slot]
+	if not inputs.has(id) or game.t-inputs[id].time>0.25:
+		return EMPTY
+	var cmd = inputs[id]
+	# Consume a press once even when several steering packets arrive together.
+	cmd.fire = cmd.press!=motion.fired.get(id,0)
+	motion.fired[id] = cmd.press
+	return cmd
 
 func physics(dt):
 	if host:
@@ -476,63 +486,11 @@ func physics(dt):
 				return_lobby()
 				message = "Loading timed out"
 			return
-		var race = game.race
-		race.tick(dt)
-		timer += 1
-		if timer%2==0 or race.ended:
-			var frames = []
-			for r in race.racers:
-				frames.append([grid[r.slot],snappedf(r.distance,0.01),snappedf(r.x,0.01),snappedf(r.speed,0.1),
-					snappedf(r.angle,0.01),r.slide,snappedf(r.charge,0.01),snappedf(r.boost,0.01),r.lap,r.place,snappedf(r.finished,0.001)])
-			broadcast(["finish" if race.ended else "frame",timer,race.clock,race.first_finish,frames],not race.ended)
-		if race.ended:
+		game.race.tick(dt)
+		motion.publish(self)
+		if game.race.ended:
 			game.results()
 	else:
-		var c = command(0)
-		game.race.racers[0].rear = c.look
-		for i in targets.size():
-			var r = game.race.racers[i]
-			r.distance = lerpf(r.distance,targets[i].x,0.55)
-			r.x = lerpf(r.x,targets[i].y,0.55)
-			r.model.transform = game.track.pose(r.distance,r.x)
-		send(1,["drive",[c.gas,c.brake,c.steer,int(c.drift),int(c.reset),int(c.look)]])
-
-func apply_frame(p):
-	if typeof(p[1])!=TYPE_FLOAT or p[1]<=last_frame or typeof(p[2])!=TYPE_FLOAT or typeof(p[3])!=TYPE_FLOAT or not p[4] is Array or p[4].size()!=grid.size():
-		return
-	var race = game.race
-	last_frame = int(p[1])
-	if race.clock<0 and ceili(-race.clock)!=ceili(-p[2]):
-		game.sound.fx("go" if p[2]>=0 else "tick")
-	race.clock = p[2]
-	race.first_finish = p[3]
-	var next_positions = []
-	next_positions.resize(grid.size())
-	next_positions.fill(Vector2.ZERO)
-	for a in p[4]:
-		if not a is Array or a.size()!=11:
-			return
-		for v in a:
-			if typeof(v)!=TYPE_FLOAT:
-				return
-		var i = grid.find(int(a[0]))
-		if i<0:
-			return
-		var r = race.racers[i]
-		next_positions[i] = Vector2(a[1],a[2])
-		if targets.is_empty() or p[0]=="finish":
-			r.distance = a[1]
-			r.x = a[2]
-		r.speed = a[3]
-		r.angle = a[4]
-		r.slide = a[5]
-		r.charge = a[6]
-		r.boost = a[7]
-		r.lap = int(a[8])
-		r.place = clampi(int(a[9]),1,grid.size())
-		r.finished = a[10]
-		r.model.transform = game.track.pose(r.distance,r.x)
-	targets = next_positions
-	if p[0]=="finish":
-		race.order.sort_custom(func(a,b):return a.place<b.place)
-		game.results()
+		motion.advance(self,dt)
+	# Submit this tick now instead of waiting for the next poll.
+	net.host.flush()

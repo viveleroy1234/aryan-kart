@@ -531,4 +531,4 @@ func lobby():
 			label("Invite a driver here to host a race.",666,346,18,PALE)
 	label(lan.message.left(43),63,641,19,CYAN)
 	label("Lobby members see your driver portrait.",1220,641,17,PALE,1)
-	footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   NO ITEMS")
+	footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   E OR X  USE ITEM")
