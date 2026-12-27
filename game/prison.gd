@@ -355,51 +355,60 @@ func tree(p: Vector2):
 	g.tube(pos+Vector3.UP*0.045,2.75*size,2.75*size,0.04,Color("586238"),8)
 
 func spectators():
-	# One instanced draw per variation, outside the guardrails.
+	# All four meshes share the shader. Each instance has its own beat and gesture.
+	var material = ShaderMaterial.new()
+	material.shader = preload("res://crowd.gdshader")
 	var groups = [[],[],[],[]]
-	for s in [25,101,194,262,352,463,538,630,706,809,907,1010,1134,1235,1264]:
+	for s in [18,94,153,194,251,318,365,418,467,526,594,643,705,764,817,880,930,985,1040,1095,1154,1202,1250]:
 		for side in [-1,1]:
-			if side==1 and s%2==0:
-				continue
-			for j in track.rng.randi_range(4,8):
-				var d = s+j*1.72+track.rng.randf_range(-0.2,0.2)
-				var pos = track.at(d,side*track.rng.randf_range(11.62,11.98),-0.09)
-				var facing = Basis.looking_at(track.right(d)*side).rotated(Vector3.UP,side*0.46)
-				groups[track.rng.randi_range(0,3)].append(Transform3D(facing.scaled(Vector3.ONE*track.rng.randf_range(0.95,1.18)),pos))
+			var d = s+track.rng.randf_range(-3,3)
+			for j in track.rng.randi_range(8,12):
+				var pos = track.at(d,side*track.rng.randf_range(11.65,11.88),-0.09)
+				var facing = Basis.looking_at(track.right(d)*side).rotated(Vector3.UP,side*track.rng.randf_range(0.32,0.57))
+				var size = track.rng.randf_range(1.29,1.49)
+				groups[track.rng.randi_range(0,3)].append(Transform3D(facing.scaled(Vector3.ONE*size),pos))
+				# Keep spacing consistent around the inside of a bend.
+				d += track.rng.randf_range(2.26,2.52)/(1.0-side*11.8*track.bend(d))
 	for i in groups.size():
 		person(i)
 		var model = g.finish(track)
 		var crowd = MultiMeshInstance3D.new()
 		crowd.multimesh = MultiMesh.new()
 		crowd.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		crowd.multimesh.use_custom_data = true
+		crowd.multimesh.use_colors = true
 		crowd.multimesh.mesh = model.mesh
-		crowd.material_override = model.material_override
+		crowd.material_override = material
+		crowd.extra_cull_margin = 1.0
 		crowd.multimesh.instance_count = groups[i].size()
 		for j in groups[i].size():
 			crowd.multimesh.set_instance_transform(j,groups[i][j])
+			crowd.multimesh.set_instance_color(j,Color.WHITE)
+			crowd.multimesh.set_instance_custom_data(j,Color(track.rng.randf(),track.rng.randf(),track.rng.randf(),1))
 		model.free()
 		track.add_child(crowd)
 
 func person(i: int):
-	var blue = Color("4477b4")
-	var white = Color("f6f2df")
-	var skin = [Color("f1b688"),Color("c58357"),Color("925742"),Color("ffd4ad")][i]
+	var blue = Color("869aaa")
+	var white = Color("dfded4")
+	var skin = [Color("f3cfb9"),Color("efd2c4"),Color("ebc8b7"),Color("f6dfca")][i]
 	var hair = [IRON,Color("713a23"),Color("39242a"),Color("b87733")][i]
 	for side in [-1,1]:
 		g.box(Vector3(side*0.17,0.35,0),Vector3(0.29,0.68,0.34),blue)
 		g.box(Vector3(side*0.17,0.12,0.05),Vector3(0.31,0.21,0.44),IRON)
-		var arm = Basis(Vector3.BACK,side*(0.43 if i%2 else 0.18))
-		g.tube(Vector3(side*0.44,1,0),0.12,0.135,0.55,blue,7,arm)
-		g.ball(Vector3(side*0.44,1,0)-arm.y*0.31,Vector3.ONE*0.13,skin,6,4)
+		# UV.x identifies the shoulder for the crowd vertex shader.
+		var first = g.vertices.size()
+		var shoulder = Vector3(side*0.43,1.23,0)
+		g.tube(shoulder-Vector3.UP*0.24,0.12,0.135,0.58,blue,6)
+		g.tube(shoulder-Vector3.UP*0.38,0.13,0.13,0.11,white,6)
+		g.ball(shoulder-Vector3.UP*0.6,Vector3.ONE*0.14,skin,6,4)
+		for v in range(first,g.vertices.size()):
+			g.uv[v] = Vector2(side,0)
 	for j in 7:
-		g.box(Vector3((j-3)*0.1,0.99,0),Vector3(0.101,0.79,0.47),white if j%2 else blue)
-	var badge = Vector3(0.17,1.18,0.248)
-	g.box(badge,Vector3(0.24,0.24,0.02),white)
-	for side in [-1,1]:
-		var p = badge+Vector3.BACK*0.02
-		g.tri(p+Vector3(0,0.12*side,0),p+Vector3(-0.104,-0.06*side,0),p+Vector3(0.104,-0.06*side,0),IRON)
-	g.ball(Vector3(0,1.79,0),Vector3(0.51,0.55,0.47),skin,12,8)
-	g.ball(Vector3(0,1.93,-0.10),Vector3(0.54,0.49,0.45),hair,10,6)
+		g.box(Vector3(0,0.99+(j-3)*0.113,0),Vector3(0.7,0.113,0.47),white if j%2 else blue)
+	g.box(Vector3(0.17,1.18,0.248),Vector3(0.23,0.17,0.02),Color("c3ab65"))
+	g.ball(Vector3(0,1.79,0),Vector3(0.51,0.55,0.47),skin,9,6)
+	g.ball(Vector3(0,1.93,-0.10),Vector3(0.54,0.49,0.45),hair,8,5)
 	for side in [-1,1]:
 		g.ball(Vector3(side*0.5,1.77,0),Vector3(0.1,0.13,0.09),skin,6,4)
 		g.ball(Vector3(side*0.18,1.82,0.434),Vector3(0.051,0.09,0.034),IRON,7,4)
