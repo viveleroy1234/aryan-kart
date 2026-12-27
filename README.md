@@ -69,7 +69,7 @@ The baked paths are checked in. Run these commands from the repository root to r
 python tools/courses.py
 python tools/check_courses.py
 godot --headless --path game --script ../tools/smoke.gd -- --test
-    godot --headless --path game --script ../tools/vehicles_test.gd -- --test
+godot --headless --path game --script ../tools/vehicles_test.gd -- --test
 New-Item -ItemType Directory -Force build
 godot --path game --script ../tools/creator_test.gd -- --test
 godot --path game --script ../tools/preview.gd -- --test --courses

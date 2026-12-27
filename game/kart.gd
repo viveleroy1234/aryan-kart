@@ -1,6 +1,7 @@
 extends Node3D
 const Geo = preload("res://geometry.gd")
 const PAINT = [Color("ff393f"),Color("16dafa"),Color("ffe323"),Color("9160ff"),Color("60eb5a"),Color("ff79ad"),Color("ff952a"),Color("e9f2ff")]
+const ENAMEL = [Color("942f27"),Color("35677a"),Color("c49a46"),Color("544561"),Color("45604c"),Color("995e65"),Color("ad6031"),Color("c9c6ba")]
 const NAMES = ["Rocket","Riptide","Flash","Violet","Kiwi","Bubble","Blaze","Frost"]
 const INK = Color("192039")
 const TIRE = Color("191920")
@@ -33,7 +34,7 @@ func build(id: int,profile=null,choice := 0):
 		vehicle = Vehicles.MODELS[choice].new()
 		vehicle.build(self,paint)
 	else:
-		classic(g,paint)
+		classic(g,ENAMEL[id])
 	rider(g,profile,id,paint)
 	jets.position.z = size.y*0.49
 	shield.scale = Vector3(size.x/2.28,1,size.y/3.02)
