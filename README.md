@@ -4,7 +4,7 @@ An arcade kart racer for Godot 4.8 and Windows x64. The game adapts the main rac
 
 ## Play
 
-Run `build/AryanKart.exe` if you have the local Windows build. For source checkout, import `game/project.godot` in Godot 4.8 and press **F5**. The build directory is ignored by Git.
+On Windows, double-click `Play.cmd`. It runs `build/AryanKart.exe` when available. Otherwise it uses Godot 4.8 from your Desktop or PATH to import assets and launch the source checkout. You can also import `game/project.godot` in Godot 4.8 and press **F5**. The build directory is ignored by Git.
 
 Use **W/S**, **up/down** or the **D-pad** to select a row, **left/right** to change it and **Enter/A** to confirm. **Esc/B** goes back. **F11** toggles fullscreen. In solo races either keyboard layout below works.
 

@@ -24,6 +24,14 @@ if not defined GODOT_EXE (
 )
 
 if defined GODOT_EXE (
+    rem A fresh checkout or update may contain textures Godot has never imported.
+    echo Preparing game assets...
+    start "" /wait "%GODOT_EXE%" --headless --path "%ROOT%game" --import
+    if errorlevel 1 (
+        echo Godot could not prepare the game assets. Check the errors above.
+        pause
+        exit /b 1
+    )
     start "" "%GODOT_EXE%" --path "%ROOT%game" %*
     exit /b 0
 )
