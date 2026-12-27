@@ -353,11 +353,15 @@ func hud(i):
 	arcade("KM/H",1170,bottom-31,22,GOLD)
 	if r.flash>0:
 		draw_rect(Rect2(4,y+4,1272,h-8),Color(1,0.24,0.13,r.flash*3),false,8)
+	slash(238,bottom-43,263,30,GLASS,7)
+	label("VRIL",251,bottom-21,16,GOLD)
+	for segment in 20:
+		slash(304+segment*9,bottom-37,7,18,CYAN if r.vril>segment*5 else Color("354166"),3)
 	if r.slide!=0 or r.boost>0 or r.guard>0 or r.draft>0.35:
 		var value = r.charge/1.1
 		var title = "DRIFT"
 		if r.boost>0:
-			title = "CHOCOLATE" if r.super_boost>0 else "BOOST"
+			title = "SUPER BOOST" if r.super_boost>0 else "BOOST"
 			value = r.boost/(4.0 if r.super_boost>0 else 1.35)
 		elif r.slide==0:
 			title = "SHIELD" if r.guard>0 else "SLIPSTREAM"

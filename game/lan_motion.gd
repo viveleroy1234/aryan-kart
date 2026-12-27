@@ -10,7 +10,7 @@ const WEAPON_BYTES = 9
 # Include the hidden integrator state needed to replay steering, drift and rail hits.
 const FIELDS = [&"distance",&"x",&"angle",&"speed",&"steer",&"slide",&"charge",
 	&"boost",&"draft",&"push",&"bump",&"hop",&"flash",&"finished",
-	&"super_boost",&"guard",&"spin",&"immune"]
+	&"super_boost",&"guard",&"spin",&"immune",&"vril"]
 # Peer ID, last consumed input, floats, item, then lap/place/pad/flags.
 var stride = 13+4*FIELDS.size()
 const HISTORY = 12
