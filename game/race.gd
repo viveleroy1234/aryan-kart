@@ -392,7 +392,8 @@ func view(dt: float,snap := false):
 		var back = 1.0 if not r.rear else -1.0
 		# Frame the iron arch during the countdown, easing into chase view at GO.
 		var intro = 1.0-smoothstep(-2.2,0.0,clock) if track.theme=="prison" else 0.0
-		var offset = 8.6 if split else 7.3
+		var offset = (8.6 if split else 7.3)+maxf(0.0,r.dimensions.y-3.32)*0.43
+		var vehicle_lift = maxf(0.0,r.model.vehicle.seat.y-0.12) if r.model.vehicle else 0.0
 		offset += intro*2.0
 		var heading = r.visual_angle()*back
 		var cam_x = clampf(r.x-heading*2.85,-9.6,9.6)
@@ -404,8 +405,8 @@ func view(dt: float,snap := false):
 		var chord = track.center(follow_s)-track.center(r.distance)
 		chord.y = 0
 		var origin = kart_pos + chord.normalized()*offset + track.right(follow_s)*(cam_x-r.x)
-		origin.y = track.center(follow_s).y + (3.85 if split else 3.64) + lifts[i]*1.65
-		aim.y -= lifts[i]*0.75
+		origin.y = track.center(follow_s).y + (3.85 if split else 3.64) + lifts[i]*1.65 + vehicle_lift*0.83
+		aim.y += vehicle_lift*0.30-lifts[i]*0.75
 		aim.y += intro*(1.9 if split else 1.2)
 		var target_dir = (kart_pos-origin).normalized()
 		var aim_dir = (aim-origin).normalized()

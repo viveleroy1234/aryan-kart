@@ -1,0 +1,33 @@
+extends "res://vehicle.gd"
+
+const TITLE = "Panzer IV"
+const STATS = Vector4i(2,2,2,5)
+const SIZE = Vector2(2.82,4.14)
+
+func body():
+	var armor = paint.lerp(Color("9d977d"),0.66)
+	seat = Vector3(0,0.93,0.35)
+	lean = 0.016
+	box(0,0.68,0,1.88,0.58,3.55,DARK)
+	box(0,1.03,0,2.1,0.54,3.52,armor)
+	box(0,1.14,-1.62,2.1,0.55,0.64,armor,-0.36)
+	box(0,1.36,0.04,1.78,0.18,2.66,armor)
+	box(0,1.59,0.08,1.39,0.49,1.62,armor)
+	box(0,1.82,-0.49,1.13,0.29,0.58,armor,-0.17)
+	# A solid, purely decorative silhouette; no separate weapon mechanics.
+	rod(Vector3(0,1.73,-0.72),Vector3(0,1.73,-1.97),0.105,armor)
+	box(0,1.73,-1.94,0.27,0.24,0.25,DARK)
+	box(0,1.88,0.35,0.86,0.10,0.77,DARK)
+	for s in [-1,1]:
+		var x = 1.17*s
+		box(x,0.50,0,0.46,0.86,3.77,RUBBER)
+		for j in 17:
+			for y in [0.105,0.91]:
+				box(x,y,-1.76+j*0.22,0.46,0.075,0.15,DARK.lightened(0.13))
+		for j in 7:
+			wheel(x,-1.40+j*0.46,0.34,0.48,false,armor)
+		box(x,1.05,0,0.48,0.12,3.86,armor)
+		box(s*0.86,1.45,-1.15,0.1,0.18,0.22,CREAM)
+		box(s*0.81,1.35,1.74,0.17,0.13,0.05,RED)
+		for j in 5:
+			box(s*0.46,1.43,0.85+j*0.14,0.58,0.06,0.04,DARK)

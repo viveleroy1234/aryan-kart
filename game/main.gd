@@ -134,9 +134,12 @@ func menu_camera():
 	camera.v_offset = 0.0
 	camera.cull_mask = 0xfffff
 	var base = display_kart.transform
+	var size = Vehicles.dimensions(display_kart.vehicle_id)
+	var framing = maxf(1.0,size.y/3.32)
+	var lift = maxf(0.0,display_kart.vehicle.seat.y-0.12) if display_kart.vehicle else 0.0
 	if state=="lan":
-		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,2.1,-6.2))
-		camera.h_offset = -3.4
+		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,2.1+lift*0.6,-6.2*framing))
+		camera.h_offset = -3.4*framing
 		camera.fov = 69.0
 		return
 	if state=="creator":
@@ -146,17 +149,18 @@ func menu_camera():
 		return
 	var choosing = state=="setup" and rows()[cursor][0].ends_with(" kart")
 	var a = (-1.11 if choosing else -0.75)+0.20*sin(t*0.36)
-	var eye = Vector3(sin(a)*5.35,(2.75 if choosing else 1.63)+0.32*cos(t*0.45),-cos(a)*5.35)
-	var aim = Vector3(0,1.03,0)
+	var radius = 5.35*framing
+	var eye = Vector3(sin(a)*radius,(2.75 if choosing else 1.63)+0.32*cos(t*0.45)+lift*0.7,-cos(a)*radius)
+	var aim = Vector3(0,1.03+lift*0.6,0)
 	var dir = (aim-eye).normalized()
 	var basis = Basis.looking_at(dir)
 	camera.transform = base*Transform3D(basis,eye)
-	camera.h_offset = -1.72 if state=="home" else -2.04
+	camera.h_offset = (-1.72 if state=="home" else -2.04)*framing
 	camera.fov = 43.0
 	if choosing:
 		camera.fov = 61.0
-		camera.h_offset = -2.69
-		camera.v_offset = -0.75
+		camera.h_offset = -2.69*framing
+		camera.v_offset = -0.75*framing
 
 func home():
 	if race!=null:

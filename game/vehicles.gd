@@ -4,6 +4,15 @@ extends RefCounted
 const MODELS = [
 	null, # Classic
 	preload("res://kubelwagen.gd"),
+	preload("res://panzer.gd"),
+	preload("res://mercedes.gd"),
+	preload("res://motorcycle.gd"),
+	preload("res://sidecar.gd"),
+	preload("res://horse.gd"),
+	preload("res://raptor.gd"),
+	preload("res://bell.gd"),
+	preload("res://gustav.gd"),
+	preload("res://chariot.gd"),
 ]
 const LABELS = ["Speed","Accel","Handling","Weight"]
 
