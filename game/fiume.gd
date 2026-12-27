@@ -27,34 +27,32 @@ static func course():
 	var path = Curve2D.new()
 	path.bake_interval = 0.5
 	path.add_point(Vector2.ZERO)
-	path.add_point(Vector2(0,-120))
-	arc(path,Vector2(60,-120),90)
-	path.add_point(Vector2(245,-180))
-	arc(path,Vector2(245,-142),180)
-	path.add_point(Vector2(135,-104))
-	arc(path,Vector2(135,-64),-180)
-	path.add_point(Vector2(230,-24))
-	arc(path,Vector2(230,36),90)
-	path.add_point(Vector2(290,100))
-	arc(path,Vector2(220,100),90)
-	path.add_point(Vector2(160,170))
-	arc(path,Vector2(160,130),60)
-	arc(path,Vector2(160-40*sqrt(3.0),170),-60)
-	path.add_point(Vector2(60,130))
-	arc(path,Vector2(60,70),90)
+	# Individual tangent lengths tune the harbour turn, ridge and downhill hook.
+	var corners = [Vector2(0,-180),Vector2(155,-180),Vector2(255,-100),
+		Vector2(370,-175),Vector2(450,-80),Vector2(440,90),Vector2(300,210),
+		Vector2(235,135),Vector2(305,30),Vector2(230,-20),Vector2(0,135)]
+	var cuts = [60,45,63,59,53,78,55,43,43,42,79]
+	for i in corners.size():
+		var corner = corners[i]
+		var incoming = (corner-corners[i-1]).normalized()
+		var outgoing = (corners[(i+1)%corners.size()]-corner).normalized()
+		var angle = incoming.angle_to(outgoing)
+		var start = corner-incoming*cuts[i]
+		var pivot = start+incoming.orthogonal()*(-cuts[i]/tan(angle*0.5))
+		var steps = ceili(absf(angle)*pivot.distance_to(start))
+		for j in range(steps+1):
+			path.add_point(pivot+(start-pivot).rotated(angle*j/steps))
 	path.add_point(Vector2.ZERO)
 	var length = path.get_baked_length()
 	var count = roundi(length/2.5)
 	var points = []
 	for i in count:
 		var p = path.sample_baked(i*length/count)
-		points.append([p.x,0.0,p.y])
+		points.append([p.x,elevation(p.x),p.y])
 	return {"points":points,"step":length/count,"bridges":[]}
 
-static func arc(path,pivot,degrees):
-	var ray = path.get_point_position(path.point_count-1)-pivot
-	for i in range(1,abs(degrees)+1):
-		path.add_point(pivot+ray.rotated(deg_to_rad(i*sign(degrees))))
+static func elevation(x):
+	return 26.0*smoothstep(64,355,x)
 
 func signboard(title,p,width):
 	g.box(p,Vector3(width,2.4,0.35),IRON)
@@ -69,7 +67,8 @@ func signboard(title,p,width):
 	track.add_child(text)
 
 func house(x,z,yaw,index):
-	g.frame = Transform3D(Basis(Vector3.UP,yaw),Vector3(x,0,z))
+	g.frame = Transform3D(Basis(Vector3.UP,yaw),Vector3(x,elevation(x),z))
+	g.box(Vector3(0,-1.25,0),Vector3(19,2.5,12),STONE)
 	var color = [Color("de9665"),Color("eac67e"),Color("c67660"),Color("9fb5a4")][index%4]
 	var height = 13+4*(index%2)
 	g.box(Vector3(0,height*0.5,0),Vector3(19,height,12),color)
@@ -90,7 +89,8 @@ func house(x,z,yaw,index):
 	g.finish(track,255)
 
 func palace():
-	g.frame = Transform3D(Basis(Vector3.UP,PI/2),Vector3(64,0,-64))
+	g.frame = Transform3D(Basis(Vector3.UP,0.6),Vector3(155,elevation(155),-18))
+	g.box(Vector3(0,-2.5,0),Vector3(55,5,28),STONE)
 	g.box(Vector3(0,9,0),Vector3(53,18,16),STONE)
 	for i in range(-6,7):
 		for h in [3,9,15]:
@@ -158,6 +158,7 @@ func legionary(p,yaw,index):
 
 func checkpoint(s,side):
 	g.frame = track.pose(s,side*16)
+	g.box(Vector3(0,-2.5,1.5),Vector3(8.5,5,11),STONE)
 	var khaki = Color("727353")
 	# Canvas-backed transport, steel radiator and lamps facing the grid.
 	g.box(Vector3(0,1.1,0),Vector3(3.2,0.65,7),IRON)
@@ -180,7 +181,19 @@ func checkpoint(s,side):
 
 func build(circuit):
 	track = circuit
-	g.box(Vector3(240,-2.14,0),Vector3(510,4,540),Color("c8b79c"))
+	# Cut a level roadbed into the slope. The terrain must clear both edges
+	# even when the centreline runs across the gradient.
+	var ground = Color("c8b79c")
+	for x in range(-15,625,5):
+		var a = Vector3(x,elevation(x-13)-0.16,0)
+		var b = Vector3(x+5,elevation(x-8)-0.16,0)
+		var half = Vector3.BACK*385
+		g.quad(a-half,b-half,b+half,a+half,ground)
+	for i in track.points.size():
+		for side in [-1,1]:
+			track.band(i,side*10.65,side*11.1,-0.12,-4.0,STONE)
+	track.g.finish(track)
+	g.box(Vector3(-14,-2.18,0),Vector3(2,4,770),STONE)
 	g.box(Vector3(-315,-3.3,0),Vector3(600,1,780),Color("297e9a"))
 	for i in 145:
 		g.box(Vector3(-20-(i*29)%117,-2.76,(i*47)%410-205),Vector3(3+i%9,0.1,0.32),Color("6fbec4"))
@@ -190,11 +203,15 @@ func build(circuit):
 	g.finish(track)
 	ship(-81)
 	ship(68)
-	for i in 10:
+	for i in 9:
 		house(22,-115+i*20,-PI/2,i)
+	for i in 10:
 		house(60+i*20,-202,0,i)
-		house(80+i*20,192,PI,i)
-		house(311,-130+i*26,-PI/2,i)
+		house(260+i*20,240,PI,i)
+		house(473,-103+i*22,-PI/2,i)
+		house(330+i*20,-203,0,i)
+	for i in 6:
+		house(102+i*23,101-i*13,-0.59+PI,i)
 	palace()
 	for i in 9:
 		legionary(Vector3((i-4)*2.1,1,13.7),0.12*(4-i),i)
@@ -202,14 +219,23 @@ func build(circuit):
 	for s in [18,51,86,310,526,608,715,946,1090,1200,1310,1410]:
 		for i in 6:
 			g.frame = track.pose(s+i*2.2,12.65+0.35*(i%2))
+			g.box(Vector3(0,-2.5,0),Vector3(3.5,5,2.4),STONE)
 			legionary(Vector3.ZERO,-0.94+0.14*(i%3),i)
 		g.finish(track,140)
 	for s in [250,365,466,820,905,1030,1140,1260,1360]:
 		checkpoint(s,1)
+	# Cypresses along the outer ridge and the inner boulevard.
+	for i in 40:
+		var x = 340+i%2*34
+		var z = -107+i*6
+		g.frame = Transform3D(Basis.IDENTITY,Vector3(x,elevation(x-13),z))
+		g.tube(Vector3(0,1.7,0),0.44,0.3,4,Color("684737"),7)
+		g.ball(Vector3(0,6,0),Vector3(2.4,5+i%4,2.4),Color("315741") if i%3 else Color("47684a"),7,5)
+	g.finish(track,255)
 	for i in 68:
 		g.frame = track.pose(i*track.length/68,-11.65)
 		g.tube(Vector3(0,2.65,0),0.16,0.085,5.3,IRON,6)
-		g.tube(Vector3(0,0.5,0),0.34,0.24,1,IRON,8)
+		g.tube(Vector3(0,-1.7,0),0.34,0.24,5.4,IRON,8)
 		g.tube(Vector3(0,5.72,0),0.36,0.52,0.93,Color("ffdc84"),6)
 		g.tube(Vector3(0,6.45,0),0.64,0.05,0.58,IRON,6)
 	g.finish(track,215)

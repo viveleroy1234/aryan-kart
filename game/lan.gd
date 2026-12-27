@@ -130,7 +130,7 @@ func discover():
 func avatar():
 	var profile = game.profiles[0]
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.courses.size(),
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.courses.size(),"fiume":2,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
 
@@ -385,6 +385,9 @@ func handle(id,p):
 			message = ""
 		"start":
 			if joined and not playing and p.size()==4 and typeof(p[1])==TYPE_FLOAT and typeof(p[2])==TYPE_FLOAT and typeof(p[3])==TYPE_BOOL:
+				if game.course==game.Circuit.FIUME and members[1].get("fiume",0)!=2:
+					leave("Fiume requires an updated host")
+					return
 				round_id = int(p[1])
 				start_local()
 				game.race.limit = clampf(p[2],31,43)
@@ -509,6 +512,11 @@ func action(cmd):
 			message = ""
 			send(1,["ready"])
 		"start":
+			if game.course==game.Circuit.FIUME:
+				for player in members.values():
+					if player.get("fiume",0)!=2:
+						message = "Update all players for Fiume"
+						return
 			if grid.size()<2 or ready_flags.values().has(false):
 				message = "Waiting for ready players"
 			else:

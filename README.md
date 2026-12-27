@@ -57,6 +57,8 @@ Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview ve
 
 **Fiume 1919** is a fictional harbour circuit set in present-day Rijeka. Select it after Prison in the track list. Seven captions follow the occupation from September 1919 to December 1920. Mussolini published D'Annunzio's letters and collected donations, then urged him to withdraw during the Italian intervention. The course compresses the city and the timeline for racing. See [In search of the nation in Fiume](https://onlinelibrary.wiley.com/doi/10.1111/nana.12583) and [1914-1918 Online](https://encyclopedia.1914-1918-online.net/article/dannunzio-gabriele/).
 
+The revised Fiume route climbs 26 metres from the quays to the ridge, then descends diagonally past the palace. It has a separate time-trial record. All LAN racers need the new layout to race here.
+
 **Prison** is the default track for Single race, Duel and Time trial. Pass through the brick gatehouse, link the two yard hairpins and straighten out early for the boost pads. The last two S-bends lead back to the iron finish arch. Select Grand Prix to race the four original cups.
 
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.

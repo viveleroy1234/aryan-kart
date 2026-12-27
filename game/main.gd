@@ -312,6 +312,8 @@ func begin(new_series := false):
 
 func record_key():
 	var key = "%d-%d-%d-%d"%[course,speed_class,laps,int(assist)]
+	if course==Circuit.FIUME:
+		key += "-ridge"
 	return key+"-v"+str(vehicles[0])
 
 func results():
