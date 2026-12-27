@@ -304,13 +304,19 @@ func lookout(x: float,z: float):
 func perimeter():
 	for side in [-1,1]:
 		# Follow every road segment, including the seam across the start line.
-		var up = Vector3.UP*2.15
+		var up = Vector3.UP*4.30
 		for i in track.points.size():
 			var a = track.at(i*track.step,side*10.59,-0.1)
 			var b = track.at((i+1)*track.step,side*10.59,-0.1)
-			g.tile(a+up,b+up,b,a,Color.WHITE,Surfaces.BARRIER,0,1)
+			# Keep the original mesh spacing and put barbed strands only at the top.
+			var mid = up*0.5
+			g.tile(a+up,b+up,b+mid,a+mid,Color.WHITE,Surfaces.BARRIER,0,1)
+			for j in 2:
+				var low = mid*0.5*j
+				var high = low+mid*0.5
+				g.tile(a+high,b+high,b+low,a+low,Color.WHITE,Surfaces.BARRIER,0.5,1)
 			if i%2==0:
-				g.box(a+up*0.5,Vector3(0.14,2.18,0.14),Color("66676a"))
+				g.box(a+mid,Vector3(0.14,up.y+0.03,0.14),Color("66676a"))
 				g.box(a+Vector3.UP*0.21,Vector3(0.29,0.45,0.29),STONE)
 			if i%64==63:
 				flush()
