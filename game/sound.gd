@@ -11,7 +11,12 @@ const FX_DATA := {
 	"skid": [310.0, 0.13, 5]
 }
 
-var enabled := true
+var _music := AudioStreamPlayer.new()
+var enabled := true:
+	set(value):
+		enabled = value
+		if is_node_ready():
+			_music.stream_paused = not enabled
 var _fx_players: Array[AudioStreamPlayer] = []
 var _fx_cursor := 0
 var _engines: Array[AudioStreamPlayer] = []
@@ -19,6 +24,20 @@ var _engine_stream: AudioStreamWAV
 var _cache := {}
 
 func _ready() -> void:
+	# Play.cmd can launch a fresh checkout before the editor imports assets.
+	const TRACK = "res://music.mp3"
+	var song: AudioStreamMP3
+	if FileAccess.file_exists(TRACK):
+		song = AudioStreamMP3.load_from_file(TRACK)
+	else:
+		song = load(TRACK)
+	add_child(_music)
+	if song:
+		song.loop = true
+		_music.stream = song
+		_music.volume_db = -12.0
+		_music.play()
+		_music.stream_paused = not enabled
 	_engine_stream = _make_tone(62.0, 0.50, 0, true, 0.72)
 	for i in FX_POOL:
 		var player := AudioStreamPlayer.new()
