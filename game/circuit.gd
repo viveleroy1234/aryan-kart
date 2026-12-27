@@ -140,7 +140,6 @@ func make_sky():
 	sky.set_shader_parameter("haze",palette[1])
 	sky.set_shader_parameter("ridge",palette[4])
 	sky.set_shader_parameter("night",dark)
-	sky.set_shader_parameter("plain_sun",id==FIUME)
 	env.sky.sky_material = sky
 	env.fog_enabled = true
 	env.fog_sky_affect = 0
