@@ -5,7 +5,9 @@ const STATS = Vector4i(4,3,2,4)
 const SIZE = Vector2(2.52,4.30)
 
 func body():
-	var body_color = paint.lerp(Color("28372c"),0.42)
+	var body_color = Color("46554b")
+	var enamel = Color("252f30")
+	var leather = Color("815238")
 	seat = Vector3(0,0.23,0.30)
 	lean = 0.028
 	box(0,0.53,0,1.73,0.26,4.1,DARK)
@@ -17,14 +19,22 @@ func body():
 		box(-0.25+i*0.083,1.17,-2.13,0.028,0.45,0.025,STEEL)
 	box(0,0.50,-2.08,2.09,0.12,0.10,STEEL)
 	box(0,1.07,1.34,1.73,0.46,1.40,body_color)
-	box(0,1.34,0.95,1.45,0.45,0.20,DARK)
+	box(0,1.34,0.95,1.45,0.45,0.20,leather)
+	box(0,1.32,-1.18,0.065,0.05,1.71,STEEL)
+	g.tube(Vector3(0,1.37,1.72),0.15,0.15,1.61,leather,10,AXLE)
+	box(0,0.5,2.06,2.04,0.13,0.13,STEEL)
+	box(0,0.96,2.06,0.65,0.23,0.05,enamel)
 	for s in [-1,1]:
 		box(s*0.79,1.10,0.13,0.13,0.47,1.60,body_color)
 		box(s*0.82,1.37,0.13,0.10,0.08,1.64,STEEL)
 		box(s*0.78,1.62,-0.38,0.055,0.54,0.055,STEEL,0.12)
-		for z in [-1.46,0.84,1.58]:
-			wheel(s*1.04,z,0.41,0.36,z<0,body_color)
-			oval(s*1.01,0.78,z,0.25,0.18,0.59,body_color)
+		for z in [-1.46,0.70,1.59]:
+			wheel(s*1.04,z,0.41,0.36,z<0,STEEL)
+			oval(s*1.01,0.78,z,0.25,0.18,0.56,enamel)
+		box(s*0.85,1.13,0.31,0.055,0.05,0.26,STEEL)
+		box(s*0.5,1.38,1.72,0.085,0.32,0.32,enamel)
+		g.tube(Vector3(s*0.95,0.92,-0.49),0.37,0.37,0.21,RUBBER,14,AXLE)
+		g.tube(Vector3(s*1.07,0.92,-0.49),0.21,0.21,0.04,STEEL,12,AXLE)
 		g.tube(Vector3(s*0.77,1.01,-1.91),0.19,0.19,0.15,STEEL,12,PIPE)
 		g.tube(Vector3(s*0.77,1.01,-2.00),0.155,0.155,0.05,CREAM,12,PIPE)
 		box(s*0.71,0.83,2.05,0.18,0.12,0.05,RED)
