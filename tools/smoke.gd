@@ -72,7 +72,7 @@ func duel_checks(game):
 	b.distance = race.track.length-25
 	a.x = -4
 	b.x = 4
-	a.item = "SEEKER"
+	a.item = "PANZERFAUST"
 	key(KEY_Q,true)
 	key(KEY_E,true)
 	race.tick(1.0/60)
@@ -83,7 +83,7 @@ func duel_checks(game):
 	for i in 35:
 		race.tick(1.0/60)
 	check(b.spin>0 and not b.incoming,"reverse seeker hits across finish line then clears")
-	a.item = "SUPER TURBO"
+	a.item = "CHOCOLATE"
 	race.fire(a)
 	check(a.super_boost>3.9,"super turbo duration")
 	a.x = 9.4
@@ -191,7 +191,8 @@ func run() -> void:
 	game.race.racers[0].human = false
 	for j in 12000:
 		game.race.tick(0.05)
-		if game.race.racers[0].distance >= game.track.length - 2.0:
+		# Switch back before a boosted AI tick can cross the line as a CPU.
+		if game.race.racers[0].distance >= game.track.length - 10.0:
 			game.race.racers[0].human = true
 			game.race.racers[0].distance = game.track.length + 1.0
 			game.race.tick(0.05)
