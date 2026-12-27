@@ -171,8 +171,8 @@ func start_gate():
 			g.box(Vector3(x,0.45+j*0.84,0.43),Vector3(0.45,0.28,0.06),IRON)
 		for i in 3:
 			for j in 4:
-				g.box(Vector3(s*(9.05+0.67*i),arch_height(10)+0.22+0.44*j,0),
-					Vector3(0.67,0.44,0.14),Color("fff1cb") if (i+j)%2 else IRON)
+				g.box(Vector3(s*(10.15+0.42*i),arch_height(10.6)+0.22+0.44*j,0),
+					Vector3(0.42,0.44,0.14),Color("fff1cb") if (i+j)%2 else IRON)
 		fence(Vector3(x,0,0),Vector3(x,0,-12),4.6)
 		for z in [-12,-6,0]:
 			bar(Vector3(x,0,z),Vector3(x,5,z),0.22)
@@ -186,23 +186,32 @@ func start_gate():
 		for h in [0.0,1.86]:
 			bar(Vector3(x,h+arch_height(x),0),Vector3(x+0.5,h+arch_height(x+0.5),0),0.17)
 	# Letter strokes use a four-unit square with the origin at bottom left.
-	var letters = [
-		[[0,0,0,4,3,4,4,3,4,2.4,3,1.9,0,1.9]],
-		[[0,0,0,4,3,4,4,3,4,2.5,3,2,0,2],[2,2,4,0]],
-		[[0.6,4,3.4,4],[2,4,2,0],[0.6,0,3.4,0]],
-		[[4,3.6,3.2,4,0.8,4,0,3.3,0,2.7,0.8,2,3.2,2,4,1.4,4,0.7,3.2,0,0.8,0,0,0.4]],
-		[[0,0.8,0,3.2,0.8,4,3.2,4,4,3.2,4,0.8,3.2,0,0.8,0,0,0.8]],
-		[[0,0,0,4,4,0,4,4]]]
-	for i in letters.size():
-		for stroke in letters[i]:
+	var letters = {
+		"A": [[0,0,2,4,4,0],[0.7,1.4,3.3,1.4]],
+		"B": [[0,0,0,4,3,4,4,3.5,4,2.5,3,2,0,2],[3,2,4,1.5,4,0.5,3,0,0,0]],
+		"C": [[4,3.5,3,4,1,4,0,3.5,0,0.5,1,0,3,0,4,0.5]],
+		"E": [[4,4,0,4,0,0,4,0],[0,2,3.5,2]],
+		"F": [[0,0,0,4,4,4],[0,2,3.5,2]],
+		"H": [[0,0,0,4],[4,0,4,4],[0,2,4,2]],
+		"I": [[0.6,4,3.4,4],[2,4,2,0],[0.6,0,3.4,0]],
+		"M": [[0,0,0,4,2,1.9,4,4,4,0]],
+		"R": [[0,0,0,4,3,4,4,3.5,4,2.5,3,2,0,2],[1.8,2,4,0]],
+		"T": [[0,4,4,4],[2,4,2,0]],
+		" ": []
+	}
+	var inscription = "ARBAIT MACHT FREI"
+	var pitch = 19.4/inscription.length()
+	for i in inscription.length():
+		var center_x = (i-(inscription.length()-1)*0.5)*pitch
+		for stroke in letters[inscription[i]]:
 			var prev = Vector3.ZERO
 			for j in range(0,stroke.size(),2):
-				var x = (i-2.5)*2.77+(stroke[j]-2)*0.405
+				var x = center_x+(stroke[j]-2)*0.195
 				var p = Vector3(x,arch_height(x)+0.1+stroke[j+1]*0.415,0.16)
 				if j>0:
 					# Pale trim keeps the lettering distinct from the gatehouse behind it.
-					bar(prev,p,0.395,Color("ffe2a0"))
-					bar(prev+Vector3.BACK*0.12,p+Vector3.BACK*0.12,0.25)
+					bar(prev,p,0.27,Color("ffe2a0"))
+					bar(prev+Vector3.BACK*0.09,p+Vector3.BACK*0.09,0.17)
 				prev = p
 
 func hip_roof(y: float,w: float,d: float,rise: float):
