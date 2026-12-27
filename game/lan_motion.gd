@@ -22,6 +22,8 @@ var ticks_without_frame := 0
 var pending = []
 var predicted
 var correction := Vector2.ZERO
+var heading_error := 0.0
+var last_host_clock := 0.0
 var samples = []
 var playhead := -1.0
 var jitter := 0.0
@@ -139,9 +141,9 @@ func receive(lan,id,data: PackedByteArray):
 				return
 		offsets[slot] = offset
 	var race = lan.game.race
-	if race.clock<0 and ceili(-race.clock)!=ceili(-clock):
-		lan.game.sound.fx("go" if clock>=0 else "tick")
-	race.clock = clock
+	last_host_clock = clock
+	if newest<0 or data[0]==FINISH:
+		race.clock = clock
 	race.first_finish = first
 	var done = data[0]==FINISH
 	var poses = []
@@ -202,16 +204,19 @@ func predict(race,cmd,dt):
 func reconcile(race,r,ack):
 	while not pending.is_empty() and pending[0].seq<=ack:
 		pending.pop_front()
-	if race.clock<0 or r.finished>=0:
+	if last_host_clock<0 or r.finished>=0:
 		pending.clear()
 		correction = Vector2.ZERO
+		heading_error = 0
 		return
 	for entry in pending:
 		predict(race,entry.cmd,entry.dt)
 	# Only reset discontinuities. Ordinary drift is paid back over several ticks.
 	correction = Vector2(r.distance-predicted.distance,r.x-predicted.x)
+	heading_error = r.angle-predicted.angle
 	if newest<0 or correction.length_squared()>2500 or predicted.was_reset:
 		correction = Vector2.ZERO
+		heading_error = 0
 
 func advance(lan,dt):
 	tick += 1
@@ -233,20 +238,29 @@ func advance(lan,dt):
 		return
 	# Bound replay cost independently of prediction. Keep driving during packet gaps.
 	ticks_without_frame += 1
-	if ticks_without_frame>1:
-		race.clock += dt
-	if race.clock>=0 and r.finished<0:
+	# Follow the host without rewinding the HUD, countdown or moving obstacles
+	# when a late snapshot replaces a newer extrapolated time.
+	var before = race.clock
+	var target_time = last_host_clock+(ticks_without_frame-1)*dt
+	var error = target_time-(before+dt)
+	race.clock = target_time if error>0.5 else before+dt*(1.0+clampf(error*5.0,-0.12,0.12))
+	if before<0 and ceili(-before)!=ceili(-race.clock):
+		lan.game.sound.fx("go" if race.clock>=0 else "tick")
+	if last_host_clock>=0 and r.finished<0:
 		pending.append({"seq":tick,"cmd":cmd,"dt":dt})
 		if pending.size()>REPLAY_LIMIT:
 			pending.pop_front()
 		predict(race,cmd,dt)
 	correction.x = move_toward(correction.x,0,minf(absf(correction.x)*(1-exp(-dt*12)),dt*maxf(10,absf(predicted.speed)*0.45)))
 	correction.y *= exp(-dt*10)
+	heading_error *= exp(-dt*17)
 	if cmd.reset:
 		correction = Vector2.ZERO
+		heading_error = 0
 	for field in FIELDS:
 		r.set(field,predicted.get(field))
 	r.distance += correction.x
+	r.angle = clampf(r.angle+heading_error,-0.69,0.69)
 	r.x = clampf(r.x+correction.y,-r.rail,r.rail)
 	r.height = sin(r.hop/0.28*PI)*0.37
 	r.model.transform = race.track.pose(r.distance,r.x)
