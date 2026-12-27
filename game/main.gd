@@ -153,9 +153,9 @@ func menu_camera():
 	if state=="select" and cursor<Kart.Cast.COUNT:
 		var eye = Vector3(sin(t*0.8)*1.56,1.98,-5.45)
 		camera.transform = base*Transform3D(Basis.looking_at(Vector3(0,1.56,0)-eye),eye)
-		camera.h_offset = -1.32
-		camera.v_offset = -0.15
-		camera.fov = 34.0
+		camera.h_offset = -1.92
+		camera.v_offset = -0.36
+		camera.fov = 43.0
 		return
 	var choosing = state=="lan" or (state=="select" and selector.previous=="lan") or (state=="setup" and rows()[cursor][0].ends_with(" kart"))
 	var a = (-1.11 if choosing else -0.75)+0.20*sin(t*0.36)

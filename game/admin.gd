@@ -1,6 +1,13 @@
 extends RefCounted
 
 const ITEMS = preload("res://race.gd").ITEMS
+const Cast = preload("res://cast.gd")
+var drivers = []
+var page = ITEMS
+
+func _init():
+	for i in Cast.COUNT:
+		drivers.append(Cast.key(i))
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -!'"
 const LIMIT = 16
 var path = ProjectSettings.globalize_path("res://powerups.json") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join("powerups.json")
@@ -17,22 +24,23 @@ var status = ""
 func load_names():
 	var source = path if FileAccess.file_exists(path) else "res://powerups.json"
 	var data = JSON.parse_string(FileAccess.get_file_as_string(source))
-	for id in ITEMS:
+	for id in ITEMS+drivers:
 		names[id] = id
 		if data is Dictionary and data.get(id) is String:
 			var value = data[id].strip_edges().to_upper()
-			var valid = not value.is_empty() and value.length()<=LIMIT
+			var valid = not value.is_empty() and value.length()<=(12 if id in drivers else LIMIT)
 			for ch in value:
 				if not LETTERS.contains(ch):
 					valid = false
 			if valid:
-				names[id] = value
+				names[id] = id if value==id.to_upper() else value
 
 func display(id):
 	return names.get(id,id)
 
 func open():
 	active = true
+	page = ITEMS
 	editing = false
 	row = 0
 	status = ""
@@ -55,10 +63,13 @@ func save():
 	status = "SAVED TO POWERUPS.JSON"
 
 func finish_edit():
+	if buffer.length()>12 and page==drivers:
+		status = "DRIVER NAME LIMIT IS 12"
+		return false
 	if buffer.strip_edges().is_empty():
 		status = "ENTER A NAME"
 		return false
-	draft[ITEMS[row]] = buffer.strip_edges()
+	draft[page[row]] = buffer.strip_edges()
 	editing = false
 	return true
 
@@ -112,17 +123,20 @@ func handle(event,action):
 				buffer[caret] = LETTERS[wrapi(i+(1 if action=="up" else -1),0,LETTERS.length())]
 		return
 	match action:
+		"left","right":
+			page = drivers if page==ITEMS else ITEMS
+			row = 0
 		"back": active = false
-		"up","down": row = wrapi(row+(1 if action=="down" else -1),0,ITEMS.size()+2)
+		"up","down": row = wrapi(row+(1 if action=="down" else -1),0,page.size()+2)
 		"accept":
-			if row==ITEMS.size():
+			if row==page.size():
 				save()
-			elif row==ITEMS.size()+1:
-				for id in ITEMS:
+			elif row==page.size()+1:
+				for id in page:
 					draft[id] = id
 				status = "DEFAULTS RESTORED   SAVE TO KEEP"
 			else:
 				editing = true
 				replace_all = true
-				buffer = draft[ITEMS[row]]
+				buffer = draft[page[row]].to_upper()
 				caret = 0

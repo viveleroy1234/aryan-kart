@@ -5,7 +5,8 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-var version = "AKLAN10-"+str(Kart.Vehicles.MODELS.size())
+# Keep discovery independent of cosmetic releases. Older games require their exact tag.
+const VERSIONS = ["AKLAN10-11","AKLAN9-11","AKLAN8-11","AKLAN7-11","AKLAN6-11","AKLAN5-11"]
 const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
@@ -64,7 +65,8 @@ func clean(value):
 
 func send_udp(ip,p,kind,data):
 	socket.set_dest_address(ip,p)
-	socket.put_packet(("|".join([version,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
+	for version in VERSIONS:
+		socket.put_packet(("|".join([version,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
 
 func available():
 	return game.state in ["home","lan","setup","select","guide"] and not net
@@ -97,13 +99,13 @@ func discover():
 		if raw.size()>128 or p<PORT or p>=PORT+4:
 			continue
 		var a = raw.get_string_from_utf8().split("|")
-		if a.size()!=6 or a[0]!=version or a[1]==tag or a[1].length()!=8:
+		if a.size()!=6 or a[0] not in VERSIONS or a[1]==tag or a[1].length()!=8:
 			continue
 		var id = a[1]
 		if a[2]=="hello":
 			if peers.has(id) and peers[id].ip=="127.0.0.1" and ip!="127.0.0.1":
 				continue
-			peers[id] = {"ip":ip,"port":p,"name":clean(a[3]),"paint":clampi(int(a[4]),0,7),"free":a[5]=="free","until":now+5}
+			peers[id] = {"protocol":a[0],"ip":ip,"port":p,"name":clean(a[3]),"paint":clampi(int(a[4]),0,7),"free":a[5]=="free","until":now+5}
 		elif peers.has(id) and peers[id].ip==ip and peers[id].port==p:
 			if a[2]=="invite" and available():
 				if not invites.has(id):
@@ -118,12 +120,18 @@ func discover():
 func avatar():
 	var profile = game.profiles[0]
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.courses.size(),
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
 
 func decode_avatar(a):
-	if not a is Dictionary or not Kart.Vehicles.valid(a.get("vehicle")):
+	if not a is Dictionary:
+		return null
+	if a.get("vehicle")==0:
+		a.vehicle = 1
+	if not a.has("stock"):
+		a.stock = 0
+	if not Kart.Vehicles.valid(a.get("vehicle")):
 		return null
 	a.vehicle = int(a.vehicle)
 	if not a is Dictionary or not a.get("face") is String or not a.get("name") is String:
@@ -171,7 +179,7 @@ func invite(id):
 	if not peers.has(id) or (not host and not begin_host()):
 		return
 	var peer = peers[id]
-	sent[id] = {"key":"%08x%08x"%[randi(),randi()],"until":game.t+25}
+	sent[id] = {"key":"%08x%08x"%[randi(),randi()],"until":game.t+25,"protocol":peer.protocol}
 	send_udp(peer.ip,peer.port,"invite",sent[id].key)
 	message = "Invited "+peer.name
 	game.cursor = 0
@@ -287,9 +295,11 @@ func apply_choice(id,choice):
 	if choice is Dictionary:
 		if choice.get("tag")!=members[id].tag or not decode_avatar(choice):
 			return
+		choice.legacy = members[id].get("legacy",false)
 		members[id] = choice
 		members[id].name = clean(choice.name)
-	elif Kart.Vehicles.valid(choice):
+	elif choice==0 or Kart.Vehicles.valid(choice):
+		choice = maxi(1,int(choice))
 		members[id].vehicle = int(choice)
 	else:
 		return
@@ -313,6 +323,9 @@ func handle(id,p):
 			var profile = decode_avatar(p[2])
 			if not profile:
 				return
+			if sent[key].protocol!="AKLAN10-11" and not p[2].has("courses") and game.course>=17:
+				game.course = game.Circuit.PRISON
+			p[2].legacy = not p[2].get("extended",false) and sent[key].protocol in ["AKLAN5-11","AKLAN6-11"]
 			sent.erase(key)
 			members[id] = p[2]
 			members[id].name = profile.nickname
@@ -331,9 +344,9 @@ func handle(id,p):
 		return
 	match p[0]:
 		"kart":
-			if not playing and p.size()==3 and typeof(p[1])==TYPE_FLOAT and members.has(int(p[1])) and Kart.Vehicles.valid(p[2]):
+			if not playing and p.size()==3 and typeof(p[1])==TYPE_FLOAT and members.has(int(p[1])) and (p[2]==0 or Kart.Vehicles.valid(p[2])):
 				var who = int(p[1])
-				members[who].vehicle = int(p[2])
+				members[who].vehicle = maxi(1,int(p[2]))
 				ready_flags[who] = who==1
 		"room":
 			if p.size()!=4 or not p[1] is Array or p[1].size()>MAX_PLAYERS or typeof(p[2])!=TYPE_FLOAT or typeof(p[3])!=TYPE_FLOAT:

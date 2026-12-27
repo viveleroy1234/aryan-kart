@@ -109,20 +109,23 @@ func admin_menu():
 	rect(0,0,1280,720,GLASS)
 	checks(157,27,10,9,RED)
 	arcade("ADMIN MENU",154,95,52,GOLD,0,0.12)
-	label("LAN RACE CONTINUES" if game.lan.playing else "POWER-UP NAMES",1110,83,24,CYAN,1)
-	for i in a.ITEMS.size():
-		var id = a.ITEMS[i]
+	label("< DRIVER NAMES >" if a.page==a.drivers else "< POWER-UP NAMES >",1110,83,24,CYAN,1)
+	for i in a.page.size():
+		var id = a.page[i]
 		var y = 110+i*54
 		var focus = i==a.row
 		bevel(160,y,950,48,Color("ba361e") if focus else Color("20356c"))
-		item_icon(id,178,y-2)
+		if a.page==a.drivers:
+			draw_texture_rect(game.portraits[i],Rect2(178,y,48,48),false)
+		else:
+			item_icon(id,178,y-2)
 		label(id,260,y+32,21,PALE)
 		var typing = focus and a.editing
 		label(a.buffer if typing else a.draft[id],625,y+33,27,GOLD if focus else WHITE)
 		if typing:
 			rect(625+a.caret*18,y+39,a.buffer.length()*18 if a.replace_all else 17,3,CYAN)
 	for i in 2:
-		var selected = a.row==a.ITEMS.size()+i
+		var selected = a.row==a.page.size()+i
 		bevel(160+i*480,606,470,44,Color("ba361e") if selected else Color("20356c"))
 		label("SAVE" if i==0 else "RESTORE DEFAULTS",395+i*480,637,24,GOLD if selected else WHITE,0.5)
 	if a.status:
@@ -130,7 +133,7 @@ func admin_menu():
 	elif a.editing:
 		footer("TYPE OR D-PAD   X DELETE   ENTER / A OK","ESC / B CANCEL")
 	else:
-		footer("ENTER / A EDIT    CTRL+S / START SAVE","ESC / B CLOSE")
+		footer("LEFT/RIGHT PAGE    A EDIT    CTRL+S / START SAVE","ESC / B CLOSE")
 
 func creator():
 	rect(0,0,550,720,NIGHT)
@@ -553,7 +556,9 @@ func lobby():
 			var status = ""
 			if lan.net:
 				var profile = member.profile
-				if profile.portrait:
+				if not profile.custom:
+					draw_texture_rect(game.portraits[profile.stock],Rect2(x+3,y+2,30,30),false)
+				elif profile.portrait:
 					draw_texture_rect(profile.portrait,Rect2(x+3,y+2,28,32),false)
 				else:
 					draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[profile.kart_color])
