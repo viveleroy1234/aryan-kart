@@ -54,6 +54,7 @@ Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview ve
 * **Grand Prix** has four cups of four races. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. All eight drivers share the same handling.
+* Release a charged drift clear of the rail to earn 20% Vril, or 35% for a super drift. Wooden targets give 20% at an 8% speed cost and respawn after six seconds. Time trials omit targets. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
 * Press the accelerator on **1** for a launch boost. Hold drift while steering at speed and release after charging. A longer drift gives a stronger boost. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
 * **Evil Eye** follows its lane. **Panzerfaust** homes in on a nearby rival. Hold look behind to fire either backward. A flashing **!** warns of an incoming projectile.
 * The white **Monster** can grants 2.35 seconds of boost. **Chocolate** gives four seconds at a higher top speed. Trailing racers get better odds of Chocolate and Panzerfaust.

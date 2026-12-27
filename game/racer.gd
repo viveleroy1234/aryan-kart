@@ -19,6 +19,16 @@ var angle := 0.0
 var steer := 0.0
 var slide := 0.0
 var charge := 0.0
+var vril := 0.0
+
+func gain_vril(amount: float):
+	if super_boost>0:
+		return
+	vril = minf(100,vril+amount)
+	if vril>=100:
+		vril = 0
+		super_boost = 4.0
+		turbo(4.0,"VRIL BOOST")
 var height := 0.0
 var hop := 0.0
 var push := 0.0
@@ -121,6 +131,8 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	elif slide != 0:
 		if charge > 0.46 and spin <= 0:
 			turbo(1.32 if charge >= 1.1 else 0.74,"SUPER DRIFT" if charge >= 1.1 else "DRIFT BOOST")
+			if not touching_rail:
+				gain_vril(35 if charge>=1.1 else 20)
 		slide = 0
 		charge = 0
 	var max_speed = limit + (3.4 if draft > 0.35 else 0.0)

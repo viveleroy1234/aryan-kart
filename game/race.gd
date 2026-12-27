@@ -73,7 +73,35 @@ func start(game):
 	order.sort_custom(func(a,b):return a.place<b.place)
 	if not trial:
 		make_pickups()
+		make_dummies()
 	view(0.0,true)
+
+func make_dummies():
+	# Share the 64-bit LAN visibility mask with item boxes.
+	var total = mini(64-pickups.size(),clampi(roundi(track.length/145),6,16))
+	if total<=0:
+		return
+	var g = Geo.new()
+	var wood = Color("c88b4d")
+	g.tube(Vector3(0,0.12,0),0.72,0.61,0.24,Color("473b33"))
+	g.tube(Vector3(0,0.62,0),0.14,0.14,0.94,wood)
+	g.box(Vector3(0,1.61,0),Vector3(2.15,0.23,0.22),wood)
+	g.box(Vector3(0,1.34,0),Vector3(1.08,1.17,0.48),wood)
+	g.ball(Vector3(0,2.24,0),Vector3.ONE*0.35,Color("e5ad69"))
+	for i in 3:
+		var radius = 0.49-i*0.16
+		g.tube(Vector3(0,1.35,0.27+i*0.04),radius,radius,0.055,Color.WHITE if i==1 else Color("d93624"),16,Kart.PIPE)
+	var proto = g.finish(self,185)
+	for i in total:
+		var p = Vector2(track.length*(i+0.5)/total,[-4.5,2.5,4.5,-2.5][i%4])
+		for box in track.boxes:
+			if absf(track.gap(p.x,box.x))<15:
+				p.x = box.x+18
+		var mesh = proto if i==0 else proto.duplicate()
+		if i:
+			add_child(mesh)
+		mesh.transform = track.pose(p.x,p.y)
+		pickups.append({"node":mesh,"p":p,"cooldown":0.0,"dummy":true})
 
 func make_pickups():
 	var g = Geo.new()
@@ -239,6 +267,15 @@ func update_items(dt):
 		if box.cooldown>0:
 			continue
 		for r in racers:
+			if box.has("dummy"):
+				if r.finished<0 and r.speed>5 and absf(track.gap(r.distance,box.p.x))<1.36 and absf(r.x-box.p.y)<1.35:
+					r.speed *= 0.92
+					r.gain_vril(20)
+					fx(r,"item")
+					box.cooldown = 6.0
+					box.node.hide()
+					break
+				continue
 			if r.finished<0 and r.item=="" and absf(track.gap(r.distance,box.p.x)) < 1.36 and absf(r.x-box.p.y)<1.76:
 				take(r)
 				box.cooldown = 2.45
@@ -456,6 +493,8 @@ func view(dt: float,snap := false):
 		r.model.animate(dt,r,clock)
 	for i in pickups.size():
 		var box = pickups[i]
+		if box.has("dummy"):
+			continue
 		box.node.rotation = Vector3(0.14*sin(clock*2.7),clock*1.8+i*0.65,0.30)
 		box.node.position.y = box.y+sin(clock*3+i)*0.14
 	for i in humans:
