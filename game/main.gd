@@ -149,6 +149,8 @@ func menu_camera():
 		return
 	var choosing = state=="setup" and rows()[cursor][0].ends_with(" kart")
 	var a = (-1.11 if choosing else -0.75)+0.20*sin(t*0.36)
+	if display_kart.vehicle and display_kart.vehicle.get_script()==preload("res://sidecar.gd"):
+		a = -a-0.64
 	var radius = 5.35*framing
 	var eye = Vector3(sin(a)*radius,(2.75 if choosing else 1.63)+0.32*cos(t*0.45)+lift*0.7,-cos(a)*radius)
 	var aim = Vector3(0,1.03+lift*0.6,0)
