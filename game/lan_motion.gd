@@ -24,6 +24,9 @@ var predicted
 var correction := Vector2.ZERO
 var samples = []
 var playhead := -1.0
+var jitter := 0.0
+var last_arrival := 0
+const REPLAY_LIMIT = 48
 var fire_count := 0
 var held := false
 var fired = {}
@@ -151,6 +154,10 @@ func receive(lan,id,data: PackedByteArray):
 	for i in race.pickups.size():
 		race.pickups[i].node.visible = (hidden & (1<<i))==0
 	sync_weapons(race,data,weapon_start)
+	if newest>=0:
+		var variance = absf((tick-last_arrival)-(seq-newest))
+		jitter = lerpf(jitter,minf(variance,8),0.18 if variance>jitter else 0.035)
+	last_arrival = tick
 	newest = seq
 	ticks_without_frame = 0
 	if done:
@@ -174,9 +181,9 @@ func reconcile(race,r,ack):
 		return
 	for entry in pending:
 		predict(race,entry.cmd,entry.dt)
-	# Keep correction out of physics. Snap after a stall or a deliberate recovery.
+	# Only reset discontinuities. Ordinary drift is paid back over several ticks.
 	correction = Vector2(r.distance-predicted.distance,r.x-predicted.x)
-	if newest<0 or correction.length_squared()>16 or predicted.was_reset:
+	if newest<0 or correction.length_squared()>2500 or predicted.was_reset:
 		correction = Vector2.ZERO
 
 func advance(lan,dt):
@@ -197,16 +204,17 @@ func advance(lan,dt):
 	r.rear = cmd.look
 	if predicted==null:
 		return
-	# Keep transmitting during a stall, but don't simulate beyond the replay window.
+	# Bound replay cost independently of prediction. Keep driving during packet gaps.
 	ticks_without_frame += 1
-	if ticks_without_frame>HISTORY:
-		return
+	if ticks_without_frame>1:
+		race.clock += dt
 	if race.clock>=0 and r.finished<0:
 		pending.append({"seq":tick,"cmd":cmd,"dt":dt})
-		if pending.size()>HISTORY:
+		if pending.size()>REPLAY_LIMIT:
 			pending.pop_front()
 		predict(race,cmd,dt)
-	correction *= exp(-dt*15.0)
+	correction.x = move_toward(correction.x,0,minf(absf(correction.x)*(1-exp(-dt*12)),dt*maxf(10,absf(predicted.speed)*0.45)))
+	correction.y *= exp(-dt*10)
 	if cmd.reset:
 		correction = Vector2.ZERO
 	for field in FIELDS:
@@ -215,7 +223,7 @@ func advance(lan,dt):
 	r.x = clampf(r.x+correction.y,-r.rail,r.rail)
 	r.height = sin(r.hop/0.28*PI)*0.37
 	r.model.transform = race.track.pose(r.distance,r.x)
-	interpolate(race)
+	interpolate(race,dt)
 	for w in projectiles.values():
 		w.age = minf(w.age+dt,0.08)
 		var distance = w.s+w.velocity*w.age
@@ -248,15 +256,15 @@ func sync_weapons(race,data: PackedByteArray,offset: int):
 			projectiles[uid].node.queue_free()
 			projectiles.erase(uid)
 
-func interpolate(race):
+func interpolate(race,dt):
 	# Play remote karts a little behind the host. Slew toward the target
 	# buffer depth instead of resetting the clock whenever a packet arrives.
-	var target = newest-INTERVAL*1.5
+	var target = newest-INTERVAL*1.5-minf(jitter*1.5,5)
 	if playhead<0 or absf(target-playhead)>HISTORY:
 		playhead = target
 	else:
 		playhead += clampf(1.0+(target-playhead)*0.04,0.9,1.1)
-	playhead = minf(playhead,newest+3)
+	playhead = minf(playhead,newest+1)
 	while samples.size()>2 and samples[1].tick<=playhead:
 		samples.pop_front()
 	var a = samples[0]
@@ -269,8 +277,19 @@ func interpolate(race):
 		var pose = from_pose.lerp(to_pose,weight)
 		if absf(to_pose.y-from_pose.y)>3:
 			pose = to_pose if weight>=1 else from_pose
-		r.distance = pose.x
-		r.x = clampf(pose.y,-r.rail,r.rail)
-		r.angle = clampf(pose.z,-0.69,0.69)
+		# Coast along the track during gaps instead of extending a stale steering angle.
+		var travel = r.speed*cos(r.angle)*dt
+		if ticks_without_frame>3 and playhead>=newest:
+			r.distance += travel*exp(-maxf(0,ticks_without_frame-20)*dt*2.5)
+			r.angle = move_toward(r.angle,0,dt*1.4)
+		else:
+			var advanced = r.distance+travel
+			var error = pose.x-advanced
+			if absf(error)>50 or race.clock<0:
+				r.distance = pose.x
+			else:
+				r.distance = advanced+clampf(error*(1-exp(-dt*18)),-dt*16,dt*16)
+			r.x = clampf(move_toward(r.x,pose.y,dt*24),-r.rail,r.rail)
+			r.angle = clampf(pose.z,-0.69,0.69)
 		r.height = sin(r.hop/0.28*PI)*0.37
 		r.model.transform = race.track.pose(r.distance,r.x)

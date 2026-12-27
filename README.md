@@ -23,7 +23,7 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 
 ## LAN party
 
-1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Use **Pick driver** before joining or hosting.
+1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Hosts and guests can use **Pick driver** and **Kart** in the lobby. If already ready, cancel ready before changing either selection.
 2. Select **Invite** next to an available player. On the other PC, open **LAN party**, choose **Join**, then **Ready**.
 3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–8 human drivers, one per PC. Drive through a box and press **E** or **X** to use an item. If a driver leaves mid-race, the race ends for everyone.
 
@@ -46,7 +46,7 @@ Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait ont
 
 ## Racing
 
-Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview vehicles. Paint and drivers are independent. In LAN party, choose **Kart** before inviting or joining. Both PCs need the same vehicle list. Speed determines maximum pace, acceleration affects recovery, handling changes steering response, and weight reduces knockback. Time trials keep separate records for each vehicle. The catalog contains Classic, Kubelwagen, Panzer IV, Six Wheel Mercedes, Motorcycle, Motorcycle + Basket, Horse, Velociraptor, Glocke, Schwerer Gustav and Motorcycle Chariot. Each uses its own arcade stats and dimensions. Military-shaped racers are cosmetic models and use the same standard race items as every other kart. Both LAN players need the updated roster.
+Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview vehicles. Paint and drivers are independent. In LAN party, highlight **Kart** to preview vehicles and compare stats with left/right. Both PCs need the same vehicle list. Speed determines maximum pace, acceleration affects recovery, handling changes steering response, and weight reduces knockback. Time trials keep separate records for each vehicle. The catalog contains Classic, Kubelwagen, Panzer IV, Six Wheel Mercedes, Motorcycle, Motorcycle + Basket, Horse, Velociraptor, Glocke, Schwerer Gustav and Motorcycle Chariot. Each uses its own arcade stats and dimensions. Military-shaped racers are cosmetic models and use the same standard race items as every other kart. Both LAN players need the updated roster.
 
 **Prison** is the default track for Single race, Duel and Time trial. Pass through the brick gatehouse, link the two yard hairpins and straighten out early for the boost pads. The last two S-bends lead back to the iron finish arch. Select Grand Prix to race the four original cups.
 

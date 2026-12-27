@@ -50,7 +50,7 @@ func preview(kart):
 	if index==count()-1:
 		profile = Profile.new()
 		profile.custom = true
-	kart.build(color_at(index),profile)
+	kart.build(color_at(index),profile,game.vehicles[seat] if previous=="lan" else 0)
 
 func move_to(index):
 	game.cursor = wrapi(index,0,count())
@@ -123,6 +123,7 @@ func action(cmd):
 			game.save_settings()
 			game.sound.fx("accept")
 			if previous=="lan":
+				game.lan.update_choice(true)
 				game.lan.open()
 			elif seat+1<game.humans:
 				seat += 1

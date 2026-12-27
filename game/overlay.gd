@@ -490,18 +490,13 @@ func select_driver():
 
 func lobby():
 	var lan = game.lan
-	if lan.grid.size()>=2 and lan.grid.size()<=4:
-		rect(0,0,1280,720,Color("08102a40"))
-		rect(0,0,645,720,Color("08102af7"))
-		rect(645,0,635,210+lan.grid.size()*46,GLASS)
-		rect(645,565,635,109,GLASS)
-		arcade(lan.members[lan.grid[1]].name,952,554,21,GOLD,0.5)
-	else:
-		rect(0,0,1280,720,Color("08102af5"))
+	rect(0,0,632,674,Color("08102af7"))
+	rect(632,0,648,52,GLASS)
+	rect(632,468,648,206,Color("08102af7"))
 	checks(58,38,10,12,RED)
 	arcade("LAN PARTY",53,129,57,GOLD,0,0.13)
-	label("YOU  "+lan.public_name(),1220,77,24,CYAN,1)
-	label("HOST" if lan.host else ("GUEST" if lan.joined else "LOCAL NETWORK"),1220,119,19,WHITE,1)
+	label(lan.public_name(),655,34,21,CYAN)
+	label(Kart.Vehicles.title(game.vehicles[0]),1252,34,21,GOLD,1)
 	var list = lan.rows()
 	game.cursor = clampi(game.cursor,0,list.size()-1)
 	var start = maxi(0,game.cursor-7)
@@ -515,41 +510,38 @@ func lobby():
 			label("< "+row[1]+" >",584,y+30,19,CYAN,1)
 		if hot:
 			arcade(">",32,y+31,24,GOLD)
-	label("LOBBY   %d / 8"%lan.grid.size() if lan.net else "NEARBY   %d"%lan.peers.size(),665,189,25,GOLD)
-	var n = 0
-	if lan.net:
-		for id in lan.grid:
-			var member = lan.members[id]
-			var profile = member.profile
-			var y = 210+n*46
-			rect(663,y,550,43,Color("24335d"))
-			if profile.portrait:
-				draw_texture_rect(profile.portrait,Rect2(670,y+2,35,39),false)
-			else:
-				draw_circle(Vector2(687,y+21),14,Kart.PAINT[profile.kart_color])
-			label(profile.nickname,720,y+29,20,WHITE)
-			var status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAITING")
-			label(status,1198,y+28,18,CYAN if status!="WAITING" else PALE,1)
-			n+=1
-		label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],664,604,20,WHITE)
+	if list[game.cursor][2]=="kart":
+		label("YOUR KART",674,516,21,GOLD)
+		vehicle_stats(game.vehicles[0],674,546)
+		label("Left / right to change",674,644,16,PALE)
 	else:
-		if list[game.cursor][2]=="kart":
-			label(Kart.Vehicles.title(game.vehicles[0]),665,267,30,GOLD)
-			vehicle_stats(game.vehicles[0],666,304)
-			footer("LEFT / RIGHT  CHANGE KART","ESC / B  BACK")
-			return
-		for id in lan.peers:
-			var peer = lan.peers[id]
-			var y = 216+n*43
-			label(peer.name,670,y+24,21,WHITE)
-			label("FREE" if peer.free else "BUSY",1200,y+24,18,CYAN if peer.free else PALE,1)
-			n+=1
-			if n==8:
-				break
-		if n==0:
-			label("Looking for drivers...",666,257,22,CYAN)
-			label("Use the same network and game version.",666,311,18,PALE)
-			label("Invite a driver here to host a race.",666,346,18,PALE)
-	label(lan.message.left(43),63,641,19,CYAN)
-	label("Lobby members see your driver portrait.",1220,641,17,PALE,1)
+		var ids = lan.grid if lan.net else lan.peers.keys()
+		label("LOBBY  %d/8"%ids.size() if lan.net else "NEARBY  %d"%ids.size(),654,499,20,GOLD)
+		if lan.net:
+			label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],1252,499,17,WHITE,1)
+		for n in mini(ids.size(),8):
+			var id = ids[n]
+			var x = 650+(n/4)*310
+			var y = 510+(n%4)*39
+			var member = lan.members[id] if lan.net else lan.peers[id]
+			rect(x,y,301,36,Color("24335d"))
+			var status = ""
+			if lan.net:
+				var profile = member.profile
+				if profile.portrait:
+					draw_texture_rect(profile.portrait,Rect2(x+3,y+2,28,32),false)
+				else:
+					draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[profile.kart_color])
+				status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAIT")
+				label(Kart.Vehicles.title(member.vehicle),x+38,y+31,13,PALE)
+			else:
+				status = "FREE" if member.free else "BUSY"
+				draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[member.paint])
+			label(member.name,x+38,y+(15 if lan.net else 23),15,WHITE)
+			label(status,x+289,y+22,14,CYAN,1)
+		if ids.is_empty():
+			label("Looking for drivers...",657,554,22,CYAN)
+			label("Use the same network and game version.",657,596,18,PALE)
+			label("Invite a driver here to host a race.",657,630,18,PALE)
+	label(lan.message.left(43),63,641,18,CYAN)
 	footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   E OR X  USE ITEM")

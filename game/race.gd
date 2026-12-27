@@ -113,10 +113,15 @@ func fx(r,key):
 		sound.fx(key,(-0.45 if r.slot==0 else 0.45) if humans==2 else 0.0)
 
 func take(r):
-	var list = [2,3,0,2,3,1,5,6] if r.place==1 else [0,1,1,2,3,4,5,6]
-	if r.place > 4:
-		list = [0,1,4,4,3,5,5,6,6]
-	r.item = ITEMS[list[rng.randi_range(0,list.size()-1)]]
+	# Use absolute race distance across lap boundaries. Rank alone misses two-player gaps.
+	var behind = maxf(0,order[0].distance-r.distance)
+	var rank = float(r.place-1)/maxi(1,count-1)
+	var comeback = 0.07+0.20*rank+0.45*smoothstep(12,105,behind)
+	if rng.randf()<comeback:
+		r.item = "SUPER TURBO" if rng.randf()<0.55 else "SEEKER"
+	else:
+		var pool = [2,3,0,2,3,1] if r.place==1 else [0,1,1,2,3,4]
+		r.item = ITEMS[pool[rng.randi_range(0,pool.size()-1)]]
 	r.item_delay = 0.12 if r.human or lan.playing else rng.randf_range(1.1,3.8)
 	r.notice(r.item,0.67)
 	fx(r,"item")

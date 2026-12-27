@@ -120,9 +120,6 @@ func showcase():
 		display_kart.build(creator.colors[creator.seat],creator.active)
 	elif state=="select":
 		selector.preview(display_kart)
-	elif state=="lan" and lan.grid.size()>=2:
-		var rival = lan.members[lan.grid[1]].profile
-		display_kart.build(rival.kart_color,rival,lan.members[lan.grid[1]].vehicle)
 	else:
 		var seat = 1 if state=="setup" and rows()[cursor][0].begins_with("P2 ") else 0
 		display_kart.build(paint[seat],profiles[seat],vehicles[seat])
@@ -137,17 +134,12 @@ func menu_camera():
 	var size = Vehicles.dimensions(display_kart.vehicle_id)
 	var framing = maxf(1.0,size.y/3.32)
 	var lift = maxf(0.0,display_kart.vehicle.seat.y-0.12) if display_kart.vehicle else 0.0
-	if state=="lan":
-		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,2.1+lift*0.6,-6.2*framing))
-		camera.h_offset = -3.4*framing
-		camera.fov = 69.0
-		return
 	if state=="creator":
 		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,1.58,-5.0))
 		camera.h_offset = 0
 		camera.fov = 34.0
 		return
-	var choosing = state=="setup" and rows()[cursor][0].ends_with(" kart")
+	var choosing = state=="lan" or (state=="select" and selector.previous=="lan") or (state=="setup" and rows()[cursor][0].ends_with(" kart"))
 	var a = (-1.11 if choosing else -0.75)+0.20*sin(t*0.36)
 	if display_kart.vehicle and display_kart.vehicle.get_script()==preload("res://sidecar.gd"):
 		a = -a-0.64
@@ -454,7 +446,7 @@ func _physics_process(dt):
 
 func _process(dt):
 	t += dt
-	if state in ["home","setup","guide","creator","select"]:
+	if state in ["home","setup","guide","creator","select","lan"]:
 		menu_camera()
 	elif state=="race":
 		race.view(dt)

@@ -5,7 +5,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-var version = "AKLAN4-"+str(Kart.Vehicles.MODELS.size())
+var version = "AKLAN5-"+str(Kart.Vehicles.MODELS.size())
 const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
@@ -273,6 +273,32 @@ func sync_room():
 		rows.append([id,a,ready_flags.get(id,false)])
 	broadcast(["room",rows,game.course,game.laps])
 
+func update_choice(driver: bool):
+	if not joined:
+		return
+	var choice = avatar() if driver else game.vehicles[0]
+	if host:
+		apply_choice(1,choice)
+	else:
+		send(1,["choice",choice])
+
+func apply_choice(id,choice):
+	if choice is Dictionary:
+		if choice.get("tag")!=members[id].tag or not decode_avatar(choice):
+			return
+		members[id] = choice
+		members[id].name = clean(choice.name)
+	elif Kart.Vehicles.valid(choice):
+		members[id].vehicle = int(choice)
+	else:
+		return
+	ready_flags[id] = id==1
+	if choice is Dictionary:
+		sync_room()
+	else:
+		# Cycling vehicles should never resend portraits or rebuild the track.
+		broadcast(["kart",id,int(choice)])
+
 func handle(id,p):
 	if not p is Array or p.is_empty():
 		return
@@ -292,6 +318,8 @@ func handle(id,p):
 			ready_flags[id] = false
 			message = profile.nickname+" joined"
 			sync_room()
+		elif p[0]=="choice" and not playing and p.size()==2:
+			apply_choice(id,p[1])
 		elif p[0]=="ready" and not playing:
 			ready_flags[id] = not ready_flags[id]
 			sync_room()
@@ -301,6 +329,11 @@ func handle(id,p):
 	if id!=1:
 		return
 	match p[0]:
+		"kart":
+			if not playing and p.size()==3 and typeof(p[1])==TYPE_FLOAT and members.has(int(p[1])) and Kart.Vehicles.valid(p[2]):
+				var who = int(p[1])
+				members[who].vehicle = int(p[2])
+				ready_flags[who] = who==1
 		"room":
 			if p.size()!=4 or not p[1] is Array or p[1].size()>MAX_PLAYERS or typeof(p[2])!=TYPE_FLOAT or typeof(p[3])!=TYPE_FLOAT:
 				return
@@ -379,7 +412,7 @@ func rows():
 		for id in peers:
 			if peers[id].free and not invites.has(id):
 				list.append([("Resend " if sent.has(id) else "Invite ")+peers[id].name,id,"invite"])
-	if not net:
+	if not net or joined:
 		list.append(["Pick driver","","pick"])
 		list.append(["Kart",Kart.Vehicles.title(game.vehicles[0]),"kart"])
 	list.append(["Leave lobby" if net else "Back","","exit"])
@@ -413,8 +446,12 @@ func action(cmd):
 		return
 	if cmd not in ["accept","left","right","pause"]:
 		return
+	if row[2] in ["kart","pick"] and joined and not host and ready_flags.get(self_id,false):
+		message = "Cancel ready to edit your driver or kart"
+		return
 	if row[2]=="kart":
 		game.choose_vehicle(0,-1 if cmd=="left" else 1)
+		update_choice(false)
 		return
 	if row[2] in ["track","laps"]:
 		var delta = -1 if cmd=="left" else 1
@@ -434,7 +471,9 @@ func action(cmd):
 			var peer = peers[row[1]]
 			send_udp(peer.ip,peer.port,"decline","")
 			invites.erase(row[1])
-		"ready": send(1,["ready"])
+		"ready":
+			message = ""
+			send(1,["ready"])
 		"start":
 			if grid.size()<2 or ready_flags.values().has(false):
 				message = "Waiting for ready players"
@@ -479,9 +518,14 @@ func command(slot):
 	if slot==0:
 		return game.controls.sample(0)
 	var id = grid[slot]
-	if not inputs.has(id) or game.t-inputs[id].time>0.25:
+	if not inputs.has(id) or game.t-inputs[id].time>0.85:
 		return EMPTY
 	var cmd = inputs[id]
+	if game.t-cmd.time>0.18:
+		# Preserve momentum on packet loss without holding a turn into a wall.
+		var coast = EMPTY.duplicate()
+		coast.gas = cmd.gas
+		return coast
 	# Consume a press once even when several steering packets arrive together.
 	cmd.fire = cmd.press!=motion.fired.get(id,0)
 	motion.fired[id] = cmd.press
