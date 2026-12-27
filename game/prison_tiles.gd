@@ -7,6 +7,7 @@ const DOOR = 3
 const ROOF = 4
 const MESH = 5
 const TURF = 6
+const BARRIER = 7
 static var atlas: Texture2D
 
 static func make() -> Texture2D:
@@ -38,6 +39,21 @@ static func make() -> Texture2D:
 			img.set_pixel(x,y+64,roof)
 			var wire = (x+y)%8==0 or (x-y)%8==0
 			img.set_pixel(64+x,64+y,Color("3a3b3e") if wire else Color.TRANSPARENT)
+			# Thin diamond mesh below a pair of twisted, barbed strands.
+			var steel = Color.TRANSPARENT
+			if y>=16:
+				if (x+y)%16==0 or (x-y)%16==0:
+					steel = Color("373a40")
+				if y in [16,17,60,61]:
+					steel = Color("51545a")
+			else:
+				var dy = y%8-4
+				var dx = (x+y/8*8)%16-8
+				if dy==0 or (abs(dx)<=3 and abs(dx)==abs(dy)):
+					steel = Color("26272c")
+				elif dy==1 and x%4<2:
+					steel = Color("777675")
+			img.set_pixel(192+x,64+y,steel)
 			var patch = sin(x*TAU/32+sin(y*TAU/64))*cos(y*TAU/32)
 			var turf = Color("9fac59").darkened(0.15+0.07*patch+rng.randf_range(-0.09,0.09))
 			img.set_pixel(128+x,64+y,turf)

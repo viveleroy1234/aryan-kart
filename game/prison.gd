@@ -303,23 +303,27 @@ func lookout(x: float,z: float):
 
 func perimeter():
 	for side in [-1,1]:
-		for i in range(0,track.points.size(),3):
+		# Follow every road segment, including the seam across the start line.
+		var up = Vector3.UP*2.15
+		for i in track.points.size():
+			var a = track.at(i*track.step,side*10.59,-0.1)
+			var b = track.at((i+1)*track.step,side*10.59,-0.1)
+			g.tile(a+up,b+up,b,a,Color.WHITE,Surfaces.BARRIER,0,1)
+			if i%2==0:
+				g.box(a+up*0.5,Vector3(0.14,2.18,0.14),Color("66676a"))
+				g.box(a+Vector3.UP*0.21,Vector3(0.29,0.45,0.29),STONE)
+			if i%64==63:
+				flush()
+		for i in range(0,track.points.size(),12):
 			var s = i*track.step
 			if absf(track.gap(s,0))<14 or absf(s-GATEHOUSE_S)<11:
 				continue
-			# Leave occasional open stretches between runs of fencing.
-			if (s>110 and s<1150) and (side*track.bend(s)>0.01 or (i/27)%4==2):
-				continue
 			var a = track.at(s,side*12.7)
-			var b = track.at(s+3*track.step,side*12.7)
-			fence(a,b,3.15)
-			g.box(a+Vector3.UP*1.74,Vector3(0.24,3.7,0.24),STONE)
-			if i%12==0:
-				bar(a,a+Vector3.UP*6,0.16)
-				var tip = a+Vector3.UP*6-track.right(s)*side*1.35
-				bar(a+Vector3.UP*5.6,tip,0.17)
-				g.box(tip,Vector3(0.85,0.38,0.85),IRON)
-				g.box(tip-Vector3.UP*0.22,Vector3(0.7,0.14,0.7),LAMP)
+			bar(a,a+Vector3.UP*6,0.16)
+			var tip = a+Vector3.UP*6-track.right(s)*side*1.35
+			bar(a+Vector3.UP*5.6,tip,0.17)
+			g.box(tip,Vector3(0.85,0.38,0.85),IRON)
+			g.box(tip-Vector3.UP*0.22,Vector3(0.7,0.14,0.7),LAMP)
 			if i%60==0:
 				flush()
 	flush()

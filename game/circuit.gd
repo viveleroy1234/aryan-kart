@@ -203,14 +203,15 @@ func build_road():
 			band(i,side*7.22,side*7.5,0.018,0.018,MILK)
 			band(i,side*7.5,side*8.46,0.027,0.027,stripe if i%2 else MILK,Tiles.BLOCK,1)
 			band(i,side*8,side*10.8,-0.02,-0.02,palette[2],Tiles.GRASS,2)
-			var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
-			band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
-			band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
+			if id!=PRISON:
+				var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
+				band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
+				band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
 			if not ocean and id != PRISON and not bridges.has(i):
 				band(i,side*10.72,side*20,-0.07,-1.45,palette[2],Tiles.GRASS)
 				band(i,side*20,side*30,-1.45,low-points[i].y-4.1,palette[2].darkened(0.04),Tiles.GRASS)
 			if i%4 == 0 and absf(bend(s)) > 0.019 and bend(s)*side < 0:
-				g.frame = pose(s,side*10.8,1.24)
+				g.frame = pose(s,side*(10.3 if id==PRISON else 10.8),1.24)
 				g.box(Vector3.ZERO,Vector3(1.45,1.27,0.14),NAVY)
 				for k in [-1,1]:
 					g.box(Vector3(0,k*0.21,0.09),Vector3(0.85,0.24,0.06),Color("ffe545"),Basis(Vector3.BACK,k*side*0.58))
