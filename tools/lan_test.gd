@@ -2,6 +2,7 @@ extends SceneTree
 
 var game
 var host
+var fiume := false
 var stage = 0
 var began
 var start_distance
@@ -16,6 +17,7 @@ func _initialize():
 
 func run():
 	host = OS.get_cmdline_user_args().has("--host")
+	fiume = OS.get_cmdline_user_args().has("--fiume")
 	game = load("res://main.tscn").instantiate()
 	game.settings_path = "user://lan-sandbox.cfg"
 	game.creator.saved_path = "user://lan-sandbox-drivers.cfg"
@@ -31,6 +33,8 @@ func run():
 	img.fill_rect(Rect2i(16,36,16,3),Color.WHITE)
 	driver.portrait = ImageTexture.create_from_image(img)
 	game.paint[0] = 0 if host else 1
+	if host and fiume:
+		game.course = game.Circuit.FIUME
 	game.lan.open()
 	began = Time.get_ticks_msec()
 	while Time.get_ticks_msec()-began<24000:
@@ -63,6 +67,10 @@ func run():
 			if host and not l.playing and not l.ready_flags.values().has(false):
 				l.action("accept")
 			if l.playing:
+				if fiume and (game.course!=game.Circuit.FIUME or game.race.track.id!=game.Circuit.FIUME):
+					push_error("Expected Fiume on both clients")
+					quit(1)
+					return
 				start_distance = game.race.racers[1].distance
 				var key = InputEventKey.new()
 				key.keycode = KEY_W
@@ -95,7 +103,7 @@ func run():
 				stage = 6
 		elif stage==6:
 			if game.state=="lan":
-				print("LAN PASS")
+				print("FIUME LAN PASS" if fiume else "LAN PASS")
 				await create_timer(0.5).timeout
 				quit()
 				return

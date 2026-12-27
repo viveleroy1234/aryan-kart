@@ -4,11 +4,6 @@ setlocal
 set "ROOT=%~dp0"
 set "GAME_EXE=%ROOT%build\AryanKart.exe"
 
-if exist "%GAME_EXE%" (
-    start "" "%GAME_EXE%" %*
-    exit /b 0
-)
-
 set "GODOT_EXE="
 if exist "%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe" set "GODOT_EXE=%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe"
 if not defined GODOT_EXE (
@@ -23,7 +18,8 @@ if not defined GODOT_EXE (
     if not errorlevel 1 set "GODOT_EXE=godot4.exe"
 )
 
-if defined GODOT_EXE (
+if defined GODOT_EXE if exist "%ROOT%game\project.godot" (
+    rem Use updated source rather than a potentially stale exported build.
     rem A fresh checkout or update may contain textures Godot has never imported.
     echo Preparing game assets...
     start "" /wait "%GODOT_EXE%" --headless --path "%ROOT%game" --import
@@ -33,6 +29,12 @@ if defined GODOT_EXE (
         exit /b 1
     )
     start "" "%GODOT_EXE%" --path "%ROOT%game" %*
+    exit /b 0
+)
+
+if exist "%GAME_EXE%" (
+    echo Launching exported build. For LAN, ensure everyone uses the same game version.
+    start "" "%GAME_EXE%" %*
     exit /b 0
 )
 

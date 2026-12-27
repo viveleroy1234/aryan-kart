@@ -5,6 +5,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
+const FIUME_REVISION = 2
 # Keep discovery independent of cosmetic releases. Older games require their exact tag.
 const VERSIONS = ["AKLAN10-11","AKLAN9-11","AKLAN8-11","AKLAN7-11","AKLAN6-11","AKLAN5-11"]
 const Motion = preload("res://lan_motion.gd")
@@ -130,7 +131,7 @@ func discover():
 func avatar():
 	var profile = game.profiles[0]
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.courses.size(),"fiume":2,
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.courses.size(),"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
 
@@ -346,7 +347,14 @@ func handle(id,p):
 		elif p[0]=="choice" and not playing and p.size()==2:
 			apply_choice(id,p[1])
 		elif p[0]=="ready" and not playing:
-			ready_flags[id] = not ready_flags[id]
+			# New clients send the desired state so repeated inputs before the
+			# room update cannot accidentally toggle back to WAIT. Old clients still work.
+			if p.size()==2 and p[1] is bool:
+				ready_flags[id] = p[1]
+			elif p.size()==1:
+				ready_flags[id] = not ready_flags[id]
+			else:
+				return
 			sync_room()
 		elif p[0]=="loaded" and playing and p.size()==2 and p[1]==round_id:
 			loaded[id] = true
@@ -385,7 +393,7 @@ func handle(id,p):
 			message = ""
 		"start":
 			if joined and not playing and p.size()==4 and typeof(p[1])==TYPE_FLOAT and typeof(p[2])==TYPE_FLOAT and typeof(p[3])==TYPE_BOOL:
-				if game.course==game.Circuit.FIUME and members[1].get("fiume",0)!=2:
+				if game.course==game.Circuit.FIUME and members[1].get("fiume",0)!=FIUME_REVISION:
 					leave("Fiume requires an updated host")
 					return
 				round_id = int(p[1])
@@ -510,12 +518,12 @@ func action(cmd):
 			invites.erase(row[1])
 		"ready":
 			message = ""
-			send(1,["ready"])
+			send(1,["ready",not ready_flags.get(self_id,false)])
 		"start":
 			if game.course==game.Circuit.FIUME:
 				for player in members.values():
-					if player.get("fiume",0)!=2:
-						message = "Update all players for Fiume"
+					if player.get("fiume",0)!=FIUME_REVISION or player.get("courses",0)<=game.Circuit.FIUME:
+						message = "Fiume: update "+str(player.get("name","player")).left(20)
 						return
 			if grid.size()<2 or ready_flags.values().has(false):
 				message = "Waiting for ready players"
