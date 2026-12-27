@@ -11,19 +11,37 @@ const FX_DATA := {
 	"skid": [310.0, 0.13, 5]
 }
 
-var _music := AudioStreamPlayer.new()
+var _music: AudioStreamPlayer
+var _focused := false
 var enabled := true:
 	set(value):
 		enabled = value
-		if is_node_ready():
-			_music.stream_paused = not enabled
+		_sync_music()
 var _fx_players: Array[AudioStreamPlayer] = []
 var _fx_cursor := 0
 var _engines: Array[AudioStreamPlayer] = []
 var _engine_stream: AudioStreamWAV
 var _cache := {}
 
-func _ready() -> void:
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_focused = what==NOTIFICATION_APPLICATION_FOCUS_IN
+		_sync_music()
+
+func _sync_music():
+	if not _music or not _music.stream:
+		return
+	if not enabled or not _focused:
+		_music.stream_paused = true
+	elif _music.stream_paused and _music.has_stream_playback():
+		_music.stream_paused = false
+	elif not _music.playing:
+		_music.stream_paused = false
+		_music.play()
+
+func _load_music():
+	if DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("--test"):
+		return
 	# Play.cmd can launch a fresh checkout before the editor imports assets.
 	const TRACK = "res://music.mp3"
 	var song: AudioStreamMP3
@@ -31,13 +49,18 @@ func _ready() -> void:
 		song = AudioStreamMP3.load_from_file(TRACK)
 	else:
 		song = load(TRACK)
-	add_child(_music)
 	if song:
+		_music = AudioStreamPlayer.new()
+		add_child(_music)
+		_music.max_polyphony = 1
 		song.loop = true
 		_music.stream = song
 		_music.volume_db = -12.0
-		_music.play()
-		_music.stream_paused = not enabled
+		_focused = get_window().has_focus()
+		_sync_music()
+
+func _ready() -> void:
+	_load_music()
 	_engine_stream = _make_tone(62.0, 0.50, 0, true, 0.72)
 	for i in FX_POOL:
 		var player := AudioStreamPlayer.new()
