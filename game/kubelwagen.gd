@@ -5,7 +5,7 @@ const STATS = Vector4i(3,4,4,2)
 const SIZE = Vector2(2.12,3.32)
 
 func body():
-	var body_color = paint.lerp(Color("b7a16b"),0.54)
+	var body_color = Color("bba579")
 	seat = Vector3(0,0.12,0.18)
 	box(0,0.45,0,1.67,0.32,3.04,DARK)
 	box(0,0.68,0,1.6,0.35,3.03,body_color)
@@ -21,7 +21,7 @@ func body():
 		box(s*0.77,0.91,0.18,0.12,0.48,1.86,body_color)
 		for j in 9:
 			box(s*0.844,0.9,j*0.19-0.58,0.05,0.4,0.068,body_color.darkened(0.25))
-		box(s*0.83,1.16,0.15,0.09,0.07,1.83,paint)
+		box(s*0.83,1.16,0.15,0.09,0.07,1.83,Color("897751"))
 		for z in [-1.04,1.01]:
 			wheel(s*0.89,z,0.4,0.26,z<0,body_color)
 			box(s*0.87,0.849,z,0.42,0.09,0.93,body_color)

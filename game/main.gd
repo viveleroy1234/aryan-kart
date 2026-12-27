@@ -144,15 +144,16 @@ func menu_camera():
 		camera.h_offset = 0
 		camera.fov = 34.0
 		return
-	var a = -0.75+0.20*sin(t*0.36)
-	var eye = Vector3(sin(a)*5.35,1.63+0.32*cos(t*0.45),-cos(a)*5.35)
+	var choosing = state=="setup" and rows()[cursor][0].ends_with(" kart")
+	var a = (-1.11 if choosing else -0.75)+0.20*sin(t*0.36)
+	var eye = Vector3(sin(a)*5.35,(2.75 if choosing else 1.63)+0.32*cos(t*0.45),-cos(a)*5.35)
 	var aim = Vector3(0,1.03,0)
 	var dir = (aim-eye).normalized()
 	var basis = Basis.looking_at(dir)
 	camera.transform = base*Transform3D(basis,eye)
 	camera.h_offset = -1.72 if state=="home" else -2.04
 	camera.fov = 43.0
-	if state=="setup" and rows()[cursor][0].ends_with(" kart"):
+	if choosing:
 		camera.fov = 61.0
 		camera.h_offset = -2.69
 		camera.v_offset = -0.75
