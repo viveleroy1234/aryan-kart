@@ -1,7 +1,7 @@
 extends Node
 
 const RATE := 22050
-# Honor is shared by the menus and every course. Keep one uninterrupted loop.
+# Keep one uninterrupted loop until the selected soundtrack changes.
 const DEFAULT_MUSIC = "res://music.mp3"
 const FX_POOL := 8
 const FX_DATA := {
@@ -14,6 +14,8 @@ const FX_DATA := {
 }
 
 var _music: AudioStreamPlayer
+var _songs := {}
+var _current := ""
 var _focused := false
 var enabled := true:
 	set(value):
@@ -41,24 +43,43 @@ func _sync_music():
 		_music.stream_paused = false
 		_music.play()
 
+func select_music(fiume: bool):
+	if not _music:
+		return
+	var path = "res://fiume.mp3" if fiume else DEFAULT_MUSIC
+	if path==_current:
+		return
+	if not _songs.has(path):
+		var song = _read_song(path)
+		if not song:
+			if fiume:
+				select_music(false)
+			return
+		song.loop = true
+		_songs[path] = song
+	_current = path
+	_music.stop()
+	_music.stream = _songs[path]
+	_sync_music()
+
+func _read_song(path: String) -> AudioStreamMP3:
+	# Play.cmd can launch a fresh checkout before the editor imports assets.
+	var song: AudioStreamMP3
+	if FileAccess.file_exists(path):
+		song = AudioStreamMP3.load_from_file(path)
+	elif ResourceLoader.exists(path):
+		song = load(path)
+	return song
+
 func _load_music():
 	if DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("--test"):
 		return
-	# Play.cmd can launch a fresh checkout before the editor imports assets.
-	var song: AudioStreamMP3
-	if FileAccess.file_exists(DEFAULT_MUSIC):
-		song = AudioStreamMP3.load_from_file(DEFAULT_MUSIC)
-	else:
-		song = load(DEFAULT_MUSIC)
-	if song:
-		_music = AudioStreamPlayer.new()
-		add_child(_music)
-		_music.max_polyphony = 1
-		song.loop = true
-		_music.stream = song
-		_music.volume_db = -12.0
-		_focused = get_window().has_focus()
-		_sync_music()
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
+	_music.max_polyphony = 1
+	_music.volume_db = -12.0
+	_focused = get_window().has_focus()
+	select_music(false)
 
 func _ready() -> void:
 	_load_music()

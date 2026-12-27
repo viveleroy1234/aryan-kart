@@ -175,6 +175,7 @@ func menu_camera():
 		camera.v_offset = -0.75*framing
 
 func home():
+	sound.select_music(false)
 	if race!=null:
 		race.free()
 		race = null
@@ -270,6 +271,7 @@ func choose_vehicle(seat,delta):
 	save_settings()
 
 func setup(players: int):
+	sound.select_music(false)
 	if race!=null:
 		race.free()
 		race = null
@@ -302,6 +304,7 @@ func begin(new_series := false):
 	cameras[0].h_offset = 0
 	cameras[0].v_offset = 0
 	state = "race"
+	sound.select_music(course==Circuit.FIUME)
 	race = Race.new()
 	add_child(race)
 	race.start(self)

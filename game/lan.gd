@@ -165,6 +165,7 @@ func decode_avatar(a):
 
 func open():
 	game.state = "lan"
+	game.sound.select_music(false)
 	game.cursor = 0
 	game.showcase()
 
