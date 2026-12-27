@@ -94,9 +94,9 @@ func home():
 				label(word[i],x+off-k,y+k,px,Color("660e13") if j else Color("100d32"),0,0.16)
 			arcade(word[i],x+off,y,px,c,0,0.16)
 	checks(70,301,23,17,WHITE)
-	buttons(83,345,396,44,25)
+	buttons(83,352,396,52,27)
 	var online = game.lan.peers.size()
-	arcade("%d ON LAN   /   L TO VIEW"%online if online else "16 CIRCUITS  /  4 CUPS",80,648,22,GOLD)
+	arcade("%d ON LAN  /  %d CIRCUITS  /  %d CUPS"%[online,game.courses.size(),Circuit.CUPS.size()] if online else "%d CIRCUITS  /  %d CUPS"%[game.courses.size(),Circuit.CUPS.size()],80,648,22,GOLD)
 	footer("ENTER / A  SELECT     C  CREATOR", "ARROWS / WASD / D-PAD  MOVE")
 
 func creator():
@@ -191,7 +191,8 @@ func setup():
 	var track = game.track
 	bevel(660,500,594,148,Color("15266a"))
 
-	label("%02d   /   %s CUP"%[game.course+1,Circuit.CUPS[game.course/4].to_upper()],714,537,16,GOLD,0,0.1)
+	var series = "SPECIAL CIRCUIT" if game.course == Circuit.PRISON else Circuit.CUPS[game.course/4].to_upper()+" CUP"
+	label("%02d   /   %s"%[game.course+1,series],714,537,16,GOLD,0,0.1)
 	label(Circuit.NAMES[game.course],694,581,30,WHITE,0,0.12)
 	var info = "%.2f km    /    %d laps"%[track.length/1000.0,game.laps]
 	if game.mode==2:
@@ -361,6 +362,8 @@ func hud(i):
 		var big = race.clock<0.82 or r.finished>=0
 		var px = (54 if split else 81) if big else 28
 		var cy = y+(h*0.35 if big else 56)
+		if race.clock<0 and race.track.id==Circuit.PRISON:
+			cy = y+h*0.18
 		arcade(text,640,cy,px,accent,0.5,0.10)
 	if r.incoming:
 		var camera = race.cameras[i]

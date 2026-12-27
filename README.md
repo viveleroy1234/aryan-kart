@@ -44,6 +44,8 @@ Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait ont
 
 ## Racing
 
+**Prison** is the default track for Single race, Duel and Time trial. Pass through the brick gatehouse, link the two yard hairpins and straighten out early for the boost pads. The last two S-bends lead back to the iron finish arch. Select Grand Prix to race the four original cups.
+
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.
 * **Grand Prix** has four cups of four races. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
