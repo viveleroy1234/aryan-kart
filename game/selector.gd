@@ -2,6 +2,7 @@ extends RefCounted
 
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
+const STOCK = Kart.Cast.COUNT
 const PAGE = 12
 const COLUMNS = 4
 var game
@@ -20,26 +21,26 @@ func open(players):
 
 func focus_current():
 	var profile = game.profiles[seat]
-	game.cursor = 8+profile.pool_index if profile.custom else game.paint[seat]
+	game.cursor = STOCK+profile.pool_index if profile.custom else game.stock[seat]
 	deleting = false
 	error = false
 
 func count():
-	return 9+game.pool.size()
+	return STOCK+1+game.pool.size()
 
 func profile_at(index):
-	return game.pool[index-8] if index>=8 and index<count()-1 else null
+	return game.pool[index-STOCK] if index>=STOCK and index<count()-1 else null
 
 func title(index):
-	if index<8:
-		return Kart.NAMES[index]
+	if index<STOCK:
+		return game.stock_name(index)
 	var profile = profile_at(index)
 	if not profile:
 		return "New driver"
-	return profile.nickname if profile.nickname else "Driver %d"%(index-7)
+	return profile.nickname if profile.nickname else "Driver %d"%(index-STOCK+1)
 
 func color_at(index):
-	if index<8:
+	if index<STOCK:
 		return index
 	var profile = profile_at(index)
 	return profile.kart_color if profile else game.paint[seat]
@@ -50,7 +51,11 @@ func preview(kart):
 	if index==count()-1:
 		profile = Profile.new()
 		profile.custom = true
-	kart.build(color_at(index),profile,game.vehicles[seat] if previous=="lan" else 0)
+	if index<STOCK:
+		kart.stock = index
+		kart.driver = Kart.Cast.model(kart,index,true)
+	else:
+		kart.build(color_at(index),profile,game.vehicles[seat])
 
 func move_to(index):
 	game.cursor = wrapi(index,0,count())
@@ -75,7 +80,7 @@ func action(cmd):
 	if deleting:
 		deleting = false
 		if cmd in ["delete","accept"]:
-			remove(index-8)
+			remove(index-STOCK)
 		return
 	match cmd:
 		"left": move_to(index-1)
@@ -104,7 +109,7 @@ func action(cmd):
 				return
 			var other = 1-seat
 			var color = color_at(index)
-			if seat==1 and ((selected and game.profiles[0].pool_index==selected.pool_index) or (index<8 and game.paint[0]==index and not game.profiles[0].custom)):
+			if seat==1 and ((selected and game.profiles[0].pool_index==selected.pool_index) or (index<STOCK and game.stock[0]==index and not game.profiles[0].custom)):
 				return
 			var profiles = game.profiles.duplicate()
 			if selected and profiles[other].pool_index==selected.pool_index:
@@ -118,6 +123,8 @@ func action(cmd):
 					color = game.paint[seat]
 				else:
 					game.paint[other] = game.paint[seat]
+			if not selected:
+				game.stock[seat] = index
 			game.paint[seat] = color
 			game.profiles = profiles
 			game.save_settings()

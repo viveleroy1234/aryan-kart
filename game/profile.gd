@@ -1,5 +1,6 @@
 extends RefCounted
 
+var stock := 0
 var pool_index := -1
 var kart_color := 0
 const HAIR = ["Crop","Quiff","Spikes","Buns","Bald"]
