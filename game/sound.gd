@@ -1,0 +1,129 @@
+extends Node
+
+const RATE := 22050
+const FX_POOL := 8
+const FX_DATA := {
+	"move": [440.0, 0.075, 1], "accept": [660.0, 0.12, 2],
+	"tick": [880.0, 0.045, 1], "go": [330.0, 0.34, 3],
+	"boost": [155.0, 0.24, 4], "hit": [105.0, 0.20, 5],
+	"item": [520.0, 0.19, 2], "fire": [240.0, 0.16, 4],
+	"lap": [610.0, 0.27, 3], "finish": [490.0, 0.52, 6],
+	"skid": [310.0, 0.13, 5]
+}
+
+var enabled := true
+var _fx_players: Array[AudioStreamPlayer] = []
+var _fx_cursor := 0
+var _engines: Array[AudioStreamPlayer] = []
+var _engine_stream: AudioStreamWAV
+var _cache := {}
+
+func _ready() -> void:
+	_engine_stream = _make_tone(62.0, 0.50, 0, true, 0.72)
+	for i in FX_POOL:
+		var player := AudioStreamPlayer.new()
+		player.bus = "Master"
+		player.volume_db = -5.0
+		add_child(player)
+		_fx_players.append(player)
+	for i in 2:
+		var engine := AudioStreamPlayer.new()
+		engine.stream = _engine_stream
+		engine.volume_db = -80.0
+		add_child(engine)
+		_engines.append(engine)
+
+func fx(key: String, pan := 0.0) -> void:
+	if not enabled or not FX_DATA.has(key):
+		return
+	var player := _fx_players[_fx_cursor]
+	_fx_cursor = (_fx_cursor + 1) % FX_POOL
+	var spec: Array = FX_DATA[key]
+	var variant_key = key + str(pan)
+	if not _cache.has(variant_key):
+		_cache[variant_key] = _make_tone(float(spec[0]), float(spec[1]), int(spec[2]), false, 0.53, pan)
+	player.stream = _cache[variant_key]
+	player.play()
+
+func engine(index: int, speed: float, drifting: bool, boosting: bool, split: bool) -> void:
+	if index < 0 or index >= _engines.size():
+		return
+	var player := _engines[index]
+	if not enabled:
+		player.volume_db = -80.0
+		return
+	if not player.playing:
+		player.play()
+	var velocity := clampf(speed, 0.0, 55.0)
+	var target_pitch := 0.78 + velocity / 55.0 * 0.78
+	if boosting:
+		target_pitch += 0.20
+	player.pitch_scale = move_toward(player.pitch_scale, target_pitch, 0.045)
+	var loudness := -29.0 + velocity / 55.0 * 9.0
+	if drifting:
+		loudness += 1.0
+	if boosting:
+		loudness += 2.0
+	if split:
+		loudness -= 1.0
+	player.volume_db = loudness
+
+func silence() -> void:
+	for player in _engines:
+		player.volume_db = -80.0
+		player.stop()
+
+func _make_tone(freq: float, duration: float, style: int, looping: bool, gain: float, pan := 0.0) -> AudioStreamWAV:
+	var frames := maxi(64, int(RATE * duration))
+	var stereo := not looping
+	var bytes := PackedByteArray()
+	bytes.resize(frames * (4 if stereo else 2))
+	var left_gain := 1.0
+	var right_gain := 1.0
+	if stereo:
+		var p := clampf(pan, -1.0, 1.0)
+		left_gain = sqrt(1.0 - maxf(0.0, p))
+		right_gain = sqrt(1.0 - maxf(0.0, -p))
+	var phase := 0.0
+	for n in frames:
+		var t := float(n) / RATE
+		var progress := float(n) / float(frames)
+		var sweep := 1.0
+		if style == 3 or style == 4:
+			sweep = 1.0 + (1.0 - progress) * 0.65
+		phase += TAU * freq * sweep / RATE
+		var sample := sin(phase)
+		if style == 0:
+			sample = 0.42*sample + 0.26*sin(2*phase) + 0.21*sin(3*phase) + 0.11*sin(5*phase)
+		elif style == 2 or style == 3:
+			sample = 0.68 * sin(phase) + 0.32 * sin(phase * 1.5)
+		elif style == 4 or style == 5:
+			sample = 0.72 * sin(phase) + 0.28 * sin(phase * 2.07)
+		var env := 1.0
+		if not looping:
+			env = minf(1.0, t / 0.012) * minf(1.0, (duration - t) / 0.035)
+			if style == 6:
+				sample *= 0.7 + 0.3 * sin(TAU * 3.0 * t)
+		var value := clampf(sample * env * gain, -0.95, 0.95)
+		var quantized := int(value * 32767.0)
+		var offset := n * (4 if stereo else 2)
+		if stereo:
+			_write_sample(bytes, offset, int(float(quantized) * left_gain))
+			_write_sample(bytes, offset + 2, int(float(quantized) * right_gain))
+		else:
+			_write_sample(bytes, offset, quantized)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.stereo = stereo
+	stream.data = bytes
+	if looping:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = frames
+	return stream
+
+func _write_sample(bytes: PackedByteArray, offset: int, sample: int) -> void:
+	var value := sample & 0xffff
+	bytes[offset] = value & 0xff
+	bytes[offset + 1] = (value >> 8) & 0xff

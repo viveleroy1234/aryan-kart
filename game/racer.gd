@@ -1,0 +1,173 @@
+extends RefCounted
+
+var model
+var slot: int
+var human: bool
+var distance: float
+var x: float
+var speed := 0.0
+var angle := 0.0
+var steer := 0.0
+var slide := 0.0
+var charge := 0.0
+var height := 0.0
+var hop := 0.0
+var push := 0.0
+var boost := 0.0
+var guard := 0.0
+var spin := 0.0
+var immune := 0.0
+var bump := 0.0
+var draft := 0.0
+var item := ""
+var item_delay := 0.0
+var last_pad := -1
+var place := 0
+var finished := -1.0
+var lap := 1
+var lap_start := 0.0
+var best_lap := INF
+var message := ""
+var message_time := 0.0
+var rear := false
+var was_fire := false
+var was_reset := false
+var throttle_at := -5.0
+var bot_lane := 0.0
+var bot_skill := 1.0
+var flash := 0.0
+
+func _init(index: int,local: bool,kart):
+	slot = index
+	human = local
+	model = kart
+	grid(index)
+
+func grid(index: int):
+	distance = -6.8-5.8*(index/2)-0.58*(index%2)
+	x = -2.35 if index%2 == 0 else 2.35
+	place = index+1
+	bot_lane = x
+
+func notice(msg: String,seconds := 1.1):
+	message = msg
+	message_time = seconds
+
+func hit(direction: float) -> bool:
+	if guard > 0 or immune > 0 or finished >= 0:
+		return false
+	spin = 0.85
+	immune = 2.4
+	speed *= 0.33
+	push = direction*4
+	boost = 0
+	charge = 0
+	slide = 0
+	notice("SPIN OUT!")
+	return true
+
+func turbo(time: float,source: String):
+	boost = maxf(time,boost)
+	notice(source,0.82)
+
+func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
+	steer = move_toward(steer,cmd.steer,dt*5.7)
+	rear = cmd.look
+	if cmd.reset and not was_reset:
+		x = 0
+		angle = 0
+		push = 0
+		speed = 0
+		charge = 0
+		slide = 0
+		boost = 0
+		notice("RECOVERED")
+	was_reset = cmd.reset
+	if cmd.drift and speed > 12 and spin <= 0:
+		if slide == 0 and absf(steer) > 0.29:
+			slide = signf(steer)
+			hop = 0.28
+		if slide != 0:
+			charge = minf(1.7,charge+dt*(0.62+0.38*steer*slide))
+	elif slide != 0:
+		if charge > 0.46 and spin <= 0:
+			turbo(1.32 if charge >= 1.1 else 0.74,"SUPER DRIFT" if charge >= 1.1 else "DRIFT BOOST")
+		slide = 0
+		charge = 0
+	var max_speed = limit + (3.4 if draft > 0.35 else 0.0)
+	if boost > 0:
+		speed = move_toward(speed,limit*1.41,dt*38)
+	elif cmd.brake > 0.05:
+		speed = move_toward(speed,-10.0,dt*cmd.brake*(34 if speed>0 else 12))
+	elif cmd.gas > 0.04 and spin <= 0:
+		speed = move_toward(speed,max_speed*cmd.gas,dt*(21-9*clampf(speed/limit,0,1)))
+	else:
+		speed = move_toward(speed,0,dt*8.4)
+	var curvature = track.bend(distance+speed*0.15,10.0)
+	# Track-relative heading. Steering offsets the outward pull of bends.
+	# Damping lets go of the wheel smoothly after a keyboard tap.
+	var turn = steer*1.63
+	if slide != 0:
+		turn = steer*1.34 + slide*0.66
+	if speed < 0:
+		turn = -turn
+	var centrifugal = curvature*speed*(0.84 if assist else 1.0)
+	if assist and absf(x)>5.1 and x*steer>=-0.01:
+		turn -= signf(x)*(absf(x)-5.1)*0.054
+	angle += (turn-centrifugal-angle*(3.1 if assist else 2.65))*dt
+	angle = clampf(angle,-0.69,0.69)
+	if spin > 0:
+		angle = 0
+	x += absf(speed)*sin(angle)*dt
+	distance += speed*cos(angle)*dt
+
+func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
+	var curve = track.bend(distance+18,20)
+	var goal = clampf(curve*77+sin(0.73*clock+slot*3.3)*2.9,-5.7,5.7)
+	for pad in track.pads:
+		var ahead = track.gap(pad.x,distance)
+		if ahead > -4 and ahead < 42 and slot%3 != 0:
+			goal = pad.y
+	if item == "":
+		for j in range(0,track.boxes.size(),4):
+			var ahead = track.gap(track.boxes[j].x,distance)
+			if ahead > 0 and ahead < 29:
+				goal = track.boxes[j+slot%4].y
+	bot_lane = move_toward(bot_lane,goal,dt*6.8)
+	var pace = 1.0-clampf(absf(curve)*3.9,0,0.23)
+	var target = limit*bot_skill*pace+catchup
+	if boost > 0:
+		target = limit*1.36
+	if spin > 0:
+		target = 5
+	speed = move_toward(speed,target,dt*(31 if boost>0 else 14))
+	angle = clampf((bot_lane-x)*0.096,-0.32,0.32)
+	steer = clampf(angle*3.3+curve*10,-1,1)
+	x += sin(angle)*speed*dt
+	distance += cos(angle)*speed*dt
+
+func update(dt: float,track):
+	for key in ["boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
+		set(key,maxf(0,get(key)-dt))
+	height = sin(hop/0.28*PI)*0.37
+	x += push*dt
+	push = move_toward(push,0,dt*19)
+	if absf(x)>7.95 and boost<=0:
+		speed = move_toward(speed,clampf(speed,-8,20),dt*39)
+	if absf(x)>9.42:
+		x = signf(x)*9.42
+		angle = -signf(x)*0.22
+		push = -signf(x)*5
+		if bump<=0:
+			speed *= 0.72
+			bump = 0.55
+			flash = 0.17
+	for j in track.pads.size():
+		var p = track.pads[j]
+		if absf(track.gap(distance,p.x)) < 4.1 and absf(x-p.y) < 2.7:
+			if j != last_pad and speed > 0:
+				last_pad = j
+				turbo(1.16,"TURBO STRIP")
+		elif j == last_pad:
+			last_pad = -1
+	model.transform = track.pose(distance,x)

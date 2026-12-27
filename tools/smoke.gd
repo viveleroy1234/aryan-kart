@@ -1,0 +1,186 @@
+extends SceneTree
+
+var failures: Array[String] = []
+
+class TestInput extends "res://controls.gd":
+	var ids: Array[int] = [10,11]
+	func _connected() -> Array[int]:
+		return ids.duplicate()
+
+func test_controllers():
+	var pads = TestInput.new()
+	for id in pads.ids:
+		var axis = InputEventJoypadMotion.new()
+		axis.device = id
+		axis.axis = JOY_AXIS_LEFT_X
+		axis.axis_value = -0.75 if id==10 else 0.6
+		Input.parse_input_event(axis)
+		var button = InputEventJoypadButton.new()
+		button.device = id
+		button.button_index = JOY_BUTTON_A if id==10 else JOY_BUTTON_RIGHT_SHOULDER
+		button.pressed = true
+		Input.parse_input_event(button)
+	Input.flush_buffered_events()
+	var one = pads.sample(0)
+	var two = pads.sample(1)
+	check(one.gas==1 and not one.drift and one.steer<0,"gamepad one")
+	check(two.gas==0 and two.drift and two.steer>0,"gamepad two")
+	pads.ids.erase(10)
+	pads.single_to_p2 = true
+	check(pads.pad(1)==11 and pads.pad(0)==-1,"single pad on P2")
+	pads.single_to_p2 = false
+	check(pads.pad(0)==11 and pads.pad(1)==-1,"single pad on P1")
+	pads.free()
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures.append(message)
+		push_error(message)
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func key(code, pressed: bool):
+	var ev = InputEventKey.new()
+	ev.keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+func run() -> void:
+	test_controllers()
+	var packed: PackedScene = load("res://main.tscn")
+	var game = packed.instantiate()
+	root.add_child(game)
+	game.sound.enabled = false
+	game.set_physics_process(false)
+	await process_frame
+	check(game.courses.size() == 16, "expected 16 courses")
+
+	# Build each course and exercise the real race camera at representative turns.
+	game.setup(1)
+	for i in 16:
+		game.course = i
+		game.change_track()
+		game.mode = 0
+		game.laps = 1
+		game.begin(false)
+		check(game.race.racers.size() == 8, "course %d did not start solo field" % i)
+		for k in range(0, game.track.points.size(), maxi(1, int(game.track.points.size() / 8))):
+			var s = k * game.track.step
+			var pose = game.track.pose(s)
+			check(pose.origin.is_finite() and pose.basis.z.is_finite(), "course %d has invalid pose at %d" % [i, k])
+			game.race.racers[0].distance = s
+			game.race.view(0.016)
+			check(game.cameras[0].global_transform.origin.is_finite(), "course %d camera invalid at %d" % [i, k])
+		game.race.free()
+		game.race = null
+
+	# Drift release should convert charge into boost.
+	var Racer = load("res://racer.gd")
+	var r = Racer.new(0, true, null)
+	r.speed = 20
+	r.drive(0.1, {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
+	check(r.slide != 0 and r.charge > 0, "drift failed to engage")
+	for j in 8:
+		r.drive(0.1, {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
+	r.drive(0.016, {"steer":0.0,"gas":1.0,"brake":0.0,"drift":false,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
+	check(r.boost > 0, "charged drift release did not boost")
+
+	# Two human racers, item collection/use path, and split camera.
+	game.course = 0
+	game.mode = 3
+	game.setup(2)
+	game.laps = 1
+	game.begin(false)
+	check(game.race.racers.size() == 2 and game.screens[1].visible, "duel did not create split screen")
+	var race = game.race
+	var human = race.racers[0]
+	key(KEY_W,true)
+	key(KEY_UP,true)
+	key(KEY_A,true)
+	key(KEY_RIGHT,true)
+	for j in 87:
+		race.tick(0.05)
+	check(human.speed>0 and race.racers[1].speed>0, "both throttle inputs should work")
+	check(human.steer < 0 and race.racers[1].steer > 0, "independent opposing steering")
+	for code in [KEY_W,KEY_UP,KEY_A,KEY_RIGHT]:
+		key(code,false)
+	var pad_event = InputEventJoypadButton.new()
+	pad_event.pressed = true
+	pad_event.button_index = JOY_BUTTON_START
+	game._input(pad_event)
+	check(game.state=="pause","start should pause")
+	game._input(pad_event)
+	check(game.state=="race","start should resume")
+	for name in race.ITEMS:
+		human.item_delay = 0
+		human.item = name
+		race.fire(human)
+		check(human.item=="","failed to use "+name)
+	race.tick(0.05)
+	race.take(human)
+	check(human.item != "", "item pickup did not grant an item")
+	human.item_delay = 0
+	race.fire(human)
+	check(human.item == "" or human.boost > 0 or human.guard > 0 or race.weapons.size() > 0, "item use had no effect")
+	race.view(0.016, true)
+	check(game.cameras[1].global_transform.origin.is_finite(), "second split camera invalid")
+
+	# Simulate one lap to completion with autopilot, then check results transition.
+	game.mode = 2
+	game.humans = 1
+	game.course = 0
+	game.laps = 1
+	game.begin(false)
+	game.race.racers[0].human = false
+	for j in 12000:
+		game.race.tick(0.05)
+		if game.race.racers[0].distance >= game.track.length - 2.0:
+			game.race.racers[0].human = true
+			game.race.racers[0].distance = game.track.length + 1.0
+			game.race.tick(0.05)
+			break
+	check(game.race.racers[0].finished >= 0, "autopilot racer did not finish one lap")
+	for j in 50:
+		game.race.tick(0.05)
+		if game.race.ended:
+			break
+	check(game.race.ended, "race did not reach ended state")
+	game.mode = 0 # Avoid time-trial record persistence in results().
+	game.results()
+	check(game.state == "results", "results transition failed")
+
+	# Finish a full four-race cup with two simultaneous throttle inputs.
+	game.mode = 1
+	game.points = [0,0,0,0,0,0,0,0]
+	game.setup(2)
+	game.begin(false)
+	game.speed_class = 1
+	for round_index in 4:
+		check(game.tour_round==round_index and game.course==round_index,"cup course order")
+		key(KEY_W,true)
+		key(KEY_UP,true)
+		game.race.rng.seed = 993+round_index
+		for j in 3200:
+			game.race.tick(0.05)
+			if game.race.ended:
+				break
+		key(KEY_W,false)
+		key(KEY_UP,false)
+		check(game.race.ended,"race timeout on %d"%round_index)
+		check(game.race.racers[0].finished>0 and game.race.racers[1].finished>0,"two finishes expected")
+		game.results()
+		check(game.points.reduce(func(a,b):return a+b)==43*(round_index+1),"cup points")
+		print("Round %d: %.2fs / %.2fs. Places %d, %d"%[round_index+1,game.race.racers[0].finished,game.race.racers[1].finished,game.race.racers[0].place,game.race.racers[1].place])
+		if round_index<3:
+			game.results_time = game.t-1
+			pad_event.button_index = JOY_BUTTON_A
+			game._input(pad_event)
+	game.free()
+	await process_frame
+	if failures.is_empty():
+		print("SMOKE PASS")
+	else:
+		printerr("SMOKE FAIL: %d issue(s)" % failures.size())
+	quit(0 if failures.is_empty() else 1)

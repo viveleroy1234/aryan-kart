@@ -1,0 +1,196 @@
+extends Node
+"""Local keyboard and gamepad input for one or two players."""
+
+## When exactly one gamepad is connected, assign it to player two instead of one.
+@export var single_to_p2: bool = false
+var solo := true
+
+const STICK_DEADZONE := 0.18
+const TRIGGER_DEADZONE := 0.08
+const MENU_ENTER := 0.55
+const MENU_EXIT := 0.35
+
+var _assigned_pads: Array[int] = [-1, -1]
+var _menu_axis_state: Dictionary = {}
+
+
+func _ready() -> void:
+	_refresh_pads()
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
+	_refresh_pads()
+
+
+func _connected() -> Array[int]:
+	return Input.get_connected_joypads()
+
+func _refresh_pads() -> void:
+	var connected: Array[int] = _connected()
+	connected.sort()
+	if connected.size() == 1:
+		_assigned_pads[0] = -1 if single_to_p2 else connected[0]
+		_assigned_pads[1] = connected[0] if single_to_p2 else -1
+		return
+	# Keep assignments that survived a reconnect, then fill open seats in device order.
+	for i in range(2):
+		if _assigned_pads[i] != -1 and not connected.has(_assigned_pads[i]):
+			_assigned_pads[i] = -1
+	for device in connected:
+		if _assigned_pads.has(device):
+			continue
+		var seat := -1
+		if connected.size() == 1 and single_to_p2:
+			if _assigned_pads[1] == -1:
+				seat = 1
+		else:
+			if _assigned_pads[0] == -1:
+				seat = 0
+			elif _assigned_pads[1] == -1:
+				seat = 1
+		if seat >= 0:
+			_assigned_pads[seat] = device
+
+
+func pad(i: int) -> int:
+	if i < 0 or i > 1:
+		return -1
+	_refresh_pads()
+	return _assigned_pads[i]
+
+
+func device_name(i: int) -> String:
+	var device := pad(i)
+	if device < 0:
+		return "Keyboard"
+	var name := Input.get_joy_name(device).strip_edges()
+	return name if not name.is_empty() else "Gamepad %d" % (device + 1)
+
+
+func sample(i: int) -> Dictionary:
+	var result := {
+		"steer": 0.0,
+		"gas": 0.0,
+		"brake": 0.0,
+		"drift": false,
+		"fire": false,
+		"reset": false,
+		"look": false,
+	}
+	if i < 0 or i > 1:
+		return result
+
+	var steer := 0.0
+	var gas := 0.0
+	var brake := 0.0
+	if i == 0:
+		steer = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
+		gas = float(Input.is_key_pressed(KEY_W))
+		brake = float(Input.is_key_pressed(KEY_S))
+		result["drift"] = Input.is_key_pressed(KEY_SPACE)
+		result["fire"] = Input.is_key_pressed(KEY_E)
+		result["reset"] = Input.is_key_pressed(KEY_R)
+		result["look"] = Input.is_key_pressed(KEY_Q)
+		if solo:
+			steer += float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
+			gas = maxf(gas,float(Input.is_key_pressed(KEY_UP)))
+			brake = maxf(brake,float(Input.is_key_pressed(KEY_DOWN)))
+			result.drift = result.drift or Input.is_key_pressed(KEY_SHIFT)
+			result.fire = result.fire or Input.is_key_pressed(KEY_CTRL)
+			result.reset = result.reset or Input.is_key_pressed(KEY_BACKSPACE)
+			result.look = result.look or Input.is_key_pressed(KEY_SLASH)
+	else:
+		# Arrows steer and accelerate/brake; right modifiers handle drift and fire.
+		steer = float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
+		gas = float(Input.is_key_pressed(KEY_UP))
+		brake = float(Input.is_key_pressed(KEY_DOWN))
+		result["drift"] = Input.is_key_pressed(KEY_SHIFT)
+		result["fire"] = Input.is_key_pressed(KEY_CTRL)
+		result["reset"] = Input.is_key_pressed(KEY_BACKSPACE)
+		result["look"] = Input.is_key_pressed(KEY_SLASH)
+
+	var device := pad(i)
+	if device >= 0:
+		var stick := Input.get_joy_axis(device, JOY_AXIS_LEFT_X)
+		if absf(stick) > STICK_DEADZONE:
+			steer = _clamp_signed(stick)
+		if Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_LEFT):
+			steer = minf(steer, -1.0)
+		if Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_RIGHT):
+			steer = maxf(steer, 1.0)
+		gas = maxf(gas, _trigger_value(Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT)))
+		brake = maxf(brake, _trigger_value(Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT)))
+		gas = maxf(gas, float(Input.is_joy_button_pressed(device, JOY_BUTTON_A)))
+		brake = maxf(brake, float(Input.is_joy_button_pressed(device, JOY_BUTTON_B)))
+		result["drift"] = bool(result["drift"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_SHOULDER)
+		result["fire"] = bool(result["fire"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_X)
+		result["reset"] = bool(result["reset"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_Y)
+		result["look"] = bool(result["look"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_LEFT_SHOULDER)
+
+	result["steer"] = clampf(steer, -1.0, 1.0)
+	result["gas"] = clampf(gas, 0.0, 1.0)
+	result["brake"] = clampf(brake, 0.0, 1.0)
+	return result
+
+
+func _clamp_signed(value: float) -> float:
+	return clampf(value, -1.0, 1.0)
+
+
+func _trigger_value(value: float) -> float:
+	return clampf(value, 0.0, 1.0) if value > TRIGGER_DEADZONE else 0.0
+
+
+func menu_event(event: InputEvent) -> String:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if not key.pressed or key.echo:
+			return ""
+		match key.keycode:
+			KEY_LEFT, KEY_A: return "left"
+			KEY_RIGHT, KEY_D: return "right"
+			KEY_UP, KEY_W: return "up"
+			KEY_DOWN, KEY_S: return "down"
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: return "accept"
+			KEY_ESCAPE, KEY_BACKSPACE: return "back"
+			KEY_P: return "pause"
+		return ""
+	if event is InputEventJoypadButton:
+		var button_event := event as InputEventJoypadButton
+		if not button_event.pressed:
+			return ""
+		match button_event.button_index:
+			JOY_BUTTON_DPAD_LEFT: return "left"
+			JOY_BUTTON_DPAD_RIGHT: return "right"
+			JOY_BUTTON_DPAD_UP: return "up"
+			JOY_BUTTON_DPAD_DOWN: return "down"
+			JOY_BUTTON_A: return "accept"
+			JOY_BUTTON_B: return "back"
+			JOY_BUTTON_START: return "pause"
+		return ""
+	if event is InputEventJoypadMotion:
+		return _menu_axis_event(event as InputEventJoypadMotion)
+	return ""
+
+
+func _menu_axis_event(motion: InputEventJoypadMotion) -> String:
+	var axis := motion.axis
+	if axis != JOY_AXIS_LEFT_X and axis != JOY_AXIS_LEFT_Y:
+		return ""
+	var key := "%d:%d" % [motion.device, axis]
+	var previous := String(_menu_axis_state.get(key, ""))
+	var value := motion.axis_value
+	var next := ""
+	if axis == JOY_AXIS_LEFT_X:
+		if value <= -MENU_ENTER or (previous == "left" and value <= -MENU_EXIT):
+			next = "left"
+		elif value >= MENU_ENTER or (previous == "right" and value >= MENU_EXIT):
+			next = "right"
+	else:
+		if value <= -MENU_ENTER or (previous == "up" and value <= -MENU_EXIT):
+			next = "up"
+		elif value >= MENU_ENTER or (previous == "down" and value >= MENU_EXIT):
+			next = "down"
+	_menu_axis_state[key] = next
+	return next if next != previous else ""

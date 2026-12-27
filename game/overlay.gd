@@ -1,0 +1,358 @@
+extends Control
+const Kart = preload("res://kart.gd")
+const Circuit = preload("res://circuit.gd")
+const INK = Color("10192f")
+const NIGHT = Color("0a1226")
+const WHITE = Color("fffdf5")
+const GOLD = Color("ffe03f")
+const CYAN = Color("51e8fa")
+const RED = Color("ff4056")
+const PALE = Color("b8cce4")
+const GLASS = Color("0a142beb")
+var game
+const Pixel = preload("res://pixel_font.gd")
+var font = Pixel.make()
+const BLACK = Color("100c19")
+
+func _ready():
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+func label(s,x,y,px,col=WHITE,align=0,slant=0.0,thin=false):
+	var width = str(s).length()*6.0*px/9.0
+	var scale_px = px/18.0
+	var pos = Vector2(round(x-width*align),round(y))
+	draw_set_transform_matrix(Transform2D(Vector2(scale_px,0),Vector2(-slant*scale_px,scale_px),pos))
+	draw_string(font,Vector2.ZERO,str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,18,col)
+	if not thin and px>40:
+		draw_string(font,Vector2(0.7,0),str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,18,col)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func arcade(s,x,y,px,col=WHITE,align=0,slant=0.0):
+	var thick = maxi(2,roundi(px*0.065))
+	label(s,x+thick,y+thick*2,px,BLACK,align,slant)
+	for offset in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+		label(s,x+offset.x*thick,y+offset.y*thick,px,BLACK,align,slant)
+	label(s,x,y,px,col,align,slant)
+
+func rect(x,y,w,h,col):
+	draw_rect(Rect2(x,y,w,h),col)
+
+func slash(x,y,w,h,c,lean=12):
+	draw_colored_polygon(PackedVector2Array([Vector2(x+lean,y),Vector2(x+w+lean,y),Vector2(x+w,y+h),Vector2(x,y+h)]),c)
+
+func checks(x,y,count,side,c):
+	for i in count:
+		for j in 2:
+			if (i+j)%2==0:
+				slash(x+i*side-j*side*0.2,y+j*side,side+0.4,side+0.4,c,side*0.2)
+
+func stamp(txt,x,y,c=GOLD):
+	slash(x,y,38,25,c,5)
+	label(txt,x+20,y+19,15,INK,0.5,0.12)
+
+func _draw():
+	if not game or not game.track:
+		return
+	match game.state:
+		"home": home()
+		"setup": setup()
+		"creator": creator()
+		"guide","paused_guide": guide()
+		"race","pause","results":
+			for i in game.humans:
+				hud(i)
+			if game.humans==2:
+				rect(0,358,1280,4,NIGHT)
+			if game.state=="pause":
+				pause_menu()
+			elif game.state=="results":
+				results()
+
+func panel(w):
+	for i in 16:
+		for j in 17:
+			var alpha = 0.81*clampf((w+50-i*44)/178.0,0,1)
+			rect(i*44,j*44,44,44,Color(0.05,0.06,0.19,alpha) if (i+j)%2 else Color(0.13,0.16,0.34,alpha))
+
+func home():
+	panel(633)
+	for j in 2:
+		var word = ["ARYAN","KART"][j]
+		var px = [115,126][j]
+		var x = [56,119][j]
+		for i in word.length():
+			var off = i*px*0.68
+			var y = 156+j*112+absf(i-2)*6
+			var c = [Color("ff3721"),Color("ffdd19"),Color("35ec42"),Color("3695ff"),Color("ff5baf")][i] if j==0 else GOLD
+			for k in range(10,0,-3):
+				label(word[i],x+off-k,y+k,px,Color("660e13") if j else Color("100d32"),0,0.16)
+			arcade(word[i],x+off,y,px,c,0,0.16)
+	checks(70,301,23,17,WHITE)
+	buttons(83,352,396,52,27)
+	arcade("16 CIRCUITS  /  4 CUPS",80,648,22,GOLD)
+	footer("ENTER / A  SELECT     C  CREATOR", "ARROWS / WASD / D-PAD  MOVE")
+
+func creator():
+	rect(0,0,550,720,NIGHT)
+	panel(670)
+	var editor = game.creator
+	checks(58,18,10,9,RED)
+	arcade("CHARACTER CREATOR",51,79,43,GOLD,0,0.12)
+	buttons(54,editor.ROW_START,494,editor.PITCH,19)
+	var profile = editor.active
+	for row in [3,5,6]:
+		var color = {3:Kart.PAINT[editor.colors[editor.seat]],5:profile.HAIR_COLORS[profile.tint],6:profile.SKIN[profile.skin]}[row]
+		bevel(326,editor.ROW_START+row*editor.PITCH+7,20,14,color)
+	var msg = "PNG / JPG / WEBP    UP TO 32 MB"
+	if editor.note:
+		msg = editor.note
+	if editor.typing:
+		msg = "TYPE NAME / ENTER TO FINISH / 12 MAX"
+	label(msg,53,654,19,GOLD if editor.note or editor.typing else WHITE)
+	if profile.nickname:
+		arcade(profile.nickname,948,507,34,GOLD,0.5,0.09)
+	bevel(683,538,534,110,Color("142266"))
+	var tips = ["Choose a photo or drop it here","Use a front facing headshot"]
+	if profile.photo:
+		tips = ["Drag face to align / scroll to zoom","Save keeps a local copy on this PC"]
+	label(tips[0],950,582,20,GOLD,0.5)
+	label(tips[1],950,621,18,WHITE,0.5)
+	footer("UP / DOWN  SELECT   LEFT / RIGHT  EDIT", "ENTER / A  APPLY    ESC / B  CANCEL")
+
+func portrait(i,x,y,h):
+	var texture = game.profiles[i].portrait
+	if not texture:
+		return
+	var w = round(h*8.0/9)
+	var mid = Vector2(x+w/2.0,y+h/2.0)
+	draw_circle(mid,h/2.0+4,BLACK)
+	draw_circle(mid,h/2.0+1,GOLD if i==0 else CYAN)
+	draw_texture_rect(texture,Rect2(x,y,w,h),false)
+
+func bevel(x,y,w,h,body):
+	rect(x-3,y-3,w+6,h+6,BLACK)
+	rect(x,y,w,h,body.darkened(0.42))
+	rect(x,y,w-4,h-4,body.lightened(0.43))
+	rect(x+4,y+4,w-8,h-8,body)
+
+func buttons(x,y,w,pitch,px):
+	var rows = game.rows()
+	for i in rows.size():
+		var on = i==game.cursor
+		var oy = y+i*pitch
+		var base = oy+(pitch-10)*0.5+px*0.38
+		var txt = rows[i][0]
+		bevel(x,oy,w,pitch-10,Color("d82c16") if on else Color("233aa0"))
+		if on:
+			arcade(">",x-31+sin(game.t*7)*4,base+1,px+5,GOLD)
+		var col = GOLD if on else WHITE
+		label(txt,x+18,base+3,px,BLACK)
+		label(txt,x+16,base,px,col)
+		if rows[i].size()>1:
+			var value = rows[i][1]
+			var color = GOLD if on else CYAN
+			if txt in ["P1 kart","P2 kart"]:
+				bevel(x+w-211,oy+10,19,17,Kart.PAINT[game.paint[0 if txt=="P1 kart" else 1]])
+			var val = ("< "+value+" >") if on and txt!="Name" else value
+			label(val,x+w-11,base+3,px,BLACK,1)
+			label(val,x+w-13,base,px,color,1)
+
+func footer(a,b):
+	rect(0,673,1280,47,Color("000022e9"))
+	label(a,48,704,18,WHITE)
+	label(b,1235,704,18,GOLD,1)
+
+func setup():
+	panel(630)
+	var list = game.rows()
+	game.cursor = mini(game.cursor,list.size()-1)
+	checks(54,36,8,11,RED)
+	label("RACE SETUP",50,112,54,WHITE,0,0.19)
+	label("1P" if game.humans==1 else "2P",511,110,41,GOLD,1,0.18)
+	buttons(50,139,496,46,19)
+	var place = 139+list.size()*46
+	for i in game.humans:
+		var name_tag = game.profiles[i].nickname
+		if name_tag:
+			label(name_tag,50,place+i*31+19,17,GOLD if i==0 else CYAN)
+		else:
+			stamp("P%d"%(i+1),47,place+i*31,GOLD if i==0 else CYAN)
+		var pad = game.controls.pad(i)
+		var keys = "WASD or arrows" if game.humans==1 else ("WASD" if i==0 else "Arrows")
+		var line = keys if pad<0 else keys+" + "+game.controls.device_name(i)
+		label(line.left(31 if name_tag else 39),202 if name_tag else 101,place+i*31+19,17,WHITE,0,0,true)
+	var track = game.track
+	bevel(660,500,594,148,Color("15266a"))
+
+	label("%02d   /   %s CUP"%[game.course+1,Circuit.CUPS[game.course/4].to_upper()],714,537,16,GOLD,0,0.1)
+	label(Circuit.NAMES[game.course],694,581,30,WHITE,0,0.12)
+	var info = "%.2f km    /    %d laps"%[track.length/1000.0,game.laps]
+	if game.mode==2:
+		var best = game.config.get_value("records",game.record_key(),INF)
+		info = "Personal best     "+(time_text(best) if best<INF else "--:--.--")
+	if game.mode==1:
+		info = "4 races    /    %d laps each"%game.laps
+	label(info,708,619,19,PALE,0,0,true)
+	map_draw(Vector2(1160,573),107,false)
+	footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE    C  CREATOR")
+
+func guide():
+	rect(0,0,1280,720,Color("09132af8"))
+	checks(88,56,8,11,RED)
+	label("HOW TO PLAY",82,135,56,WHITE,0,0.16)
+	label("SOLO CAN USE EITHER KEY SET",1178,119,20,GOLD,1)
+	var rows = [["ACTION","GAMEPAD","P1 KEYS","P2 KEYS"],["Steer","Left stick / D-pad","A  /  D","Left  /  Right"],
+		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Drift","RB","Space","Shift"],
+		["Use item","X","E","Ctrl"],["Recover","Y","R","Backspace"],["Look behind","LB","Q","Slash"],["Pause","Start","Esc  /  P","Esc  /  P"]]
+	for i in rows.size():
+		var y = 158+i*40
+		rect(86,y,1094,39,Color("223452") if i%2 else Color("192742"))
+		for j in 4:
+			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
+	label("Hold drift while turning. Release when the bar fills for a boost.",88,564,20,CYAN,0,0,true)
+	label("Accelerate on 1 for a launch boost. Collect glowing boxes and use items to pass rivals.",88,601,18,WHITE,0,0,true)
+	label("Follow closely to slipstream. Cross orange arrows for extra speed.",88,636,18,WHITE,0,0,true)
+	footer("ESC   /   B     Back","F11     Toggle fullscreen")
+
+func pause_menu():
+	rect(0,0,1280,720,Color("091328bb"))
+	bevel(398,125,484,462,Color("142266"))
+	checks(457,163,10,10,RED)
+	label("PAUSED",639,250,57,WHITE,0.5,0.19)
+	buttons(454,284,368,51,21)
+
+func results():
+	rect(0,0,1280,720,Color("070e21dc"))
+	var gp = game.mode==1
+	label(("CUP FINAL" if game.tour_round==3 else "CUP STANDINGS") if gp else "RESULTS",68,104,53,WHITE,0,0.17)
+	label(Circuit.NAMES[game.course].to_upper(),71,151,23,GOLD,0,0.1)
+	var winner = game.standings[0]
+	var title = "WINNER"
+	if gp:
+		title = "CUP LEADER" if game.tour_round<3 else "CHAMPION"
+	if game.mode==2:
+		title = "NEW RECORD" if game.record else "TIME TRIAL"
+	label(title,845,258,23,GOLD,0,0.14)
+	label(game.display_name(winner),838,320,47,WHITE,0,0.18)
+	var info = "Best lap   "+time_text(winner.best_lap) if winner.best_lap<INF else ""
+	if gp:
+		info = "Race %d of 4     /     %s Cup"%[game.tour_round+1,Circuit.CUPS[game.course/4]]
+	label(info,844,362,20,PALE,0,0,true)
+	for i in game.standings.size():
+		var r = game.standings[i]
+		var y = 182+i*55
+		bevel(65,y,686,47,Color("bc371b") if r.human else Color("233aa0"))
+		label("%02d"%(i+1),92,y+34,24,GOLD if i==0 else WHITE,0,0.15)
+		slash(154,y+9,13,31,Kart.PAINT[r.model.car_id],7)
+		label(game.display_name(r),188,y+34,22)
+		if not r.human or not game.profiles[r.slot].nickname:
+			label("P%d"%(r.slot+1) if r.human else "CPU",380,y+33,19,CYAN if r.human else PALE)
+		if r.human:
+			portrait(r.slot,435,y+6,35)
+		var result = time_text(r.finished) if r.finished>=0 else "Lap %d"%r.lap
+		if gp:
+			result = "#%d      +%d      %d PTS"%[r.place,game.race.SCORE[r.place-1],game.points[r.slot]]
+		label(result,729,y+33,21,WHITE,1,0,true)
+	buttons(839,431,343,56,21)
+	footer("ENTER   /   A     Select","ESC   /   B     Main menu")
+
+func time_text(seconds):
+	var cs = int(maxf(seconds,0)*100)
+	return "%02d:%02d.%02d"%[cs/6000,cs/100%60,cs%100]
+
+func map_draw(mid,extent,live=true):
+	var poly = PackedVector2Array()
+	for p in game.track.minimap:
+		poly.append(mid+p*extent)
+	draw_polyline(poly,INK,9,true)
+	draw_polyline(poly,WHITE,4,true)
+	if live:
+		for i in range(game.race.count-1,-1,-1):
+			var r = game.race.racers[i]
+			var p = mid+game.track.map_at(r.distance)*extent
+			draw_circle(p,8 if r.human else 4.5,INK)
+			draw_circle(p,6 if r.human else 3.0,[GOLD,CYAN][i] if r.human else RED)
+	else:
+		draw_circle(poly[0],6,RED)
+
+func hud(i):
+	var r = game.race.racers[i]
+	var split = game.humans==2
+	var h = 360 if split else 720
+	var y = i*h
+	var bottom = y+h
+	var accent = GOLD if i==0 else CYAN
+	var race = game.race
+	arcade("LAP",34,y+53,33,accent)
+	arcade("%d/%d"%[r.lap,race.laps],119,y+54,37,WHITE)
+	if game.profiles[i].nickname:
+		arcade(game.profiles[i].nickname,34,y+89,25,accent)
+	elif split:
+		arcade("P%d"%(i+1),34,y+89,25,accent)
+	portrait(i,38,y+(102 if split or game.profiles[i].nickname else 77),50 if split else 76)
+	arcade("TIME",982,y+50,26,GOLD)
+	arcade(time_text(r.finished if r.finished>=0 else race.clock),1242,y+52,30,WHITE,1)
+	if game.mode!=2:
+		var suffix = ["ST","ND","RD","TH","TH","TH","TH","TH"][r.place-1]
+		var color = [GOLD,Color("d4eaff"),Color("ff993b"),WHITE,WHITE,WHITE,WHITE,WHITE][r.place-1]
+		arcade(str(r.place),34,bottom-34,80 if split else 111,color,0,0.14)
+		arcade(suffix,95 if split else 116,bottom-35,36 if split else 44,color,0,0.1)
+		if r.item:
+			var key = "X" if game.controls.pad(i)>=0 else ("E" if i==0 else "CTRL")
+			bevel(253,y+18,66,59,Color("1c2474"))
+			item_icon(r.item,260,y+22)
+			arcade(r.item,333,y+45,23,GOLD)
+			arcade(key,333,y+71,19,WHITE)
+	else:
+		arcade("BEST LAP",37,bottom-66,23,GOLD)
+		arcade(time_text(r.best_lap) if r.best_lap<INF else "--:--.--",37,bottom-29,30,WHITE)
+	var size_map = 109 if split else 162
+	map_draw(Vector2(1157,bottom-(149 if split else 191)),size_map)
+	arcade(str(roundi(absf(r.speed)*3.6)),1156,bottom-30,44,accent if r.boost>0 else WHITE,1,0.10)
+	arcade("KM/H",1170,bottom-31,22,GOLD)
+	if r.flash>0:
+		draw_rect(Rect2(4,y+4,1272,h-8),Color(1,0.24,0.13,r.flash*3),false,8)
+	if r.slide!=0 or r.boost>0 or r.guard>0 or r.draft>0.35:
+		var value = r.charge/1.1
+		var title = "DRIFT"
+		if r.boost>0:
+			title = "BOOST"
+			value = r.boost/1.35
+		elif r.slide==0:
+			title = "SHIELD" if r.guard>0 else "SLIPSTREAM"
+			value = r.guard/6.0 if r.guard>0 else r.draft
+		slash(527,bottom-43,221,30,GLASS,7)
+		slash(534,bottom-38,208*minf(1,value),20,RED if value<0.42 else CYAN,5)
+		label(title,640,bottom-21,16,WHITE if value<0.42 else INK,0.5,0.08)
+	var text = ""
+	if race.clock<0.82:
+		text = str(ceili(-race.clock)) if race.clock<0 else "GO!"
+		if race.clock < -3:
+			text = "READY"
+	elif r.finished>=0:
+		text = "FINISH   #%d"%r.place
+	elif r.message_time>0:
+		text = r.message
+	if text:
+		var big = race.clock<0.82 or r.finished>=0
+		var px = (54 if split else 81) if big else 28
+		var cy = y+(h*0.35 if big else 56)
+		arcade(text,640,cy,px,accent,0.5,0.10)
+	if race.first_finish>=0 and r.finished<0:
+		label("%ds to finish"%ceili(35-race.clock+race.first_finish),640,y+85,19,WHITE,0.5,0.1)
+
+
+# Palette sprites drawn at four times their native size.
+func item_icon(name,x,y):
+	var rows = {
+		"TURBO":["....yo..yo...","...ywo.ywo...","..ywoyywo....",".ywwoywwoo...","ywwoywwwwwo..","yooyyywwooo..",".....ywoo....","....ywoo.....","...ywoo......","..ywo........",".yo.........."],
+		"ROCKET":[".........wwr.",".......wwrrr.","......wwrrro.",".....wwbwwr..","..rrwwbbbw...","..rwwwwbb....","..rrwwwrr....","...rrr.rr....",".yyoo..r.....","ywo..........","yo..........."],
+		"MINE":["......y......",".....oyo.....","....rrrrr....","...rrppprr...","..rrwrrrwrr..",".rrrwwrwwrrr.","rrpprrrrrpprr","rooooooooooor","rrrrrrrrrrrrr",".ppppppppppp."],
+		"SHIELD":[".....ww......","...wwccww....",".wwccccccww..","wwcccwwcccww.","wcccwwwccccw.","wcccwwccbbbw.","wwccwcbbbbww.",".wwccbbbbww..","..wwbbbbww...","...wwbbww....","....wwww.....",".....ww......"],
+		"PULSE":[".....p.p.....","..p...w...p..","...p..w..p...","....pwwwp....","..ppwwwwwpp..","pwwwwwwwwwwwp","..ppwwwwwpp..","....pwwwp....","...p..w..p...","..p...w...p..",".....p.p....."]}[name]
+	var colors = {"w":WHITE,"r":RED,"b":Color("2789ef"),"o":Color("f67512"),"y":GOLD,"c":CYAN,"p":Color("fd6fe4")}
+	for j in rows.size():
+		for k in rows[j].length():
+			var c = rows[j][k]
+			if c!=".":
+				rect(x+4*k,y+4*j+2,4,4,colors[c])

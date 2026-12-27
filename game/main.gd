@@ -1,0 +1,372 @@
+extends Node
+
+const Circuit = preload("res://circuit.gd")
+const Kart = preload("res://kart.gd")
+const Race = preload("res://race.gd")
+const Controls = preload("res://controls.gd")
+const Audio = preload("res://sound.gd")
+const Overlay = preload("res://overlay.gd")
+const Profile = preload("res://profile.gd")
+var creator = preload("res://creator.gd").new()
+var profiles = []
+const MODES = ["Single race","Grand Prix","Time trial","Duel"]
+const CLASSES = ["100 cc","150 cc","200 cc"]
+var controls = Controls.new()
+var sound = Audio.new()
+var ui = Overlay.new()
+var cameras = []
+var screens = []
+var courses
+var track
+var display_kart
+var race
+var state := "home"
+var cursor := 0
+var humans := 1
+var mode := 0
+var course := 0
+var speed_class := 1
+var laps := 3
+var assist := true
+var paint = [0,1]
+var tour_round := 0
+var points = []
+var standings = []
+var t := 0.0
+var record := false
+var config = ConfigFile.new()
+var settings_path = "user://settings.cfg"
+var results_time := 0.0
+
+func _ready():
+	courses = JSON.parse_string(FileAccess.get_file_as_string("res://circuits.json"))
+	add_child(controls)
+	add_child(sound)
+	config.load(settings_path)
+	sound.enabled = config.get_value("game","audio",true)
+	speed_class = config.get_value("game","speed",1)
+	assist = config.get_value("game","assist",true)
+	paint = config.get_value("game","colors",[0,1])
+	creator.game = self
+	add_child(creator)
+	profiles = Profile.load_all(creator.saved_path)
+	for i in 2:
+		var frame = SubViewportContainer.new()
+		add_child(frame)
+		frame.stretch = true
+		frame.stretch_shrink = 3
+		frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var vp = SubViewport.new()
+		frame.add_child(vp)
+		vp.world_3d = get_viewport().world_3d
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		var cam = Camera3D.new()
+		cam.far = 920
+		cam.near = 0.12
+		vp.add_child(cam)
+		cam.current = true
+		cameras.append(cam)
+		screens.append(frame)
+	ui.game = self
+	add_child(ui)
+	ui.size = Vector2(1280,720)
+	home()
+
+func save_settings():
+	config.set_value("game","audio",sound.enabled)
+	config.set_value("game","speed",speed_class)
+	config.set_value("game","assist",assist)
+	config.set_value("game","colors",paint)
+	config.save(settings_path)
+
+func layout(split: bool):
+	screens[1].visible = split
+	for i in 2:
+		screens[i].size = Vector2(1280,360 if split else 720)
+		screens[i].position.y = i*360.0
+		screens[i].get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if split or i==0 else SubViewport.UPDATE_DISABLED
+
+func change_track():
+	if track!=null and track.id==course:
+		return
+	if track!=null:
+		track.free()
+	track = Circuit.new()
+	add_child(track)
+	track.setup(course,courses[course])
+
+func showcase():
+	change_track()
+	if display_kart!=null:
+		display_kart.free()
+	display_kart = Kart.new()
+	add_child(display_kart)
+	if state=="creator":
+		display_kart.build(creator.colors[creator.seat],creator.active)
+	else:
+		var seat = 1 if state=="setup" and rows()[cursor][0]=="P2 kart" else 0
+		display_kart.build(paint[seat],profiles[seat])
+	display_kart.transform = track.pose(-10,1.42)
+	menu_camera()
+
+func menu_camera():
+	var camera = cameras[0]
+	camera.cull_mask = 0xfffff
+	var base = display_kart.transform
+	if state=="creator":
+		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,1.58,-5.0))
+		camera.h_offset = 0
+		camera.fov = 34.0
+		return
+	var a = -0.75+0.20*sin(t*0.36)
+	var eye = Vector3(sin(a)*5.35,1.63+0.32*cos(t*0.45),-cos(a)*5.35)
+	var aim = Vector3(0,1.03,0)
+	var dir = (aim-eye).normalized()
+	var basis = Basis.looking_at(dir)
+	camera.transform = base*Transform3D(basis,eye)
+	camera.h_offset = -1.72 if state=="home" else -2.04
+	camera.fov = 43.0
+
+func home():
+	if race!=null:
+		race.free()
+		race = null
+	sound.silence()
+	layout(false)
+	state = "home"
+	cursor = 0
+	showcase()
+
+func display_name(racer):
+	if racer.human and profiles[racer.slot].nickname:
+		return profiles[racer.slot].nickname
+	return Kart.NAMES[racer.model.car_id]
+
+func rows() -> Array:
+	match state:
+		"home":
+			return [["Single player"],["2P split screen"],["Character creator"],["How to play"],["Quit"]]
+		"creator":
+			return creator.rows()
+		"setup":
+			var is_gp = mode==1
+			var list = [["Start cup" if is_gp else "Start race"],["Mode",MODES[mode]],
+				["Cup" if is_gp else "Track",Circuit.CUPS[course/4] if is_gp else Circuit.NAMES[course]],
+				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",Kart.NAMES[paint[0]]]]
+			if humans==2:
+				list.append(["P2 kart",Kart.NAMES[paint[1]]])
+				if Input.get_connected_joypads().size()==1:
+					list.append(["Gamepad","P2" if controls.single_to_p2 else "P1"])
+			list.append(["Steer assist","On" if assist else "Off"])
+			list.append(["Sound","On" if sound.enabled else "Off"])
+			return list
+		"pause":
+			return [["Resume"],["Restart race"],["How to play"],["Sound", "On" if sound.enabled else "Off"],["Main menu"]]
+		"results":
+			return [["Next race" if mode==1 and tour_round<3 else "Race again"],["Race setup"],["Main menu"]]
+	return []
+
+func adjust(delta: int):
+	var key = rows()[cursor][0]
+	match key:
+		"Mode":
+			var choices = [0,1,2] if humans==1 else [0,1,3]
+			mode = choices[wrapi(choices.find(mode)+delta,0,choices.size())]
+			if mode==1:
+				course = course/4*4
+				showcase()
+		"Track":
+			course = wrapi(course+delta,0,16)
+			showcase()
+		"Cup":
+			course = wrapi(course/4+delta,0,4)*4
+			showcase()
+		"Engine":
+			speed_class = wrapi(speed_class+delta,0,3)
+		"Laps":
+			laps = wrapi(laps+delta,1,6)
+		"P1 kart","P2 kart":
+			var i = 1 if key=="P2 kart" else 0
+			paint[i] = wrapi(paint[i]+delta,0,8)
+			if paint[i]==paint[1-i]:
+				paint[i] = wrapi(paint[i]+delta,0,8)
+			showcase()
+		"Steer assist":
+			assist = not assist
+		"Sound":
+			sound.enabled = not sound.enabled
+			save_settings()
+		"Gamepad":
+			controls.single_to_p2 = not controls.single_to_p2
+
+func setup(players: int):
+	if race!=null:
+		race.free()
+		race = null
+	humans = players
+	if humans==1:
+		controls.single_to_p2 = false
+	if (players==1 and mode==3) or (players==2 and mode==2):
+		mode = 0
+	if mode==1:
+		course = course/4*4
+	layout(false)
+	cursor = 0
+	state = "setup"
+	showcase()
+
+func begin(new_series := false):
+	if new_series:
+		points = [0,0,0,0,0,0,0,0]
+		tour_round = 0
+		if mode==1:
+			course = course/4*4
+		save_settings()
+	if display_kart!=null:
+		display_kart.free()
+		display_kart = null
+	if race!=null:
+		race.free()
+	change_track()
+	layout(humans==2)
+	cameras[0].h_offset = 0
+	state = "race"
+	race = Race.new()
+	add_child(race)
+	race.start(self)
+	cursor = 0
+
+func record_key():
+	return "%d-%d-%d-%d"%[course,speed_class,laps,int(assist)]
+
+func results():
+	sound.silence()
+	state = "results"
+	results_time = t
+	cursor = 0
+	record = false
+	standings = race.order.duplicate()
+	if mode==1:
+		for r in standings:
+			points[r.slot] += Race.SCORE[r.place-1]
+		standings.sort_custom(func(a,b):
+			return points[a.slot]>points[b.slot] if points[a.slot]!=points[b.slot] else a.place<b.place)
+	if mode==2:
+		var time = race.racers[0].finished
+		if time<config.get_value("records",record_key(),INF):
+			record = true
+			config.set_value("records",record_key(),time)
+			save_settings()
+
+func pause_game():
+	state = "pause"
+	cursor = 0
+	sound.silence()
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="race" and not OS.has_feature("headless") and not OS.get_cmdline_user_args().has("--test"):
+		pause_game()
+
+func _input(event):
+	if state=="creator" and creator.typing:
+		creator.name_input(event)
+		return
+	if creator.picking:
+		return
+	if event is InputEventMouse:
+		if state=="creator":
+			creator.pointer(event)
+		elif state=="home" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			if Rect2(83,352,396,260).has_point(event.position):
+				cursor = int((event.position.y-352)/52)
+				menu_action("accept")
+		return
+	if event is InputEventKey and event.pressed and event.keycode==KEY_C and state in ["home","setup"] and not event.echo:
+		creator.open(1 if rows()[cursor][0]=="P2 kart" else 0)
+		return
+	if event is InputEventKey and event.pressed and event.keycode==KEY_F11 and not event.echo:
+		var win = get_window()
+		win.mode = Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		return
+	var action = controls.menu_event(event)
+	if state=="creator" and event is InputEventKey and event.echo and event.pressed and cursor in [7,8,9]:
+		if event.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+			action = "left" if event.keycode in [KEY_LEFT,KEY_A] else "right"
+	if action=="":
+		return
+	if state=="creator":
+		creator.action(action)
+		return
+	if state=="race":
+		if action=="pause" or (event is InputEventKey and event.keycode==KEY_ESCAPE):
+			pause_game()
+		return
+	menu_action(action)
+
+func menu_action(action):
+	if state=="results" and t-results_time<0.6:
+		return
+	if state in ["guide","paused_guide"]:
+		if action in ["back","accept","pause"]:
+			state = "home" if state=="guide" else "pause"
+			sound.fx("accept")
+		return
+	if action=="back" or (action=="pause" and state=="pause"):
+		if state=="pause":
+			state = "race"
+		elif state in ["setup","results"]:
+			save_settings()
+			home()
+		elif state=="home":
+			cursor = rows().size()-1
+		return
+	var list = rows()
+	cursor = clampi(cursor,0,list.size()-1)
+	if action in ["up","down"]:
+		var was_p2 = list[cursor][0]=="P2 kart"
+		cursor = wrapi(cursor+(1 if action=="down" else -1),0,list.size())
+		if state=="setup" and (was_p2 or list[cursor][0]=="P2 kart"):
+			showcase()
+		sound.fx("move")
+		return
+	if action in ["left","right"]:
+		if list[cursor].size()>1:
+			adjust(1 if action=="right" else -1)
+			sound.fx("move")
+		return
+	if action=="pause" and state=="setup":
+		begin(true)
+		return
+	if action not in ["accept","pause"]:
+		return
+	sound.fx("accept")
+	match list[cursor][0]:
+		"Single player": setup(1)
+		"2P split screen": setup(2)
+		"Character creator": creator.open()
+		"How to play": state = "paused_guide" if state=="pause" else "guide"
+		"Quit": get_tree().quit()
+		"Start race","Start cup","Race again": begin(true)
+		"Resume": state = "race"
+		"Restart race": begin()
+		"Main menu": home()
+		"Race setup": setup(humans)
+		"Next race":
+			course += 1
+			tour_round += 1
+			begin()
+		_: adjust(1)
+
+func _physics_process(dt):
+	if state=="race":
+		race.tick(dt)
+		if race.ended:
+			results()
+
+func _process(dt):
+	t += dt
+	if state in ["home","setup","guide","creator"]:
+		menu_camera()
+	elif state=="race":
+		race.view(dt)
+	ui.queue_redraw()
