@@ -50,7 +50,7 @@ func preview(kart):
 	if index==count()-1:
 		profile = Profile.new()
 		profile.custom = true
-	kart.build(color_at(index),profile,game.vehicles[seat] if previous=="lan" else 0)
+	kart.build(color_at(index),profile,game.vehicles[seat])
 
 func move_to(index):
 	game.cursor = wrapi(index,0,count())

@@ -3,7 +3,7 @@ extends Node
 const Circuit = preload("res://circuit.gd")
 const Kart = preload("res://kart.gd")
 const Vehicles = preload("res://vehicles.gd")
-var vehicles = [0,0]
+var vehicles = [1,1]
 const Race = preload("res://race.gd")
 const Controls = preload("res://controls.gd")
 const Audio = preload("res://sound.gd")
@@ -241,7 +241,7 @@ func adjust(delta: int):
 			controls.single_to_p2 = not controls.single_to_p2
 
 func choose_vehicle(seat,delta):
-	vehicles[seat] = wrapi(vehicles[seat]+delta,0,Vehicles.MODELS.size())
+	vehicles[seat] = wrapi(vehicles[seat]+delta,1,Vehicles.MODELS.size())
 	showcase()
 	save_settings()
 
@@ -285,7 +285,7 @@ func begin(new_series := false):
 
 func record_key():
 	var key = "%d-%d-%d-%d"%[course,speed_class,laps,int(assist)]
-	return key if vehicles[0]==0 else key+"-v"+str(vehicles[0])
+	return key+"-v"+str(vehicles[0])
 
 func results():
 	sound.silence()

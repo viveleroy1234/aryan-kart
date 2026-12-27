@@ -58,7 +58,7 @@ func start(game):
 			var profile = lan.members[lan.grid[i]].profile
 			kart.build(profile.kart_color,profile,lan.members[lan.grid[i]].vehicle)
 		else:
-			var choice = game.vehicles[i] if i<humans else (i+game.course)%game.Vehicles.MODELS.size()
+			var choice = game.vehicles[i] if i<humans else 1+(i+game.course)%(game.Vehicles.MODELS.size()-1)
 			kart.build(ids[i],game.profiles[i] if i<humans else null,choice)
 		var r = Racer.new(i,i<humans,kart)
 		if count==8 and not lan.playing:

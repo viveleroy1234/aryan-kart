@@ -15,12 +15,12 @@ func check(ok: bool,msg: String):
 		push_error(msg)
 
 func run():
-	var names = ["Classic","Kubelwagen","Panzer IV","Six Wheel Mercedes","Motorcycle","Motorcycle + Basket","Horse","Velociraptor","Glocke","Schwerer Gustav","Motorcycle Chariot"]
+	var names = [null,"Kubelwagen","Panzer IV","Six Wheel Mercedes","Motorcycle","Motorcycle + Basket","Horse","Velociraptor","Glocke","Schwerer Gustav","Motorcycle Chariot"]
 	check(Vehicles.MODELS.size()==names.size(),"catalog count")
-	check(not Vehicles.valid(-1) and not Vehicles.valid(names.size()),"reject invalid catalog IDs")
+	check(not Vehicles.valid(0) and not Vehicles.valid(-1) and not Vehicles.valid(names.size()),"reject invalid catalog IDs")
 	var profile = Profile.new()
 	profile.custom = true
-	for id in Vehicles.MODELS.size():
+	for id in range(1,Vehicles.MODELS.size()):
 		check(Vehicles.valid(id) and Vehicles.title(id)==names[id],"stable catalog id %d"%id)
 		var stats = Vehicles.stats(id)
 		for j in 4:
@@ -48,11 +48,11 @@ func run():
 	game.setup(2)
 	game.mode = 3
 	game.cursor = 0
-	game.vehicles = [0,0]
-	for id in Vehicles.MODELS.size():
+	game.vehicles = [1,1]
+	for id in range(1,Vehicles.MODELS.size()):
 		game.choose_vehicle(0,1)
-		check(game.vehicles[0]==(id+1)%Vehicles.MODELS.size(),"P1 menu selection and wrap")
-	for id in Vehicles.MODELS.size():
+		check(game.vehicles[0]==wrapi(id+1,1,Vehicles.MODELS.size()),"P1 menu selection and wrap")
+	for id in range(1,Vehicles.MODELS.size()):
 		game.vehicles[0] = id
 		var avatar = game.lan.avatar()
 		var wire = JSON.parse_string(JSON.stringify(avatar))

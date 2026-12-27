@@ -2,7 +2,7 @@ extends RefCounted
 
 const RAIL_LIMIT = 9.42
 const Vehicles = preload("res://vehicles.gd")
-var dimensions = Vehicles.dimensions(0)
+var dimensions = Vehicles.dimensions(1)
 var top_speed := 1.0
 var acceleration := 1.0
 var handling := 1.0

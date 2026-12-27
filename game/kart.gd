@@ -1,11 +1,8 @@
 extends Node3D
 const Geo = preload("res://geometry.gd")
 const PAINT = [Color("ff393f"),Color("16dafa"),Color("ffe323"),Color("9160ff"),Color("60eb5a"),Color("ff79ad"),Color("ff952a"),Color("e9f2ff")]
-const ENAMEL = [Color("942f27"),Color("35677a"),Color("c49a46"),Color("544561"),Color("45604c"),Color("995e65"),Color("ad6031"),Color("c9c6ba")]
 const NAMES = ["Rocket","Riptide","Flash","Violet","Kiwi","Bubble","Blaze","Frost"]
 const INK = Color("192039")
-const TIRE = Color("191920")
-const SILVER = Color("b9ccdc")
 const WHITE = Color("fff7ef")
 const AXLE = Basis(Vector3.FORWARD,PI/2)
 const PIPE = Basis(Vector3.RIGHT,PI/2)
@@ -17,10 +14,10 @@ var driver: Node3D
 var wheels = []
 var car_id: int
 const Vehicles = preload("res://vehicles.gd")
-var vehicle_id := 0
+var vehicle_id := 1
 var vehicle
 
-func build(id: int,profile=null,choice := 0):
+func build(id: int,profile=null,choice := 1):
 	car_id = id
 	vehicle_id = choice
 	var size = Vehicles.dimensions(choice)
@@ -30,56 +27,12 @@ func build(id: int,profile=null,choice := 0):
 	g.finish(self)
 	shell = Node3D.new()
 	add_child(shell)
-	if choice:
-		vehicle = Vehicles.MODELS[choice].new()
-		vehicle.build(self,paint)
-	else:
-		classic(g,ENAMEL[id])
+	vehicle = Vehicles.MODELS[choice].new()
+	vehicle.build(self,paint)
 	rider(g,profile,id,paint)
 	jets.position.z = size.y*0.49
 	shield.scale = Vector3(size.x/2.28,1,size.y/3.02)
 	sparks.position.z = size.y*0.5-1.51
-
-func classic(g,paint):
-	g.box(Vector3(0,0.28,0),Vector3(1.52,0.25,2.38),INK)
-	g.box(Vector3(0,0.48,0.06),Vector3(1.45,0.37,2.05),paint)
-	g.box(Vector3(0,0.42,-1.14),Vector3(1.85,0.24,0.39),paint)
-	g.box(Vector3(0,0.30,-1.24),Vector3(1.94,0.105,0.32),INK)
-	g.box(Vector3(0,0.54,-0.87),Vector3(0.95,0.43,0.95),paint,Basis(Vector3.RIGHT,-0.23))
-	g.box(Vector3(0,0.575,-0.89),Vector3(0.22,0.41,0.96),WHITE,Basis(Vector3.RIGHT,-0.23))
-	g.box(Vector3(0,0.85,0.49),Vector3(0.87,0.67,0.22),INK,Basis(Vector3.RIGHT,0.18))
-	g.box(Vector3(0,0.73,0.93),Vector3(0.86,0.47,0.36),INK)
-	for j in 5:
-		g.box(Vector3(j*0.155-0.31,0.71,1.126),Vector3(0.072,0.304,0.056),SILVER)
-	g.box(Vector3(0,0.46,1.13),Vector3(1.66,0.28,0.26),INK)
-	g.box(Vector3(0,0.935,1.045),Vector3(1.83,0.12,0.40),paint)
-	g.box(Vector3(0,0.945,1.046),Vector3(0.25,0.12,0.41),WHITE)
-	for s in [-1,1]:
-		g.box(Vector3(s*0.74,0.49,0),Vector3(0.48,0.42,0.98),paint)
-		g.box(Vector3(s*0.74,0.53,0),Vector3(0.5,0.11,1.0),WHITE)
-		g.box(Vector3(s*0.70,0.49,-1.34),Vector3(0.32,0.12,0.04),Color("fffdb1"))
-		g.box(Vector3(s*0.68,0.51,1.275),Vector3(0.25,0.12,0.045),Color("ff2b37"))
-		g.box(Vector3(s*0.58,0.74,1),Vector3(0.1,0.38,0.16),INK)
-		g.box(Vector3(s*0.9,0.965,1.04),Vector3(0.08,0.24,0.47),paint)
-		g.tube(Vector3(s*0.37,0.45,1.29),0.17,0.17,0.36,SILVER,10,PIPE)
-		g.tube(Vector3(s*0.37,0.45,1.48),0.122,0.122,0.03,INK,10,PIPE)
-		g.ball(Vector3(s*0.4,0.94,-0.22),Vector3(0.17,0.17,0.38),paint)
-		g.ball(Vector3(s*0.32,0.99,-0.49),Vector3.ONE*0.16,WHITE)
-	g.tube(Vector3(0,0.97,-0.50),0.33,0.33,0.08,INK,12,Basis(Vector3.RIGHT,0.85))
-	g.finish(shell)
-	for s in [-1,1]:
-		for z in [-0.84,0.79]:
-			g.tube(Vector3.ZERO,0.405,0.405,0.455,TIRE,16,AXLE)
-			g.tube(Vector3(s*0.225,0,0),0.38,0.38,0.068,Color("35363a"),16,AXLE)
-			g.tube(Vector3(s*0.26,0,0),0.254,0.254,0.04,SILVER,12,AXLE)
-			g.tube(Vector3(s*0.285,0,0),0.196,0.196,0.04,INK,12,AXLE)
-			g.tube(Vector3(s*0.31,0,0),0.102,0.102,0.04,paint,6,AXLE)
-			for k in 12:
-				var rot = Basis(Vector3.RIGHT,k*TAU/12)
-				g.box(rot*Vector3(0,0.405,0),Vector3(0.32,0.02,0.065),Color("313147"),rot)
-			var w = g.finish(shell)
-			w.position = Vector3(s*0.89,0.405,z)
-			wheels.append(w)
 
 func rider(g,profile,id,paint):
 	var custom = profile!=null and profile.custom
