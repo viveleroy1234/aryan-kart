@@ -2,7 +2,10 @@ extends Node3D
 const Racer = preload("res://racer.gd")
 const Kart = preload("res://kart.gd")
 const Geo = preload("res://geometry.gd")
-const ITEMS = ["TURBO","ROCKET","MINE","SHIELD","PULSE","SEEKER","SUPER TURBO"]
+const ITEMS = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCOLATE","GAS","FLAMETHROWER"]
+const CLOUD = 1
+const FLAME = 2
+var trails = {}
 const SCORE = [12,9,7,5,4,3,2,1]
 const SPEED = [31.0,37.0,43.0]
 var lan
@@ -118,9 +121,9 @@ func take(r):
 	var rank = float(r.place-1)/maxi(1,count-1)
 	var comeback = 0.07+0.20*rank+0.45*smoothstep(12,105,behind)
 	if rng.randf()<comeback:
-		r.item = "SUPER TURBO" if rng.randf()<0.55 else "SEEKER"
+		r.item = "CHOCOLATE" if rng.randf()<0.55 else "PANZERFAUST"
 	else:
-		var pool = [2,3,0,2,3,1] if r.place==1 else [0,1,1,2,3,4]
+		var pool = [2,3,0,2,3,1,7,8] if r.place==1 else [0,1,1,2,3,4,7,8]
 		r.item = ITEMS[pool[rng.randi_range(0,pool.size()-1)]]
 	r.item_delay = 0.12 if r.human or lan.playing else rng.randf_range(1.1,3.8)
 	r.notice(r.item,0.67)
@@ -137,10 +140,10 @@ func fire(r):
 		return
 	fx(r,"fire")
 	match r.item:
-		"TURBO":
-			r.turbo(2.35,"OVERDRIVE")
-		"SUPER TURBO":
-			r.turbo(4.0,"SUPER TURBO")
+		"MONSTER":
+			r.turbo(2.35,"MONSTER")
+		"CHOCOLATE":
+			r.turbo(4.0,"CHOCOLATE")
 			r.super_boost = 4.0
 		"SHIELD":
 			r.guard = 6.0
@@ -151,21 +154,78 @@ func fire(r):
 					strike(other,r)
 			r.guard = 1.15
 			r.turbo(0.65,"SHOCKWAVE")
-		"ROCKET","SEEKER","MINE":
+		"GAS":
+			trails[r] = {"left":5,"delay":0.0}
+		"FLAMETHROWER":
+			emit_area(r,FLAME,2.4)
+		"EVIL EYE","PANZERFAUST","MINE":
 			var rocket = r.item!="MINE"
-			var homing = r.item=="SEEKER"
+			var homing = r.item=="PANZERFAUST"
 			var direction = -1 if r.rear else 1
 			weapon_id = (weapon_id+1)%65536
 			weapons.append({"uid":weapon_id,"rocket":rocket,"homing":homing,"direction":direction,"node":weapon_model(rocket,homing),"s":r.distance+(2.2*direction if rocket else -2.7),
 				"x":r.x,"owner":r,"ttl":5.0 if rocket else 28.0})
 	r.item = ""
 
-func weapon_model(rocket,homing):
+func emit_area(r,kind,duration):
+	weapon_id = (weapon_id+1)%65536
+	weapons.append({"uid":weapon_id,"rocket":false,"homing":false,"direction":1,
+		"area":kind,"node":weapon_model(false,false,kind),"s":r.distance-3.0,
+		"x":r.x,"owner":r,"ttl":duration})
+
+func update_area(w):
+	var flame = w.area==FLAME
+	if flame:
+		w.s = w.owner.distance
+		w.x = w.owner.x
+	w.size = 0.94+0.06*sin(clock*34) if flame else clampf(minf((4.3-w.ttl)*2,w.ttl),0.01,1)
+	w.node.transform = track.pose(w.s,w.x,0.88)
+	w.node.scale = Vector3.ONE*w.size
+	for r in racers:
+		if r==w.owner or r.finished>=0:
+			continue
+		var d = track.gap(r.distance,w.s)
+		var dx = absf(r.x-w.x)
+		if flame:
+			if d>0 and d<12*w.size and dx<0.85+d*0.15:
+				strike(r,w.owner)
+		elif absf(d)<3*w.size and dx<2.2*w.size:
+			strike(r,w.owner)
+
+func weapon_model(rocket,homing,area=0):
 	var g = Geo.new()
-	if rocket:
-		g.tube(Vector3.ZERO,0.36,0.36,1.13,Color("ab35ff") if homing else Color("fc464a"),9,Kart.PIPE)
-		g.tube(Vector3(0,0,-0.83),0.01,0.36,0.58,Kart.WHITE,9,Kart.PIPE)
-		g.tube(Vector3(0,0,1.02),0.32,0,0.93,Color("ffbc1c"),8,Kart.PIPE)
+	if area==CLOUD:
+		for i in 9:
+			var p = Vector3(sin(i*2.4)*1.13,0.4*sin(i*1.7),cos(i*2.4)*1.65)
+			g.ball(p,Vector3(1.16,0.88,1.42),Color(["719b33","aacc43","cae765"][i%3]),7,4)
+		var cloud = g.finish(self)
+		var mist = StandardMaterial3D.new()
+		mist.vertex_color_use_as_albedo = true
+		mist.vertex_color_is_srgb = true
+		mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mist.albedo_color = Color(1,1,1,0.15)
+		cloud.material_override = mist
+		return cloud
+	elif area==FLAME:
+		for i in 10:
+			var radius = 0.35+0.15*i
+			var p = Vector3(sin(i*3.7)*0.32,0.2*sin(i*2.0),-1.6-i*0.95)
+			g.ball(p,Vector3(radius,radius*0.72,1.4),Color("fa521c"),7,4)
+			g.ball(p+Vector3.UP*radius*0.37,Vector3(radius*0.72,radius*0.55,1.1),Color("ffcc36"),7,4)
+	elif homing:
+		g.tube(Vector3(0,0,0.49),0.15,0.15,1.42,Color("797347"),9,Kart.PIPE)
+		g.tube(Vector3(0,0,-0.24),0.48,0.16,0.64,Color("988451"),10,Kart.PIPE)
+		g.tube(Vector3(0,0,-0.74),0.29,0.48,0.38,Color("c4aa69"),10,Kart.PIPE)
+		g.tube(Vector3(0,0,-0.54),0.49,0.49,0.09,Color("40392a"),10,Kart.PIPE)
+		g.tube(Vector3(0,0,1.56),0.2,0.01,0.8,Color("ffbc1c"),8,Kart.PIPE)
+	elif rocket:
+		g.ball(Vector3.ZERO,Vector3(0.78,0.78,0.32),Color("173687"),16)
+		for side in [-1,1]:
+			g.tube(Vector3(0,0,side*0.27),0.56,0.56,0.14,Kart.WHITE,16,Kart.PIPE)
+			g.tube(Vector3(0,0,side*0.35),0.38,0.38,0.04,Color("55cbfc"),14,Kart.PIPE)
+			g.tube(Vector3(0,0,side*0.39),0.21,0.21,0.06,Color("10162c"),12,Kart.PIPE)
+			g.ball(Vector3(-0.09,0.12,side*0.43),Vector3.ONE*0.07,Kart.WHITE)
 	else:
 		g.tube(Vector3.ZERO,0.84,0.49,0.72,Color("e92c5a"))
 		g.tube(Vector3(0,0.08,0),0.72,0.63,0.15,Color("ffe730"))
@@ -186,9 +246,25 @@ func update_items(dt):
 				break
 	for r in racers:
 		r.incoming = false
+	for r in trails.keys():
+		var trail = trails[r]
+		trail.delay -= dt
+		if trail.delay<=0:
+			emit_area(r,CLOUD,4.0)
+			trail.left -= 1
+			trail.delay += 0.32
+		if trail.left==0 or r.finished>=0:
+			trails.erase(r)
 	for i in range(weapons.size()-1,-1,-1):
 		var w = weapons[i]
 		w.ttl -= dt
+		if w.has("area"):
+			if w.ttl<=0:
+				w.node.queue_free()
+				weapons.remove_at(i)
+			else:
+				update_area(w)
+			continue
 		var target = null
 		var old_s = w.s
 		if w.homing:

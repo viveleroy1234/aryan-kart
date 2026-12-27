@@ -63,6 +63,9 @@ func publish(lan):
 		data.encode_float(pos+2,w.s)
 		data.encode_s16(pos+6,roundi(w.x*100))
 		data[pos+8] = int(w.rocket) | (int(w.homing)<<1) | (int(w.direction<0)<<2)
+		# Area effects reuse the orientation bit and four scale bits.
+		if w.has("area"):
+			data[pos+8] = 8 | ((w.area-1)<<2) | (clampi(roundi(w.size*15),1,15)<<4)
 	for r in race.racers:
 		var id = lan.grid[r.slot]
 		var offset = HEADER+r.slot*stride
@@ -227,7 +230,9 @@ func advance(lan,dt):
 	for w in projectiles.values():
 		w.age = minf(w.age+dt,0.08)
 		var distance = w.s+w.velocity*w.age
-		w.node.transform = race.track.pose(distance,w.x,0.88 if w.velocity else 0.39)
+		w.node.transform = race.track.pose(distance,w.x,0.88 if w.velocity or w.area else 0.39)
+		if w.area:
+			w.node.scale = Vector3.ONE*w.size
 		if w.velocity<0:
 			w.node.rotate_object_local(Vector3.UP,PI)
 
@@ -244,9 +249,11 @@ func sync_weapons(race,data: PackedByteArray,offset: int):
 		var homing = bool(flags&2)
 		if not projectiles.has(uid):
 			var speed = (76 if homing else 70) if rocket else 0
-			projectiles[uid] = {"node":race.weapon_model(rocket,homing),
+			var area = 1+((flags>>2)&1) if flags&8 else 0
+			projectiles[uid] = {"node":race.weapon_model(rocket,homing,area),"area":area,
 				"velocity":-speed if flags&4 else speed}
 		var w = projectiles[uid]
+		w.size = (flags>>4)/15.0
 		w.s = s
 		w.x = data.decode_s16(pos+6)*0.01
 		w.age = 0.0

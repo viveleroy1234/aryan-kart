@@ -132,6 +132,7 @@ func make_sky():
 	env.sky = Sky.new()
 	var sky = ShaderMaterial.new()
 	sky.shader = SKY
+	sky.set_shader_parameter("solar",preload("res://solar.png"))
 	sky.set_shader_parameter("zenith",palette[0])
 	sky.set_shader_parameter("haze",palette[1])
 	sky.set_shader_parameter("ridge",palette[4])

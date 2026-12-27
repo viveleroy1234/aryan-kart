@@ -55,8 +55,9 @@ Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview ve
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. All eight drivers share the same handling.
 * Press the accelerator on **1** for a launch boost. Hold drift while steering at speed and release after charging. A longer drift gives a stronger boost. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
-* Red rockets follow their lane. Purple Seekers home in on a nearby rival. Hold look behind while firing either rocket to shoot backward. A flashing **!** above your driver warns of an approaching rocket.
-* Turbo lasts 2.35 seconds. The blue Super Turbo lasts four seconds and has a higher top speed. Other items include mines, shields and a short-range pulse with a brief boost.
+* **Evil Eye** follows its lane. **Panzerfaust** homes in on a nearby rival. Hold look behind to fire either backward. A flashing **!** warns of an incoming projectile.
+* The white **Monster** can grants 2.35 seconds of boost. **Chocolate** gives four seconds at a higher top speed. Trailing racers get better odds of Chocolate and Panzerfaust.
+* **Gas** drops five green clouds behind you. Each disperses after four seconds. **Flamethrower** sweeps the lane ahead for 2.4 seconds. Both spin out unshielded rivals. Mines, shields and pulse remain available.
 * In split screen the other player has 35 seconds to finish after the first player crosses the line. Unfinished racers are ranked by distance when the race ends.
 
 ## Project and checks

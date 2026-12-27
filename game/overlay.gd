@@ -237,7 +237,7 @@ func guide():
 			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
 	label("Hold drift while turning. Release when the bar fills for a boost.",88,564,20,CYAN,0,0,true)
 	label("Accelerate on 1 for a launch boost. Collect glowing boxes and use items to pass rivals.",88,601,18,WHITE,0,0,true)
-	label("Hold look behind when firing a rocket to send it backwards.",88,636,18,WHITE,0,0,true)
+	label("Hold look behind to fire Evil Eye or Panzerfaust backwards.",88,636,18,WHITE,0,0,true)
 	footer("ESC   /   B     Back","F11     Toggle fullscreen")
 
 func pause_menu():
@@ -357,7 +357,7 @@ func hud(i):
 		var value = r.charge/1.1
 		var title = "DRIFT"
 		if r.boost>0:
-			title = "SUPER TURBO" if r.super_boost>0 else "BOOST"
+			title = "CHOCOLATE" if r.super_boost>0 else "BOOST"
 			value = r.boost/(4.0 if r.super_boost>0 else 1.35)
 		elif r.slide==0:
 			title = "SHIELD" if r.guard>0 else "SLIPSTREAM"
@@ -399,20 +399,20 @@ func hud(i):
 
 # Palette sprites drawn at four times their native size.
 func item_icon(name,x,y):
-	var icon = {"SEEKER":"ROCKET","SUPER TURBO":"TURBO"}.get(name,name)
+	var icon = name
 	var rows = {
-		"TURBO":["....yo..yo...","...ywo.ywo...","..ywoyywo....",".ywwoywwoo...","ywwoywwwwwo..","yooyyywwooo..",".....ywoo....","....ywoo.....","...ywoo......","..ywo........",".yo.........."],
-		"ROCKET":[".........wwr.",".......wwrrr.","......wwrrro.",".....wwbwwr..","..rrwwbbbw...","..rwwwwbb....","..rrwwwrr....","...rrr.rr....",".yyoo..r.....","ywo..........","yo..........."],
+		"MONSTER":["...sssssss...","...wsskkww...","..swwwwwwws..","..wwkwkwkws..","..wwkkkwkws..","..wwkwkkkws..","..wwkwkwkws..","..wwwwkwkws..","..wswwwwsws..","..wwkkkkkws..","...wwwwwws...","...sssssss..."],
+		"CHOCOLATE":["...hhhhhhh...","..htthttht...","..htthttht...","..hkkkkkkk...","..htthttht...","..htthttht...","..wkkkkkks...","..sswhhsws...","..rrswwsrr...","..rrrwwrrr...","..rrrrrrrr...","..ssssssss..."],
+		"EVIL EYE":["....bbbbb....","..bbdddddbb..",".bddwwwwwddb.",".bdwwcccwwdb.","bdwwcckccwwdb","bdwccwkkccwdb","bdwcckkkccwdb","bdwwcckccwwdb",".bdwwcccwwdb.",".bddwwwwwddb.","..bbdddddbb..","....bbbbb...."],
+		"PANZERFAUST":[".........aa..","........ayyaa",".......ayyaaa","......kaaaaah","......akaaah.","......aakah..",".....akhaa...","....ahh......","...ahh.......","..ahh........",".ahh.........",".hh.........."],
+		"GAS":[".....ggg.....","....glllg....","..ggllglggg..",".gllgggglllg.","gllggggggglg.","glgglgggggggg","ggggggggggggg",".gggggggg.gg.","...ggg..gg...","..g..ggg..g..",".....gg......"],
+		"FLAMETHROWER":[".......r.....","......ro.....","...r..roy..r.","...orroyy.ro.","..royoyyooyo.",".royyyyyyyor.",".oyyywyyyyor.",".oyywwywyyo.",".roywwwwyo..","..roywwyo...","...royyo....","....rrr....."],
 		"MINE":["......y......",".....oyo.....","....rrrrr....","...rrppprr...","..rrwrrrwrr..",".rrrwwrwwrrr.","rrpprrrrrpprr","rooooooooooor","rrrrrrrrrrrrr",".ppppppppppp."],
 		"SHIELD":[".....ww......","...wwccww....",".wwccccccww..","wwcccwwcccww.","wcccwwwccccw.","wcccwwccbbbw.","wwccwcbbbbww.",".wwccbbbbww..","..wwbbbbww...","...wwbbww....","....wwww.....",".....ww......"],
 		"PULSE":[".....p.p.....","..p...w...p..","...p..w..p...","....pwwwp....","..ppwwwwwpp..","pwwwwwwwwwwwp","..ppwwwwwpp..","....pwwwp....","...p..w..p...","..p...w...p..",".....p.p....."]}[icon]
 	var colors = {"w":WHITE,"r":RED,"b":Color("2789ef"),"o":Color("f67512"),"y":GOLD,"c":CYAN,"p":Color("fd6fe4")}
-	if name=="SEEKER":
-		colors.r = Color("c75bff")
-		colors.b = Color("ff9dff")
-	elif name=="SUPER TURBO":
-		colors.o = Color("007aff")
-		colors.y = CYAN
+	colors.merge({"k":Color("181417"),"s":Color("acbccc"),"h":Color("633324"),"t":Color("c58254"),
+		"d":Color("10268e"),"a":Color("b29b60"),"g":Color("76bc39"),"l":Color("d4fa74")})
 	for j in rows.size():
 		for k in rows[j].length():
 			var c = rows[j][k]

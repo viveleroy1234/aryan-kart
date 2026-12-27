@@ -4,6 +4,7 @@ uniform vec3 zenith : source_color;
 uniform vec3 haze : source_color;
 uniform vec3 ridge : source_color;
 uniform bool night;
+uniform sampler2D solar : filter_linear, repeat_disable;
 
 float hash(vec2 p) {
 	return fract(sin(dot(mod(p,vec2(64.0,128.0)),vec2(127.1,311.7)))*4375.5453);
@@ -29,6 +30,18 @@ void sky(){
 		float f = noise(cloud)*0.78+noise(cloud*2.)*0.22;
 		if (f > 0.59 && y>0.04) {
 			col = mix(vec3(0.59,0.79,1.0), vec3(1.0,1.0,0.99),smoothstep(0.56,0.69,f));
+		}
+		vec3 axis = normalize(vec3(0.0,0.29,-1.0));
+		float alignment = dot(EYEDIR,axis);
+		if (alignment > 0.97) {
+			vec2 p = vec2(EYEDIR.x, dot(EYEDIR,cross(vec3(1.,0.,0.),axis))) * 9.0;
+			float radius = length(p);
+			float angle = TIME * 0.09817477;
+			vec2 uv = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * p;
+			float ink = texture(solar,uv*0.49+0.5).a;
+			col = mix(col,vec3(1.,0.83,0.41),0.42*(1.-smoothstep(1.,2.,radius)));
+			vec3 disk = mix(vec3(1.,0.96,0.71),vec3(0.08,0.045,0.02),ink);
+			col = mix(col,disk,1.-smoothstep(0.99,1.01,radius));
 		}
 	}
 	float u = x*6.2831853;
