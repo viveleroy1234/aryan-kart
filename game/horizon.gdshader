@@ -34,14 +34,13 @@ void sky(){
 		vec3 axis = normalize(vec3(0.0,0.29,-1.0));
 		float alignment = dot(EYEDIR,axis);
 		if (alignment > 0.97) {
-			vec2 p = vec2(EYEDIR.x, dot(EYEDIR,cross(vec3(1.,0.,0.),axis))) * 9.0;
-			float radius = length(p);
+			vec2 p = vec2(EYEDIR.x, dot(EYEDIR,cross(vec3(1.,0.,0.),axis))) * 6.0;
 			float angle = TIME * 0.09817477;
 			vec2 uv = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * p;
-			float ink = texture(solar,uv*0.49+0.5).a;
-			col = mix(col,vec3(1.,0.83,0.41),0.42*(1.-smoothstep(1.,2.,radius)));
-			vec3 disk = mix(vec3(1.,0.96,0.71),vec3(0.08,0.045,0.02),ink);
-			col = mix(col,disk,1.-smoothstep(0.99,1.01,radius));
+			if (max(abs(uv.x),abs(uv.y)) <= 1.0) {
+				float ink = texture(solar,uv*0.5+0.5).a;
+				col = mix(col,vec3(0.08,0.045,0.02),0.75*ink);
+			}
 		}
 	}
 	float u = x*6.2831853;
