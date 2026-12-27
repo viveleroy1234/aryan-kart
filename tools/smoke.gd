@@ -100,6 +100,37 @@ func duel_checks(game):
 	check(a.distance-b.distance>=3,"rear collision spacing")
 	check(game.cameras[0].cull_mask==0xfffff,"keep chasing kart visible")
 
+func admin_checks(game):
+	var previous = game.admin
+	var admin = load("res://admin.gd").new()
+	admin.path = OS.get_cache_dir().path_join("kart-test-%d.json"%OS.get_process_id())
+	admin.load_names()
+	game.admin = admin
+	var pad = InputEventJoypadButton.new()
+	pad.pressed = true
+	pad.button_index = JOY_BUTTON_Y
+	game._input(pad)
+	check(admin.active and game.controls.blocked,"controller opens admin")
+	admin.save()
+	pad.button_index = JOY_BUTTON_A
+	game._input(pad)
+	for letter in "YELLOW":
+		var event = InputEventKey.new()
+		event.pressed = true
+		event.unicode = letter.unicode_at(0)
+		event.keycode = event.unicode
+		game._input(event)
+	pad.button_index = JOY_BUTTON_START
+	game._input(pad)
+	admin.names.clear()
+	admin.load_names()
+	check(admin.display("MONSTER")=="YELLOW","power-up rename survives reload")
+	pad.button_index = JOY_BUTTON_B
+	game._input(pad)
+	check(not admin.active and not game.controls.blocked,"controller closes admin")
+	DirAccess.remove_absolute(admin.path)
+	game.admin = previous
+
 func moving_target_checks(race):
 	var target = race.pickups.filter(func(box): return box.has("phase"))[0]
 	var driver = race.racers[0]
@@ -129,6 +160,7 @@ func run() -> void:
 	game.sound.enabled = false
 	game.set_physics_process(false)
 	await process_frame
+	admin_checks(game)
 	check(game.courses.size() == 17, "expected 17 courses")
 
 	# Build each course and exercise the real race camera at representative turns.

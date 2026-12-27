@@ -55,6 +55,9 @@ func stamp(txt,x,y,c=GOLD):
 func _draw():
 	if not game or not game.track:
 		return
+	if game.admin.active:
+		admin_menu()
+		return
 	match game.state:
 		"home": home()
 		"lan": lobby()
@@ -99,7 +102,35 @@ func home():
 	buttons(83,HOME_Y,396,HOME_STEP,25)
 	var online = game.lan.peers.size()
 	arcade("%d ON LAN  /  %d CIRCUITS  /  %d CUPS"%[online,game.courses.size(),Circuit.CUPS.size()] if online else "%d CIRCUITS  /  %d CUPS"%[game.courses.size(),Circuit.CUPS.size()],80,648,22,GOLD)
-	footer("ENTER / A  SELECT     C  CREATOR", "ARROWS / WASD / D-PAD  MOVE")
+	footer("ENTER / A  SELECT     C  CREATOR     Y  ADMIN", "ARROWS / WASD / D-PAD  MOVE")
+
+func admin_menu():
+	var a = game.admin
+	rect(0,0,1280,720,GLASS)
+	checks(157,27,10,9,RED)
+	arcade("ADMIN MENU",154,95,52,GOLD,0,0.12)
+	label("LAN RACE CONTINUES" if game.lan.playing else "POWER-UP NAMES",1110,83,24,CYAN,1)
+	for i in a.ITEMS.size():
+		var id = a.ITEMS[i]
+		var y = 110+i*54
+		var focus = i==a.row
+		bevel(160,y,950,48,Color("ba361e") if focus else Color("20356c"))
+		item_icon(id,178,y-2)
+		label(id,260,y+32,21,PALE)
+		var typing = focus and a.editing
+		label(a.buffer if typing else a.draft[id],625,y+33,27,GOLD if focus else WHITE)
+		if typing:
+			rect(625+a.caret*18,y+39,a.buffer.length()*18 if a.replace_all else 17,3,CYAN)
+	for i in 2:
+		var selected = a.row==a.ITEMS.size()+i
+		bevel(160+i*480,606,470,44,Color("ba361e") if selected else Color("20356c"))
+		label("SAVE" if i==0 else "RESTORE DEFAULTS",395+i*480,637,24,GOLD if selected else WHITE,0.5)
+	if a.status:
+		footer(a.status,"ESC / B   BACK")
+	elif a.editing:
+		footer("TYPE OR D-PAD   X DELETE   ENTER / A OK","ESC / B CANCEL")
+	else:
+		footer("ENTER / A EDIT    CTRL+S / START SAVE","ESC / B CLOSE")
 
 func creator():
 	rect(0,0,550,720,NIGHT)
@@ -229,7 +260,7 @@ func guide():
 	label("SOLO CAN USE EITHER KEY SET",1178,119,20,GOLD,1)
 	var rows = [["ACTION","GAMEPAD","P1 KEYS","P2 KEYS"],["Steer","Left stick / D-pad","A  /  D","Left  /  Right"],
 		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Drift","RB","L Shift/Space","R Shift/K"],
-		["Use item","X","E","Ctrl"],["Recover","Y","R","Backspace"],["Look behind","LB","Q","Slash"],["Pause","Start","Esc  /  P","Esc  /  P"]]
+		["Use item","X","E","Ctrl"],["Recover","R stick click","R","Backspace"],["Look behind","LB","Q","Slash"],["Pause","Start","Esc  /  P","Esc  /  P"]]
 	for i in rows.size():
 		var y = 158+i*40
 		rect(86,y,1094,39,Color("223452") if i%2 else Color("192742"))
@@ -237,7 +268,7 @@ func guide():
 			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
 	label("Hold drift while turning. Release when the bar fills for a boost.",88,564,20,CYAN,0,0,true)
 	label("Accelerate on 1 for a launch boost. Collect glowing boxes and use items to pass rivals.",88,601,18,WHITE,0,0,true)
-	label("Hold look behind to fire Evil Eye or Panzerfaust backwards.",88,636,18,WHITE,0,0,true)
+	label("Hold look behind to fire %s or %s backwards."%[game.admin.display("EVIL EYE"),game.admin.display("PANZERFAUST")],88,636,18,WHITE,0,0,true)
 	footer("ESC   /   B     Back","F11     Toggle fullscreen")
 
 func pause_menu():
@@ -342,7 +373,7 @@ func hud(i):
 			var key = "X" if game.controls.pad(i)>=0 else ("E" if i==0 else "CTRL")
 			bevel(253,y+18,66,59,Color("1c2474"))
 			item_icon(r.item,260,y+22)
-			arcade(r.item,333,y+45,23,GOLD)
+			arcade(game.admin.display(r.item),333,y+45,21,GOLD)
 			arcade(key,333,y+71,19,WHITE)
 	else:
 		arcade("BEST LAP",37,bottom-66,23,GOLD)
@@ -364,7 +395,7 @@ func hud(i):
 			title = "SUPER BOOST" if r.super_boost>0 else "BOOST"
 			value = r.boost/(4.0 if r.super_boost>0 else 1.35)
 		elif r.slide==0:
-			title = "SHIELD" if r.guard>0 else "SLIPSTREAM"
+			title = game.admin.display("SHIELD") if r.guard>0 else "SLIPSTREAM"
 			value = r.guard/6.0 if r.guard>0 else r.draft
 		slash(527,bottom-43,221,30,GLASS,7)
 		slash(534,bottom-38,208*minf(1,value),20,RED if value<0.42 else CYAN,5)
@@ -379,7 +410,9 @@ func hud(i):
 	elif r.finished>=0:
 		text = "FINISH   #%d"%r.place
 	elif r.message_time>0:
-		text = r.message
+		text = game.admin.display(r.message)
+		if r.message=="SHIELD UP":
+			text = game.admin.display("SHIELD")+" UP"
 	if text:
 		var big = race.clock<0.82 or r.finished>=0
 		var px = (54 if split else 81) if big else 28

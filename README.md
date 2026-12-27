@@ -17,9 +17,16 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Brake, then reverse | LT or B | S | Down |
 | Drift | RB | Left Shift or Space | Right Shift or K |
 | Use item | X | E | Ctrl |
-| Recover to center | Y | R | Backspace |
+| Recover to center | Right stick click | R | Backspace |
+| Admin menu | Y | Y | Y |
 | Look behind | LB | Q | Slash |
 | Pause | Start | Esc or P | Esc or P |
+
+## Renaming power-ups
+
+Press **Y** to open the Admin Menu. Choose a power-up with **Enter/A** and type a name up to 16 characters. On a controller, use left/right to pick a character, up/down to change it and **X** to delete. Confirm with **Enter/A**. Use **Save**, **Ctrl+S** or **Start** to write the names. **Esc/B** cancels an edit or closes the menu. Local races pause while editing. LAN races continue.
+
+The Windows build writes `powerups.json` beside the executable. Running from Godot writes `game/powerups.json`. Keep the game in a writable folder. Names apply to this installation and leave power-up behavior and network IDs unchanged.
 
 ## LAN party
 

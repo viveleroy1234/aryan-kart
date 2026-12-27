@@ -17,6 +17,7 @@ const MODES = ["Single race","Grand Prix","Time trial","Duel"]
 const CLASSES = ["100 cc","150 cc","200 cc"]
 var lan = preload("res://lan.gd").new()
 var controls = Controls.new()
+var admin = preload("res://admin.gd").new()
 var sound = Audio.new()
 var ui = Overlay.new()
 var cameras = []
@@ -44,6 +45,7 @@ var settings_path = "user://settings.cfg"
 var results_time := 0.0
 
 func _ready():
+	admin.load_names()
 	courses = JSON.parse_string(FileAccess.get_file_as_string("res://circuits.json"))
 	courses.append(Circuit.Prison.course())
 	add_child(controls)
@@ -319,6 +321,16 @@ func _input(event):
 		return
 	if creator.picking:
 		return
+	if admin.active:
+		admin.handle(event,controls.menu_event(event))
+		controls.blocked = admin.active
+		return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Y) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y):
+		admin.open()
+		controls.blocked = true
+		if state=="race" and not lan.playing:
+			sound.silence()
+		return
 	if event is InputEventMouse:
 		if state=="creator":
 			creator.pointer(event)
@@ -436,6 +448,8 @@ func menu_action(action):
 
 func _physics_process(dt):
 	lan.poll()
+	if admin.active and not lan.playing:
+		return
 	if state=="race":
 		if lan.playing:
 			lan.physics(dt)

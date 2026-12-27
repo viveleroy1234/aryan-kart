@@ -82,6 +82,8 @@ func device_name(i: int) -> String:
 	return name if not name.is_empty() else "Gamepad %d" % (device + 1)
 
 
+var blocked = false
+
 func sample(i: int) -> Dictionary:
 	var result := {
 		"steer": 0.0,
@@ -92,7 +94,7 @@ func sample(i: int) -> Dictionary:
 		"reset": false,
 		"look": false,
 	}
-	if i < 0 or i > 1:
+	if blocked or i < 0 or i > 1:
 		return result
 
 	var steer := 0.0
@@ -139,7 +141,7 @@ func sample(i: int) -> Dictionary:
 		brake = maxf(brake, float(Input.is_joy_button_pressed(device, JOY_BUTTON_B)))
 		result["drift"] = bool(result["drift"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_SHOULDER)
 		result["fire"] = bool(result["fire"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_X)
-		result["reset"] = bool(result["reset"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_Y)
+		result["reset"] = bool(result["reset"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_STICK)
 		result["look"] = bool(result["look"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_LEFT_SHOULDER)
 
 	result["steer"] = clampf(steer, -1.0, 1.0)
