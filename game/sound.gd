@@ -1,6 +1,8 @@
 extends Node
 
 const RATE := 22050
+# Honor is shared by the menus and every course. Keep one uninterrupted loop.
+const DEFAULT_MUSIC = "res://music.mp3"
 const FX_POOL := 8
 const FX_DATA := {
 	"move": [440.0, 0.075, 1], "accept": [660.0, 0.12, 2],
@@ -43,12 +45,11 @@ func _load_music():
 	if DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("--test"):
 		return
 	# Play.cmd can launch a fresh checkout before the editor imports assets.
-	const TRACK = "res://music.mp3"
 	var song: AudioStreamMP3
-	if FileAccess.file_exists(TRACK):
-		song = AudioStreamMP3.load_from_file(TRACK)
+	if FileAccess.file_exists(DEFAULT_MUSIC):
+		song = AudioStreamMP3.load_from_file(DEFAULT_MUSIC)
 	else:
-		song = load(TRACK)
+		song = load(DEFAULT_MUSIC)
 	if song:
 		_music = AudioStreamPlayer.new()
 		add_child(_music)
