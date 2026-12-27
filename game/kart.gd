@@ -158,7 +158,7 @@ func custom_driver(g,profile,paint):
 			g.box(Vector3(side*0.082,1.574,-0.61),Vector3(0.18,0.036,0.03),INK,Basis(Vector3.BACK,side*0.23))
 
 func animate(dt, r, clock):
-	shell.rotation.y = -r.angle - r.slide*0.31 + TAU*r.spin/0.85
+	shell.rotation.y = -r.visual_angle() - r.slide*0.31 + TAU*r.spin/0.85
 	shell.rotation.z = r.steer*0.045
 	shell.position.y = r.height
 	driver.rotation.z = -r.steer*0.117

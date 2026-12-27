@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RAIL_LIMIT = 9.42
+var touching_rail := false
 var model
 var slot: int
 var human: bool
@@ -69,6 +71,13 @@ func hit(direction: float) -> bool:
 func turbo(time: float,source: String):
 	boost = maxf(time,boost)
 	notice(source,0.82)
+
+# Ease the displayed heading parallel to the rail before contact. Keep
+# the actual approach speed and let the driver steer away immediately.
+func visual_angle() -> float:
+	if angle*x>0:
+		return angle*smoothstep(0.0,1.6,RAIL_LIMIT-absf(x))
+	return angle
 
 func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	steer = move_toward(steer,cmd.steer,dt*5.7)
@@ -154,14 +163,22 @@ func update(dt: float,track):
 	push = move_toward(push,0,dt*19)
 	if absf(x)>7.95 and boost<=0:
 		speed = move_toward(speed,clampf(speed,-8,20),dt*39)
-	if absf(x)>9.42:
-		x = signf(x)*9.42
-		angle = -signf(x)*0.22
-		push = -signf(x)*5
-		if bump<=0:
+	if absf(x)>=RAIL_LIMIT:
+		var side = signf(x)
+		x = side*RAIL_LIMIT
+		# Cancel only motion into the rail. Reversing it every tick causes
+		# repeated impacts while the driver holds the same steering input.
+		if angle*side>0:
+			angle = 0
+		if push*side>0:
+			push = 0
+		if not touching_rail and bump<=0:
 			speed *= 0.72
 			bump = 0.55
 			flash = 0.17
+		touching_rail = true
+	elif absf(x)<RAIL_LIMIT-0.25:
+		touching_rail = false
 	for j in track.pads.size():
 		var p = track.pads[j]
 		if absf(track.gap(distance,p.x)) < 4.1 and absf(x-p.y) < 2.7:

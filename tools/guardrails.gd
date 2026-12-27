@@ -1,0 +1,64 @@
+extends SceneTree
+
+const DT = 1.0/60
+const EDGE = 9.42
+var failed := false
+
+func _initialize():
+	call_deferred("run")
+
+func check(value: bool, message: String):
+	if not value:
+		failed = true
+		push_error(message)
+
+func run():
+	var game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.sound.enabled = false
+	game.set_physics_process(false)
+	for players in [1,2]:
+		game.setup(players)
+		game.mode = 2 if players==1 else 3
+		game.begin(false)
+		var race = game.race
+		var track = game.track
+		var r = race.racers[players-1]
+		var cam = game.cameras[players-1]
+		for side in [-1,1]:
+			var cmd = {"gas":1.0,"brake":0.0,"steer":float(side),"look":false,"drift":false,"reset":false}
+			r.distance = 1
+			r.x = side*9.39
+			r.angle = side*0.25
+			r.steer = side
+			r.speed = 22
+			var retreat = 0.0
+			var hits = 0
+			for i in 150:
+				var prior = r.flash
+				r.drive(DT,cmd,track,true,37)
+				r.update(DT,track)
+				if r.flash>prior:
+					hits += 1
+				retreat = maxf(retreat,EDGE-side*r.x)
+			print("%dP side %d: %d impacts, %.3f m rebound"%[players,side,hits,retreat])
+			check(hits==1 and retreat<0.01,"continuous wall contact should slide")
+			cmd.steer = -side
+			for i in 30:
+				r.drive(DT,cmd,track,true,37)
+				r.update(DT,track)
+			check(side*r.x<EDGE-0.5,"steering away must release contact")
+			# Isolate camera jumps by sampling a fixed lane at constant speed.
+			r.x = side*9.2
+			r.angle = 0
+			var peak = 0.0
+			for i in int(track.length*2):
+				r.distance = i*0.5
+				var prev = cam.position
+				race.view(DT,i==0)
+				if i>0:
+					peak = maxf(peak,prev.distance_to(cam.position))
+			print("Peak camera step for 0.5 m advance: %.3f m"%peak)
+			check(peak<1.0,"camera jumped on a bend")
+	game.free()
+	quit(1 if failed else 0)

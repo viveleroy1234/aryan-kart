@@ -307,17 +307,17 @@ func view(dt: float,snap := false):
 		var split = humans==2
 		var back = 1.0 if not r.rear else -1.0
 		var offset = 8.6 if split else 7.3
-		var cam_x = clampf(r.x-r.angle*2.85*back,-9.6,9.6)
-		var origin = track.at(r.distance-back*offset,cam_x,3.85 if split else 3.64)
-		var aim = track.at(r.distance+back*6.0,r.x+r.angle*2.8*back,1.22 if split else 1.04)
+		var heading = r.visual_angle()*back
+		var cam_x = clampf(r.x-heading*2.85,-9.6,9.6)
+		var aim = track.at(r.distance+back*6.0,r.x+heading*2.8,1.22 if split else 1.04)
 		var kart_pos = track.at(r.distance,r.x,1.08)
-		# Aim through the kart even on hairpins where a fixed arc distance
-		# would put the camera almost on top of the inside rail.
-		var from_kart = origin-kart_pos
-		var flat = Vector3(from_kart.x,0,from_kart.z)
-		if flat.length()<offset*0.83:
-			var behind = track.pose(r.distance).basis.z*back
-			origin = kart_pos + Vector3(behind.x,0,behind.z).normalized()*offset + Vector3.UP*from_kart.y
+		# Use the centreline chord for the chase direction at every lane
+		# width. The inside lane shortens on bends, but the boom stays fixed.
+		var follow_s = r.distance-back*offset
+		var chord = track.center(follow_s)-track.center(r.distance)
+		chord.y = 0
+		var origin = kart_pos + chord.normalized()*offset + track.right(follow_s)*(cam_x-r.x)
+		origin.y = track.center(follow_s).y + (3.85 if split else 3.64)
 		var target_dir = (kart_pos-origin).normalized()
 		var aim_dir = (aim-origin).normalized()
 		var view_dir = Vector3(target_dir.x,aim_dir.y,target_dir.z).normalized()
