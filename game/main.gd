@@ -3,6 +3,8 @@ extends Node
 const Circuit = preload("res://circuit.gd")
 const Kart = preload("res://kart.gd")
 const Vehicles = preload("res://vehicles.gd")
+var stock = [0,1]
+var portraits = []
 var vehicles = [1,1]
 const Race = preload("res://race.gd")
 const Controls = preload("res://controls.gd")
@@ -55,8 +57,11 @@ func _ready():
 	speed_class = config.get_value("game","speed",1)
 	assist = config.get_value("game","assist",true)
 	paint = config.get_value("game","colors",[0,1])
+	var saved_stock = config.get_value("game","stock",paint)
 	var choices = config.get_value("game","vehicles",[])
 	for i in 2:
+		if saved_stock is Array and saved_stock.size()>i:
+			stock[i] = posmod(int(saved_stock[i]),Kart.Cast.COUNT)
 		if choices is Array and choices.size()>i and Vehicles.valid(choices[i]):
 			vehicles[i] = int(choices[i])
 	creator.game = self
@@ -83,6 +88,8 @@ func _ready():
 		cam.current = true
 		cameras.append(cam)
 		screens.append(frame)
+	for i in Kart.Cast.COUNT:
+		portraits.append(Kart.Cast.portrait(self,i))
 	ui.game = self
 	add_child(ui)
 	ui.size = Vector2(1280,720)
@@ -93,6 +100,7 @@ func save_settings():
 	config.set_value("game","speed",speed_class)
 	config.set_value("game","assist",assist)
 	config.set_value("game","colors",paint)
+	config.set_value("game","stock",stock)
 	config.set_value("game","vehicles",vehicles)
 	config.save(settings_path)
 
@@ -119,12 +127,12 @@ func showcase():
 	display_kart = Kart.new()
 	add_child(display_kart)
 	if state=="creator":
-		display_kart.build(creator.colors[creator.seat],creator.active)
+		display_kart.build(creator.colors[creator.seat],creator.active,1,stock[creator.seat])
 	elif state=="select":
 		selector.preview(display_kart)
 	else:
 		var seat = 1 if state=="setup" and rows()[cursor][0].begins_with("P2 ") else 0
-		display_kart.build(paint[seat],profiles[seat],vehicles[seat])
+		display_kart.build(paint[seat],profiles[seat],vehicles[seat],stock[seat])
 	display_kart.transform = track.pose(-10,1.42)
 	menu_camera()
 
@@ -139,6 +147,13 @@ func menu_camera():
 	if state=="creator":
 		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,1.58,-5.0))
 		camera.h_offset = 0
+		camera.fov = 34.0
+		return
+	if state=="select" and cursor<Kart.Cast.COUNT:
+		var eye = Vector3(sin(t*0.8)*1.56,1.98,-5.45)
+		camera.transform = base*Transform3D(Basis.looking_at(Vector3(0,1.56,0)-eye),eye)
+		camera.h_offset = -1.32
+		camera.v_offset = -0.15
 		camera.fov = 34.0
 		return
 	var choosing = state=="lan" or (state=="select" and selector.previous=="lan") or (state=="setup" and rows()[cursor][0].ends_with(" kart"))
@@ -168,12 +183,20 @@ func home():
 	cursor = 0
 	showcase()
 
+func stock_name(id):
+	return admin.display(Kart.Cast.key(id))
+
+func seat_name(i):
+	if profiles[i].custom:
+		return profiles[i].nickname if profiles[i].nickname else "Driver %d"%(profiles[i].pool_index+1)
+	return stock_name(stock[i])
+
 func display_name(racer):
 	if lan.playing:
 		return lan.members[lan.grid[racer.slot]].profile.nickname
-	if racer.human and profiles[racer.slot].nickname:
-		return profiles[racer.slot].nickname
-	return Kart.NAMES[racer.model.car_id]
+	if racer.human:
+		return seat_name(racer.slot)
+	return stock_name(racer.model.stock)
 
 func rows() -> Array:
 	match state:

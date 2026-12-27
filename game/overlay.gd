@@ -160,7 +160,7 @@ func creator():
 	footer("UP / DOWN  SELECT   LEFT / RIGHT  EDIT", "ENTER / A  APPLY    ESC / B  CANCEL")
 
 func portrait(i,x,y,h):
-	var texture = game.profiles[i].portrait
+	var texture = game.profiles[i].portrait if game.profiles[i].custom else game.portraits[game.stock[i]]
 	if not texture:
 		return
 	var w = round(h*8.0/9)
@@ -222,7 +222,7 @@ func setup():
 	buttons(50,139,496,pitch,19)
 	var place = 139+list.size()*pitch
 	for i in game.humans:
-		var name_tag = game.profiles[i].nickname
+		var name_tag = game.seat_name(i)
 		if name_tag:
 			label(name_tag,50,place+i*31+19,17,GOLD if i==0 else CYAN)
 		else:
@@ -290,7 +290,7 @@ func results():
 	if game.mode==2:
 		title = "NEW RECORD" if game.record else "TIME TRIAL"
 	label(title,845,258,23,GOLD,0,0.14)
-	label(game.display_name(winner),838,320,33 if game.lan.playing else 47,WHITE,0,0.18)
+	label(game.display_name(winner),838,320,mini(42,560/maxi(1,game.display_name(winner).length())),WHITE,0,0.18)
 	var info = "Best lap   "+time_text(winner.best_lap) if winner.best_lap<INF else ""
 	if gp:
 		info = "Race %d of 4     /     %s Cup"%[game.tour_round+1,Circuit.CUPS[game.course/4]]
@@ -345,11 +345,8 @@ func hud(i):
 	var race = game.race
 	arcade("LAP",34,y+53,33,accent)
 	arcade("%d/%d"%[r.lap,race.laps],119,y+54,37,WHITE)
-	if game.profiles[i].nickname:
-		arcade(game.profiles[i].nickname,34,y+89,25,accent)
-	elif split:
-		arcade("P%d"%(i+1),34,y+89,25,accent)
-	portrait(i,38,y+(102 if split or game.profiles[i].nickname else 77),50 if split else 76)
+	arcade(game.seat_name(i),34,y+89,23,accent)
+	portrait(i,38,y+102,50 if split else 76)
 	if game.lan.playing:
 		for slot in range(1,race.count):
 			var other = race.racers[slot]
@@ -468,7 +465,6 @@ func select_driver():
 		var x = 39+index%4*150
 		var y = 155+(index%sel.PAGE)/4*144
 		var selected = index==game.cursor
-		var c = Kart.PAINT[sel.color_at(index)]
 		if selected:
 			rect(x-7,y-7,150,144,accent)
 		bevel(x,y,136,130,Color("be331e") if selected else Color("26378c"))
@@ -488,21 +484,7 @@ func select_driver():
 					draw_circle(mid+Vector2(side*13,1),4,INK)
 				draw_arc(mid,16,0.8,2.34,8,INK,4)
 		else:
-			draw_circle(mid,39,c.darkened(0.45))
-			draw_circle(mid+Vector2(0,-4),36,c)
-			rect(x+63,y+12,10,71,WHITE)
-			for side in [-1,1]:
-				var ear = mid+Vector2(26*side,-29)
-				if index in [1,5]:
-					rect(ear.x-6,ear.y-12,13,28,c)
-				elif index in [2,6,7]:
-					draw_circle(ear,12,c)
-				else:
-					draw_colored_polygon([ear+Vector2(-12,10),ear+Vector2(12,10),ear+Vector2(side*6,-12)],c)
-			draw_rect(Rect2(x+34,y+33,68,35),INK)
-			for side in [-1,1]:
-				rect(x+64+side*13,y+40,9,21,WHITE)
-				rect(x+66+side*13,y+46,5,12,INK)
+			draw_texture_rect(game.portraits[index],Rect2(x+23,y+6,91,91),false)
 		var title = sel.title(index)
 		label(title,x+68,y+120,15 if title.length()>10 else 18,accent if selected else WHITE,0.5)
 	label("PAGE %d / %d"%[page+1,ceili(sel.count()/12.0)],40,628,20,PALE)
@@ -519,7 +501,7 @@ func select_driver():
 		hint = "ENTER  REMOVE    ESC  CANCEL"
 	elif sel.seat==1:
 		var first = game.profiles[0]
-		var first_index = 8+first.pool_index if first.custom else game.paint[0]
+		var first_index = sel.STOCK+first.pool_index if first.custom else game.stock[0]
 		arcade("P1  "+sel.title(first_index),957,61,24,GOLD,0.5)
 		if first_index==game.cursor:
 			hint = "P1 CHOSE THIS DRIVER"

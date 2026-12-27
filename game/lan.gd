@@ -5,7 +5,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-var version = "AKLAN8-"+str(Kart.Vehicles.MODELS.size())
+var version = "AKLAN9-"+str(Kart.Vehicles.MODELS.size())
 const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
@@ -52,7 +52,7 @@ func _exit_tree():
 	socket.close()
 
 func public_name():
-	var nick = game.profiles[0].nickname
+	var nick = game.seat_name(0)
 	return (nick if nick else Kart.NAMES[game.paint[0]])+" "+tag.right(4).to_upper()
 
 func clean(value):
@@ -118,7 +118,7 @@ func discover():
 func avatar():
 	var profile = game.profiles[0]
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],
+		"vehicle":game.vehicles[0],"stock":game.stock[0],
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
 
@@ -128,10 +128,11 @@ func decode_avatar(a):
 	a.vehicle = int(a.vehicle)
 	if not a is Dictionary or not a.get("face") is String or not a.get("name") is String:
 		return null
-	for key in ["paint","hair","tint","skin"]:
+	for key in ["paint","hair","tint","skin","stock"]:
 		if typeof(a.get(key)) not in [TYPE_FLOAT,TYPE_INT]:
 			return null
 	var profile = Profile.new()
+	profile.stock = clampi(int(a.stock),0,Kart.Cast.COUNT-1)
 	profile.nickname = clean(a.name)
 	profile.custom = a.get("custom")==true
 	profile.hair = clampi(int(a.hair),0,4)
