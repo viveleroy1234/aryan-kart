@@ -7,7 +7,7 @@ var legs: Array[Node3D] = []
 var phase := 0.0
 
 func body():
-	var hide = paint.lerp(Color("648c52"),0.66)
+	var hide = Color("778054")
 	var under = Color("c9b57b")
 	seat = Vector3(0,0.58,0.20)
 	lean = 0.08
@@ -19,6 +19,11 @@ func body():
 	rod(Vector3(0,1.40,0.68),Vector3(0,1.33,1.26),0.28,hide,0.16)
 	rod(Vector3(0,1.33,1.26),Vector3(0,1.55,1.94),0.16,hide,0.018)
 	for s in [-1,1]:
+		oval(s*0.131,2.05,-1.665,0.038,0.029,0.041,DARK)
+		for i in 4:
+			oval(s*(0.39-absf(i-1.5)*0.04),1.57,i*0.23-0.18,0.066,0.16,0.062,Color("424832"))
+		for i in 3:
+			rod(Vector3(s*0.44,1.14,-0.83),Vector3(s*(0.4+i*0.05),1.045,-1.04),0.031,DARK,0.008)
 		oval(s*0.29,2.10,-1.25,0.046,0.072,0.071,GOLD)
 		oval(s*0.329,2.10,-1.27,0.015,0.043,0.027,DARK)
 		for i in 4:
@@ -36,11 +41,13 @@ func body():
 		legs.append(leg)
 	for i in 7:
 		g.tube(Vector3(0,1.78-i*0.025,-0.35+i*0.17),0.105,0.012,0.20,hide.darkened(0.28),5)
-	box(0,1.67,0.27,0.83,0.10,0.72,paint)
+	box(0,1.67,0.27,0.83,0.10,0.72,Color("694531"))
 	hands(0,1.78,-0.05)
 
 func animate(dt,r,_clock):
-	phase += dt*absf(r.speed)*1.02
+	phase += dt*minf(19,absf(r.speed)*0.78)
 	var stride = minf(absf(r.speed)*0.085,0.68)
 	for i in legs.size():
 		legs[i].rotation.x = sin(phase+i*PI)*stride
+		legs[i].position.y = 1.34+maxf(0,cos(phase+i*PI))*stride*0.22
+	kart.driver.position.y = seat.y+sin(phase*2)*stride*0.08
