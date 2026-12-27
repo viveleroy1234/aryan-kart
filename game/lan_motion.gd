@@ -155,7 +155,7 @@ func receive(lan,id,data: PackedByteArray):
 			r.model.transform = race.track.pose(r.distance,r.x)
 	var hidden = data.decode_s64(17)
 	for i in race.pickups.size():
-		race.pickups[i].node.visible = (hidden & (1<<i))==0
+		race.set_pickup_visible(race.pickups[i],(hidden & (1<<i))==0)
 	sync_weapons(race,data,weapon_start)
 	if newest>=0:
 		var variance = absf((tick-last_arrival)-(seq-newest))

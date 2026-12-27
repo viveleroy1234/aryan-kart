@@ -101,7 +101,7 @@ func make_targets():
 		else:
 			mesh = models[i%4].duplicate()
 			add_child(mesh)
-		pickups.append({"node":mesh,"p":Vector2(s,0),"cooldown":0.0,"phase":i*2.4,
+		pickups.append({"node":mesh,"p":Vector2(s,0),"cooldown":0.0,"phase":i*2.4,"mark":null,
 			"rate":0.78+0.09*(i%4),"origin":track.center(s),"right":track.right(s)})
 		mesh.transform = track.pose(s).scaled_local(Vector3.ONE*1.14)
 
@@ -110,6 +110,30 @@ func move_target(target):
 	var offset = 8.0*sin(clock*target.rate+target.phase)
 	target.p.y = offset
 	target.node.position = target.origin+target.right*offset
+
+func set_pickup_visible(box,show_box):
+	if box.node.visible==show_box:
+		return
+	box.node.visible = show_box
+	if not box.has("phase"):
+		return
+	if show_box:
+		box.mark.queue_free()
+		box.mark = null
+		return
+	# Stamp the road at impact. The hidden target keeps moving independently.
+	move_target(box)
+	var g = Geo.new()
+	var center = box.node.position+Vector3.UP*0.065
+	var last = Vector3.ZERO
+	for i in 25:
+		var angle = TAU*i/24
+		var size = 0.88+0.19*sin(3*angle+box.phase)+0.15*cos(7*angle)
+		var edge = track.at(box.p.x+sin(angle)*size*1.35,box.p.y+cos(angle)*size,0.065)
+		if i:
+			g.tri(center,last,edge,Color("ff1712"))
+		last = edge
+	box.mark = g.finish(self,110)
 
 func make_pickups():
 	var g = Geo.new()
@@ -273,7 +297,7 @@ func update_items(dt):
 		if box.has("phase"):
 			move_target(box)
 		box.cooldown = maxf(0,box.cooldown-dt)
-		box.node.visible = box.cooldown<=0
+		set_pickup_visible(box,box.cooldown<=0)
 		if box.cooldown>0:
 			continue
 		for r in racers:
@@ -283,7 +307,7 @@ func update_items(dt):
 					r.gain_vril(20)
 					fx(r,"item")
 					box.cooldown = 6.0
-					box.node.hide()
+					set_pickup_visible(box,false)
 					break
 				continue
 			if r.finished<0 and r.item=="" and absf(track.gap(r.distance,box.p.x)) < 1.36 and absf(r.x-box.p.y)<1.76:

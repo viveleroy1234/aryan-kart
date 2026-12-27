@@ -115,10 +115,11 @@ func moving_target_checks(race):
 	driver.x = target.p.y
 	race.update_items(0.01)
 	check(driver.vril==20 and not target.node.visible,"moving target hit and reward")
+	check(target.mark!=null and target.mark.get_aabb().get_center().distance_to(target.node.position)<0.6,"road mark at impact")
 	driver.speed = 0
 	race.clock += 6
 	race.update_items(6)
-	check(target.node.visible and driver.vril==20,"target respawn")
+	check(target.node.visible and target.mark==null and driver.vril==20,"target respawn")
 
 func run() -> void:
 	test_controllers()
