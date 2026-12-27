@@ -165,7 +165,7 @@ func display_name(racer):
 func rows() -> Array:
 	match state:
 		"home":
-			return [["Single player"],["2P split screen"],["LAN play"],["Character creator"],["How to play"],["Quit"]]
+			return [["Single player"],["2P split screen"],["LAN party"],["Character creator"],["How to play"],["Quit"]]
 		"creator":
 			return creator.rows()
 		"setup":
@@ -302,9 +302,11 @@ func _input(event):
 		elif state=="select" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			selector.pointer(event.position)
 		elif state=="home" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-			if Rect2(83,345,396,264).has_point(event.position):
-				cursor = int((event.position.y-345)/44)
+			if Rect2(83,Overlay.HOME_Y,396,rows().size()*Overlay.HOME_STEP).has_point(event.position):
+				cursor = int((event.position.y-Overlay.HOME_Y)/Overlay.HOME_STEP)
 				menu_action("accept")
+		elif state=="lan" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			lan.pointer(event.position)
 		return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_C and state in ["home","setup"] and not event.echo:
 		creator.open(1 if rows()[cursor][0]=="P2 kart" else 0)
@@ -391,7 +393,7 @@ func menu_action(action):
 		return
 	sound.fx("accept")
 	match list[cursor][0]:
-		"LAN play": lan.open()
+		"LAN party": lan.open()
 		"Single player": selector.open(1)
 		"2P split screen": selector.open(2)
 		"Choose drivers": selector.open(humans)

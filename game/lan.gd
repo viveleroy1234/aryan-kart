@@ -5,7 +5,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-const VERSION = "AKLAN1"
+const VERSION = "AKLAN2" # Both peers must support the expanded course list.
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
 var game
@@ -152,6 +152,8 @@ func begin_host():
 		message = "Cannot open lobby port"
 		return false
 	host = true
+	saved = [game.course,game.laps,game.mode,game.humans]
+	invites.clear()
 	joined = true
 	self_id = 1
 	members[1] = avatar()
@@ -303,18 +305,23 @@ func handle(id,p):
 			if p.size()!=4 or not p[1] is Array or p[1].size()>MAX_PLAYERS or typeof(p[2])!=TYPE_FLOAT or typeof(p[3])!=TYPE_FLOAT:
 				return
 			var roster = {}
+			var flags = {}
 			for row in p[1]:
 				if not row is Array or row.size()!=3 or typeof(row[0])!=TYPE_FLOAT or not decode_avatar(row[1]):
 					return
 				roster[int(row[0])] = row[1]
-				ready_flags[int(row[0])] = row[2]==true
+				flags[int(row[0])] = row[2]==true
 			if not roster.has(self_id) or not roster.has(1):
 				return
+			ready_flags = flags
 			if not joined:
 				saved = [game.course,game.laps,game.mode,game.humans]
 			members = roster
 			joined = true
-			game.course = clampi(int(p[2]),0,15)
+			if int(p[2])<0 or int(p[2])>=game.courses.size():
+				leave("Track unavailable - check game versions")
+				return
+			game.course = int(p[2])
 			game.laps = clampi(int(p[3]),1,5)
 			refresh_grid()
 			message = ""
@@ -344,6 +351,8 @@ func _process(_dt):
 		var packet = net.get_packet()
 		if packet.size()<=130000:
 			handle(id,JSON.parse_string(packet.get_string_from_utf8()))
+			if not net:
+				break
 
 func rows():
 	var list = []
@@ -367,6 +376,19 @@ func rows():
 	list.append(["Leave lobby" if net else "Back","","exit"])
 	return list
 
+func pointer(pos: Vector2):
+	var list = rows()
+	var start = maxi(0,game.cursor-7)
+	for i in range(start,mini(start+8,list.size())):
+		if Rect2(65,172+(i-start)*53,540,42).has_point(pos):
+			game.cursor = i
+			if list[i][2] in ["track","laps"]:
+				var value_width = (list[i][1].length()+4)*6.0*19/9
+				action("left" if pos.x<584-value_width*0.5 else "right")
+			else:
+				action("accept")
+			return
+
 func action(cmd):
 	var list = rows()
 	game.cursor = clampi(game.cursor,0,list.size()-1)
@@ -385,7 +407,7 @@ func action(cmd):
 	if row[2] in ["track","laps"]:
 		var delta = -1 if cmd=="left" else 1
 		if row[2]=="track":
-			game.course = wrapi(game.course+delta,0,16)
+			game.course = wrapi(game.course+delta,0,game.courses.size())
 		else:
 			game.laps = wrapi(game.laps+delta,1,6)
 		sync_room()
@@ -416,8 +438,6 @@ func start_local():
 	timer = 0
 	last_frame = -1
 	targets.clear()
-	if host:
-		saved = [game.course,game.laps,game.mode,game.humans]
 	game.humans = 1
 	game.mode = 3
 	game.controls.single_to_p2 = false
@@ -436,6 +456,8 @@ func end_local():
 
 func return_lobby():
 	broadcast(["return"])
+	# A departing guest may have been the lobby's preview driver.
+	refresh_grid()
 	end_local()
 	for id in members:
 		ready_flags[id] = id==1

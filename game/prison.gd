@@ -199,7 +199,7 @@ func start_gate():
 		"T": [[0,4,4,4],[2,4,2,0]],
 		" ": []
 	}
-	var inscription = "ARBAIT MACHT FREI"
+	var inscription = "ARBEIT MACHT FREI"
 	var pitch = 19.4/inscription.length()
 	for i in inscription.length():
 		var center_x = (i-(inscription.length()-1)*0.5)*pitch

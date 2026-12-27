@@ -21,10 +21,10 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Look behind | LB | Q | Slash |
 | Pause | Start | Esc or P | Esc or P |
 
-## LAN play
+## LAN party
 
-1. Launch the same build on each PC on a trusted local network. Open **LAN Play** or press **L** at the main menu. Use **Pick driver** before joining or hosting.
-2. Select **Invite** next to an available player. On the other PC, open **LAN Play**, choose **Join**, then **Ready**.
+1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Use **Pick driver** before joining or hosting.
+2. Select **Invite** next to an available player. On the other PC, open **LAN party**, choose **Join**, then **Ready**.
 3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–8 human drivers, one per PC, with no items or CPU racers. If a driver leaves mid-race, the race ends for everyone.
 
 While the game is open, it announces your driver name, short session ID, kart color and availability on the local network. Lobby members also receive your driver's appearance and 48 × 54 pixel portrait. Your original photo and editable copy stay on your PC.

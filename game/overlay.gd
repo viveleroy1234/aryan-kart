@@ -1,6 +1,8 @@
 extends Control
 const Kart = preload("res://kart.gd")
 const Circuit = preload("res://circuit.gd")
+const HOME_Y = 345
+const HOME_STEP = 44
 const INK = Color("10192f")
 const NIGHT = Color("0a1226")
 const WHITE = Color("fffdf5")
@@ -94,7 +96,7 @@ func home():
 				label(word[i],x+off-k,y+k,px,Color("660e13") if j else Color("100d32"),0,0.16)
 			arcade(word[i],x+off,y,px,c,0,0.16)
 	checks(70,301,23,17,WHITE)
-	buttons(83,352,396,52,27)
+	buttons(83,HOME_Y,396,HOME_STEP,25)
 	var online = game.lan.peers.size()
 	arcade("%d ON LAN  /  %d CIRCUITS  /  %d CUPS"%[online,game.courses.size(),Circuit.CUPS.size()] if online else "%d CIRCUITS  /  %d CUPS"%[game.courses.size(),Circuit.CUPS.size()],80,648,22,GOLD)
 	footer("ENTER / A  SELECT     C  CREATOR", "ARROWS / WASD / D-PAD  MOVE")
@@ -481,7 +483,7 @@ func lobby():
 	else:
 		rect(0,0,1280,720,Color("08102af5"))
 	checks(58,38,10,12,RED)
-	arcade("LAN PLAY",53,129,57,GOLD,0,0.13)
+	arcade("LAN PARTY",53,129,57,GOLD,0,0.13)
 	label("YOU  "+lan.public_name(),1220,77,24,CYAN,1)
 	label("HOST" if lan.host else ("GUEST" if lan.joined else "LOCAL NETWORK"),1220,119,19,WHITE,1)
 	var list = lan.rows()
@@ -525,7 +527,8 @@ func lobby():
 				break
 		if n==0:
 			label("Looking for drivers...",666,257,22,CYAN)
-			label("Use the same WiFi and game version.",666,311,18,PALE)
+			label("Use the same network and game version.",666,311,18,PALE)
+			label("Invite a driver here to host a race.",666,346,18,PALE)
 	label(lan.message.left(43),63,641,19,CYAN)
 	label("Lobby members see your driver portrait.",1220,641,17,PALE,1)
 	footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   NO ITEMS")
