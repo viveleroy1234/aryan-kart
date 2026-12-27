@@ -87,25 +87,26 @@ func make_targets():
 	if total<=0:
 		return
 	var models = []
+	var material = ShaderMaterial.new()
+	material.shader = preload("res://crowd.gdshader")
 	for i in total:
 		var s = track.length*(i+0.5)/total
 		for box in track.boxes:
 			if absf(track.gap(s,box.x))<15:
 				s = box.x+18
-		var mesh: MeshInstance3D
 		if i<4:
 			var g = Geo.new()
 			track.Prison.person(g,i)
-			g.tube(Vector3(0,0.07,0),0.78,0.74,0.14,Color("d93624"))
-			for ring in 3:
-				var radius = 0.41-ring*0.135
-				g.tube(Vector3(0,1.02,0.37+ring*0.04),radius,radius,0.05,Color.WHITE if ring==1 else Color("d93624"),16,Kart.PIPE)
-			mesh = g.finish(self,185)
-			mesh.material_override.albedo_texture = null
-			models.append(mesh)
-		else:
-			mesh = models[i%4].duplicate()
-			add_child(mesh)
+			var model = g.finish(self)
+			models.append(model.mesh)
+			model.free()
+		var mesh = track.Prison.animated_crowd(models[i%4],material,1)
+		mesh.visibility_range_end = 185
+		mesh.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
+		mesh.multimesh.set_instance_color(0,Color.WHITE)
+		# Vary tempo, phase and gesture without consuming the race RNG.
+		mesh.multimesh.set_instance_custom_data(0,Color(fposmod(i*0.618,1),fposmod(i*0.37,1),(i%4+0.5)/4,1))
+		add_child(mesh)
 		pickups.append({"node":mesh,"p":Vector2(s,0),"cooldown":0.0,"phase":i*2.4,"mark":null,
 			"rate":0.78+0.09*(i%4),"origin":track.center(s),"right":track.right(s)})
 		mesh.transform = track.pose(s).scaled_local(Vector3.ONE*1.14)
@@ -123,6 +124,7 @@ func set_pickup_visible(box,show_box):
 	if not box.has("phase"):
 		return
 	if show_box:
+		box.mark.hide()
 		box.mark.queue_free()
 		box.mark = null
 		return

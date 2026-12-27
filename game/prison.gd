@@ -382,21 +382,25 @@ func spectators():
 	for i in groups.size():
 		person(g,i)
 		var model = g.finish(track)
-		var crowd = MultiMeshInstance3D.new()
-		crowd.multimesh = MultiMesh.new()
-		crowd.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		crowd.multimesh.use_custom_data = true
-		crowd.multimesh.use_colors = true
-		crowd.multimesh.mesh = model.mesh
-		crowd.material_override = material
-		crowd.extra_cull_margin = 1.0
-		crowd.multimesh.instance_count = groups[i].size()
+		var crowd = animated_crowd(model.mesh,material,groups[i].size())
 		for j in groups[i].size():
 			crowd.multimesh.set_instance_transform(j,groups[i][j])
 			crowd.multimesh.set_instance_color(j,Color.WHITE)
 			crowd.multimesh.set_instance_custom_data(j,Color(track.rng.randf(),track.rng.randf(),track.rng.randf(),1))
 		model.free()
 		track.add_child(crowd)
+
+static func animated_crowd(mesh,material,count):
+	var crowd = MultiMeshInstance3D.new()
+	crowd.multimesh = MultiMesh.new()
+	crowd.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	crowd.multimesh.use_custom_data = true
+	crowd.multimesh.use_colors = true
+	crowd.multimesh.mesh = mesh
+	crowd.material_override = material
+	crowd.extra_cull_margin = 1.0
+	crowd.multimesh.instance_count = count
+	return crowd
 
 static func person(geo: Geo,i: int):
 	var blue = Color("869aaa")

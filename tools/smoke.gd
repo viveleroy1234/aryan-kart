@@ -134,6 +134,8 @@ func admin_checks(game):
 
 func moving_target_checks(race):
 	var target = race.pickups.filter(func(box): return box.has("phase"))[0]
+	check(target.node is MultiMeshInstance3D and target.node.material_override.shader==preload("res://crowd.gdshader"),"obstacles use spectator gestures")
+	check(target.mark==null,"no road mark before impact")
 	var driver = race.racers[0]
 	driver.distance = target.p.x
 	driver.speed = 20
