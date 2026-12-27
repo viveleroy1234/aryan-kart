@@ -30,6 +30,8 @@ var loaded = {}
 var ready_flags = {}
 var message = ""
 var next_beacon := 0.0
+var next_housekeeping := 0.0
+var beacon_index := 0
 var deadline := 0.0
 var saved = []
 var motion = Motion.new()
@@ -63,10 +65,12 @@ func clean(value):
 			out += ch
 	return out if out else "DRIVER"
 
-func send_udp(ip,p,kind,data):
+func send_udp(ip,p,kind,data,protocol):
 	socket.set_dest_address(ip,p)
-	for version in VERSIONS:
-		socket.put_packet(("|".join([version,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
+	socket.put_packet(("|".join([protocol,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
+
+func contact(peer,kind,data):
+	send_udp(peer.ip,peer.port,kind,data,peer.protocol)
 
 func available():
 	return game.state in ["home","lan","setup","select","guide"] and not net
@@ -74,12 +78,18 @@ func available():
 func discover():
 	var now = game.t
 	if now>=next_beacon:
-		next_beacon = now+1.25
+		# Spread compatibility beacons over time. Even busy games refresh
+		# every supported port/version pair before the five-second expiry.
+		var p = PORT+beacon_index%4
+		var protocol = VERSIONS[beacon_index/4]
+		beacon_index = (beacon_index+1)%(4*VERSIONS.size())
+		next_beacon = now+(0.125 if playing else 0.055)
 		var status = "free" if available() else "busy"
-		for p in range(PORT,PORT+4):
-			send_udp("255.255.255.255",p,"hello",status)
-			if p!=port:
-				send_udp("127.0.0.1",p,"hello",status)
+		send_udp("255.255.255.255",p,"hello",status,protocol)
+		if p!=port:
+			send_udp("127.0.0.1",p,"hello",status,protocol)
+	if now>=next_housekeeping:
+		next_housekeeping = now+1.25
 		for id in peers.keys():
 			if peers[id].until<now:
 				peers.erase(id)
@@ -91,7 +101,7 @@ func discover():
 			if sent[id].until<now:
 				sent.erase(id)
 			elif host and not playing and peers.has(id):
-				send_udp(peers[id].ip,peers[id].port,"invite",sent[id].key)
+				contact(peers[id],"invite",sent[id].key)
 	for _i in mini(64,socket.get_available_packet_count()):
 		var raw = socket.get_packet()
 		var ip = socket.get_packet_ip()
@@ -180,7 +190,7 @@ func invite(id):
 		return
 	var peer = peers[id]
 	sent[id] = {"key":"%08x%08x"%[randi(),randi()],"until":game.t+25,"protocol":peer.protocol}
-	send_udp(peer.ip,peer.port,"invite",sent[id].key)
+	contact(peer,"invite",sent[id].key)
 	message = "Invited "+peer.name
 	game.cursor = 0
 
@@ -483,7 +493,7 @@ func action(cmd):
 		"join": accept(row[1])
 		"decline":
 			var peer = peers[row[1]]
-			send_udp(peer.ip,peer.port,"decline","")
+			contact(peer,"decline","")
 			invites.erase(row[1])
 		"ready":
 			message = ""
