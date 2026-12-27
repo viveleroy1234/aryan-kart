@@ -2,16 +2,18 @@ extends Node3D
 const Geo = preload("res://geometry.gd")
 const Tiles = preload("res://tiles.gd")
 const Trees = preload("res://foliage.gd")
+const Prison = preload("res://prison.gd")
 const SKY = preload("res://horizon.gdshader")
 const WALL = [Color("f12b17"),Color("fcf230"),Color("1376f4"),Color("24d834")]
 var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison"]
+const PRISON = 16
 const CUPS = ["Sunrise","Alpine","Velocity","Eclipse"]
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -29,7 +31,8 @@ const PALETTE = [
 	["009bce","faffbb","62c648","119662","298776","426067","ffbc37"],
 	["448bdd","ffe6b4","9ac854","228b71","548a83","58576c","ffb73a"],
 	["18143d","9786c5","564a76","9269a2","48406c","584762","7df7ce"],
-	["0b092f","49289e","363070","b85fe6","272464","2a285c","61edff"]]
+	["0b092f","49289e","363070","b85fe6","272464","2a285c","61edff"],
+	["327ec6","ffebcc","9bab58","718d39","617f76","726d70","dc482c"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -78,14 +81,19 @@ func setup(index: int, data):
 	for i in range(0,points.size(),4):
 		minimap.append(map_at(i*step))
 	minimap.append(minimap[0])
-	var count = maxi(3,roundi(length/322))
-	for i in count:
-		var s = length*(i+0.29)/count
-		for lane in [-5.7,-1.9,1.9,5.7]:
-			boxes.append(Vector2(s,lane))
-		pads.append(Vector2(length*(i+0.73)/count,3.8 if i%2 else -3.8))
+	if id == PRISON:
+		Prison.place_items(self)
+	else:
+		var count = maxi(3,roundi(length/322))
+		for i in count:
+			add_boxes(length*(i+0.29)/count)
+			pads.append(Vector2(length*(i+0.73)/count,3.8 if i%2 else -3.8))
 	make_sky()
 	build_road()
+
+func add_boxes(s: float):
+	for lane in [-5.7,-1.9,1.9,5.7]:
+		boxes.append(Vector2(s,lane))
 
 func map_at(s: float) -> Vector2:
 	var p = center(s)
@@ -145,7 +153,7 @@ func make_sky():
 		floor_color = {"palm":Color("22d7d4"),"ice":Color("61bfea"),"ghost":Color("393362"),"lava":Color("ff4a24"),"space":Color("160e37")}[theme]
 	g.box(origin-Vector3.UP*2,Vector3(2500,4,2500),floor_color)
 	var radius = bounds.size.length()*0.49
-	if not dark:
+	if not dark and id != PRISON:
 		for i in 8:
 			var p = origin+Basis(Vector3.UP,TAU*i/8).z*radius*0.65+Vector3.UP*(high-low+rng.randf_range(22,47))
 			var col = [Color("ff444c"),Color("ffbd28"),Color("395fea")][i%3]
@@ -173,6 +181,8 @@ func build_road():
 		if theme == "space":
 			stripe = Color.from_hsv(fposmod(i*0.008,1.0),0.72,1.0)
 		var road = palette[5].lightened(0.13 if id!=0 else 0)
+		if id == PRISON and absf(s+step*0.5-Prison.GATEHOUSE_S)<6.0:
+			road = road.darkened(0.4)
 		var surface = Tiles.ROAD
 		if theme == "space":
 			road = road.lerp(stripe,0.82)
@@ -196,7 +206,7 @@ func build_road():
 			var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
 			band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
 			band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
-			if not ocean and not bridges.has(i):
+			if not ocean and id != PRISON and not bridges.has(i):
 				band(i,side*10.72,side*20,-0.07,-1.45,palette[2],Tiles.GRASS)
 				band(i,side*20,side*30,-1.45,low-points[i].y-4.1,palette[2].darkened(0.04),Tiles.GRASS)
 			if i%4 == 0 and absf(bend(s)) > 0.019 and bend(s)*side < 0:
@@ -205,7 +215,7 @@ func build_road():
 				for k in [-1,1]:
 					g.box(Vector3(0,k*0.21,0.09),Vector3(0.85,0.24,0.06),Color("ffe545"),Basis(Vector3.BACK,k*side*0.58))
 				g.frame = Transform3D.IDENTITY
-			if not bridges.has(i) and i%5 == (2 if side == 1 else 0):
+			if id != PRISON and not bridges.has(i) and i%5 == (2 if side == 1 else 0):
 				decorate(s,side)
 		if i%40 == 39:
 			g.finish(self,365.0)
@@ -218,6 +228,8 @@ func build_road():
 			for side in [-1,1]:
 				var x = pad.y+side*2.35
 				g.quad(at(a,x,0.08),at(a+0.9,pad.y,0.08),at(b+0.9,pad.y,0.08),at(b,x,0.08),Color("ff7226") if j%2 else Color("fff44a"))
+	if id == PRISON:
+		Prison.new().build(self)
 	if not trees.is_empty():
 		var foliage = MultiMeshInstance3D.new()
 		foliage.multimesh = MultiMesh.new()
@@ -270,6 +282,9 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
+	if id == PRISON:
+		g.frame = Transform3D.IDENTITY
+		return
 	for side in [-1,1]:
 		g.box(Vector3(side*9.33,3,0),Vector3(0.9,7.6,1.2),NAVY)
 		g.box(Vector3(side*9.33,2.7,0),Vector3(1.16,4.3,1.35),palette[6])

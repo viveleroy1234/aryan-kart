@@ -49,8 +49,8 @@ func run():
 	if OS.get_cmdline_user_args().has("--courses"):
 		game.setup(1)
 		game.set_physics_process(false)
-		var sheet = Image.create(4*426,4*240,false,Image.FORMAT_RGBA8)
-		for i in 16:
+		var sheet = Image.create(4*426,ceili(game.courses.size()/4.0)*240,false,Image.FORMAT_RGBA8)
+		for i in game.courses.size():
 			game.course = i
 			game.begin(false)
 			var race = game.race

@@ -26,7 +26,7 @@ var state := "home"
 var cursor := 0
 var humans := 1
 var mode := 0
-var course := 0
+var course := Circuit.PRISON
 var speed_class := 1
 var laps := 3
 var assist := true
@@ -42,6 +42,7 @@ var results_time := 0.0
 
 func _ready():
 	courses = JSON.parse_string(FileAccess.get_file_as_string("res://circuits.json"))
+	courses.append(Circuit.Prison.course())
 	add_child(controls)
 	add_child(sound)
 	config.load(settings_path)
@@ -179,10 +180,10 @@ func adjust(delta: int):
 			var choices = [0,1,2] if humans==1 else [0,1,3]
 			mode = choices[wrapi(choices.find(mode)+delta,0,choices.size())]
 			if mode==1:
-				course = course/4*4
+				course = 0 if course == Circuit.PRISON else course/4*4
 				showcase()
 		"Track":
-			course = wrapi(course+delta,0,16)
+			course = wrapi(course+delta,0,courses.size())
 			showcase()
 		"Cup":
 			course = wrapi(course/4+delta,0,4)*4

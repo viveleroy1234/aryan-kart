@@ -108,11 +108,11 @@ func run() -> void:
 	game.sound.enabled = false
 	game.set_physics_process(false)
 	await process_frame
-	check(game.courses.size() == 16, "expected 16 courses")
+	check(game.courses.size() == 17, "expected 17 courses")
 
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
-	for i in 16:
+	for i in game.courses.size():
 		game.course = i
 		game.change_track()
 		game.mode = 0
