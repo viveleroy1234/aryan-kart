@@ -79,9 +79,27 @@ func publish(lan):
 		data[offset+stride-2] = r.last_pad+1
 		data[offset+stride-1] = int(r.touching_rail) | (int(r.was_reset)<<1) | (int(r.incoming)<<2)
 	# Encode once, including for eight-player rooms. Only the result needs retries.
+	var old_frame = PackedByteArray()
 	for id in lan.grid:
 		if id!=1:
-			lan.send_bytes(id,data,not race.ended)
+			var legacy = lan.members[id].get("legacy",false)
+			if legacy and old_frame.is_empty():
+				old_frame = convert_frame(data,race.count,true)
+			lan.send_bytes(id,old_frame if legacy else data,not race.ended)
+
+# Protocols 5 and 6 lack the final float (Vril) before each kart's flags.
+func convert_frame(data: PackedByteArray,count: int,to_old: bool):
+	var result = data.slice(0,HEADER)
+	var offset = HEADER
+	var source_size = stride if to_old else stride-4
+	for i in count:
+		result.append_array(data.slice(offset,offset+stride-9))
+		if not to_old:
+			result.append_array(PackedByteArray([0,0,0,0]))
+		offset += source_size
+		result.append_array(data.slice(offset-5,offset))
+	result.append_array(data.slice(offset))
+	return result
 
 func receive(lan,id,data: PackedByteArray):
 	if data.size()<9 or data.decode_u32(1)!=lan.round_id:
@@ -100,6 +118,9 @@ func receive(lan,id,data: PackedByteArray):
 	if id!=1 or seq<=newest or data[0] not in [FRAME,FINISH] or data.size()<HEADER:
 		return
 	var weapon_start = HEADER+stride*lan.grid.size()
+	var legacy = data.size()==weapon_start-4*lan.grid.size()+WEAPON_BYTES*data[25]
+	if legacy:
+		data = convert_frame(data,lan.grid.size(),false)
 	if data[25]>48 or data.size()!=weapon_start+WEAPON_BYTES*data[25]:
 		return
 	var clock = data.decode_float(9)
@@ -155,7 +176,10 @@ func receive(lan,id,data: PackedByteArray):
 			r.model.transform = race.track.pose(r.distance,r.x)
 	var hidden = data.decode_s64(17)
 	for i in race.pickups.size():
-		race.set_pickup_visible(race.pickups[i],(hidden & (1<<i))==0)
+		if legacy and race.pickups[i].has("phase"):
+			race.pickups[i].node.hide()
+		else:
+			race.set_pickup_visible(race.pickups[i],(hidden & (1<<i))==0)
 	sync_weapons(race,data,weapon_start)
 	if newest>=0:
 		var variance = absf((tick-last_arrival)-(seq-newest))
