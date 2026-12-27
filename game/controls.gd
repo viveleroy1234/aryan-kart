@@ -12,6 +12,20 @@ const MENU_EXIT := 0.35
 
 var _assigned_pads: Array[int] = [-1, -1]
 var _menu_axis_state: Dictionary = {}
+var left_drift := false
+var right_drift := false
+
+func _input(event):
+	if event is InputEventKey and event.keycode==KEY_SHIFT:
+		if event.location==KEY_LOCATION_LEFT:
+			left_drift = event.pressed
+		else:
+			right_drift = event.pressed
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		left_drift = false
+		right_drift = false
 
 
 func _ready() -> void:
@@ -88,7 +102,7 @@ func sample(i: int) -> Dictionary:
 		steer = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
 		gas = float(Input.is_key_pressed(KEY_W))
 		brake = float(Input.is_key_pressed(KEY_S))
-		result["drift"] = Input.is_key_pressed(KEY_SPACE)
+		result["drift"] = Input.is_key_pressed(KEY_SPACE) or left_drift
 		result["fire"] = Input.is_key_pressed(KEY_E)
 		result["reset"] = Input.is_key_pressed(KEY_R)
 		result["look"] = Input.is_key_pressed(KEY_Q)
@@ -105,7 +119,7 @@ func sample(i: int) -> Dictionary:
 		steer = float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
 		gas = float(Input.is_key_pressed(KEY_UP))
 		brake = float(Input.is_key_pressed(KEY_DOWN))
-		result["drift"] = Input.is_key_pressed(KEY_SHIFT)
+		result["drift"] = right_drift or Input.is_key_pressed(KEY_K)
 		result["fire"] = Input.is_key_pressed(KEY_CTRL)
 		result["reset"] = Input.is_key_pressed(KEY_BACKSPACE)
 		result["look"] = Input.is_key_pressed(KEY_SLASH)

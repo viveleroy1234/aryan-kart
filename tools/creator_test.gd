@@ -68,6 +68,14 @@ func run():
 	var testfile = folder+"driver-test-"+str(Time.get_ticks_usec())
 	fixture()
 	game = load("res://main.tscn").instantiate()
+	var old = ConfigFile.new()
+	old.set_value("P2","custom",true)
+	old.set_value("P2","nickname","LEGACY")
+	old.save(testfile+".old")
+	var migrated = []
+	var seats = game.Profile.load_all(testfile+".old",migrated)
+	check(migrated.size()==1 and seats[1].nickname=="LEGACY" and not seats[0].custom,"legacy slot migration")
+	DirAccess.remove_absolute(testfile+".old")
 	game.creator.saved_path = testfile+".cfg"
 	game.settings_path = testfile+"-settings.cfg"
 	root.add_child(game)
@@ -116,7 +124,7 @@ func run():
 	game.cursor = creator.rows().size()-1
 	tap(KEY_ENTER)
 	check(game.state=="home","save returns home")
-	game.profiles = game.Profile.load_all(creator.saved_path)
+	game.profiles = game.Profile.load_all(creator.saved_path,game.pool)
 	check(game.profiles[0].nickname=="MARLOW" and game.profiles[1].nickname=="KAI","saved names")
 	check(game.profiles[0].photo!=null and game.profiles[1].photo==null,"independent saves")
 	check(game.profiles[1].hair==2 and game.profiles[0].hair==1,"saved hair")
@@ -127,6 +135,31 @@ func run():
 	creator.open()
 	creator.close(true)
 	check(game.state=="home","save can replace existing file")
+	game.selector.open(2)
+	await capture("select")
+	tap(KEY_C)
+	name_driver("JULES")
+	game.cursor = creator.rows().size()-1
+	tap(KEY_ENTER)
+	check(game.pool.size()==3 and game.state=="select","add a third driver")
+	game.profiles = game.Profile.load_all(creator.saved_path,game.pool)
+	check(game.pool.size()==3 and game.pool[0].portrait!=null,"all drivers reload")
+	tap(KEY_LEFT)
+	tap(KEY_ENTER)
+	check(game.selector.seat==1,"second pick")
+	game.selector.move_to(8)
+	tap(KEY_ENTER)
+	check(game.profiles[0].nickname=="KAI" and game.profiles[1].nickname=="MARLOW","swap seats")
+	game.selector.open(2)
+	game.selector.move_to(10)
+	tap(KEY_DELETE)
+	tap(KEY_ENTER)
+	check(game.pool.size()==2,"remove saved driver")
+	game.selector.move_to(8)
+	tap(KEY_ENTER)
+	game.selector.move_to(9)
+	tap(KEY_ENTER)
+	check(game.state=="setup","both players confirmed")
 	game.setup(1)
 	game.begin(false)
 	input(KEY_UP)
@@ -144,6 +177,19 @@ func run():
 	check(game.display_name(game.race.racers[0])=="MARLOW" and game.display_name(game.race.racers[1])=="KAI","racing names")
 	check(game.race.racers[0].model.driver.has_node("Face"),"portrait on race model")
 	await capture("custom-split")
+	var shooter = game.race.racers[1]
+	shooter.distance = game.race.racers[0].distance-26
+	for r in game.race.racers:
+		if not r.human:
+			r.distance = game.race.racers[0].distance+8+r.slot*4
+		r.model.transform = game.track.pose(r.distance,r.x)
+	shooter.item = "SEEKER"
+	game.race.fire(shooter)
+	game.race.update_items(0.05)
+	check(game.race.racers[0].incoming,"player warning")
+	shooter.item = "SUPER TURBO"
+	game.race.racers[0].item = "SEEKER"
+	await capture("warning")
 	game.race.racers[0].rear = true
 	game.race.view(0,true)
 	await capture("custom-rear")

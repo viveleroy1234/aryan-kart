@@ -56,6 +56,7 @@ func _draw():
 	match game.state:
 		"home": home()
 		"setup": setup()
+		"select": select_driver()
 		"creator": creator()
 		"guide","paused_guide": guide()
 		"race","pause","results":
@@ -169,8 +170,8 @@ func setup():
 	checks(54,36,8,11,RED)
 	label("RACE SETUP",50,112,54,WHITE,0,0.19)
 	label("1P" if game.humans==1 else "2P",511,110,41,GOLD,1,0.18)
-	buttons(50,139,496,46,19)
-	var place = 139+list.size()*46
+	buttons(50,139,496,42,19)
+	var place = 139+list.size()*42
 	for i in game.humans:
 		var name_tag = game.profiles[i].nickname
 		if name_tag:
@@ -202,7 +203,7 @@ func guide():
 	label("HOW TO PLAY",82,135,56,WHITE,0,0.16)
 	label("SOLO CAN USE EITHER KEY SET",1178,119,20,GOLD,1)
 	var rows = [["ACTION","GAMEPAD","P1 KEYS","P2 KEYS"],["Steer","Left stick / D-pad","A  /  D","Left  /  Right"],
-		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Drift","RB","Space","Shift"],
+		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Drift","RB","L Shift/Space","R Shift/K"],
 		["Use item","X","E","Ctrl"],["Recover","Y","R","Backspace"],["Look behind","LB","Q","Slash"],["Pause","Start","Esc  /  P","Esc  /  P"]]
 	for i in rows.size():
 		var y = 158+i*40
@@ -211,7 +212,7 @@ func guide():
 			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
 	label("Hold drift while turning. Release when the bar fills for a boost.",88,564,20,CYAN,0,0,true)
 	label("Accelerate on 1 for a launch boost. Collect glowing boxes and use items to pass rivals.",88,601,18,WHITE,0,0,true)
-	label("Follow closely to slipstream. Cross orange arrows for extra speed.",88,636,18,WHITE,0,0,true)
+	label("Hold look behind when firing a rocket to send it backwards.",88,636,18,WHITE,0,0,true)
 	footer("ESC   /   B     Back","F11     Toggle fullscreen")
 
 func pause_menu():
@@ -316,8 +317,8 @@ func hud(i):
 		var value = r.charge/1.1
 		var title = "DRIFT"
 		if r.boost>0:
-			title = "BOOST"
-			value = r.boost/1.35
+			title = "SUPER TURBO" if r.super_boost>0 else "BOOST"
+			value = r.boost/(4.0 if r.super_boost>0 else 1.35)
 		elif r.slide==0:
 			title = "SHIELD" if r.guard>0 else "SLIPSTREAM"
 			value = r.guard/6.0 if r.guard>0 else r.draft
@@ -338,21 +339,107 @@ func hud(i):
 		var px = (54 if split else 81) if big else 28
 		var cy = y+(h*0.35 if big else 56)
 		arcade(text,640,cy,px,accent,0.5,0.10)
+	if r.incoming:
+		var camera = race.cameras[i]
+		var point = camera.unproject_position(r.model.global_position+Vector3.UP*(3.03+r.height))
+		point *= Vector2(1280,h)/Vector2(camera.get_viewport().size)
+		var pulse = sin(race.clock*21)>0
+		var center = Vector2(clampf(point.x,40,1240),y+clampf(point.y-(34 if split else 45),65,h-75))
+		var radius = 23 if split else 31
+		draw_circle(center,radius+4,BLACK)
+		draw_circle(center,radius,GOLD if pulse else RED)
+		label("!",center.x,center.y+radius*0.57,radius*1.52,BLACK,0.5)
 	if race.first_finish>=0 and r.finished<0:
 		label("%ds to finish"%ceili(35-race.clock+race.first_finish),640,y+85,19,WHITE,0.5,0.1)
 
 
 # Palette sprites drawn at four times their native size.
 func item_icon(name,x,y):
+	var icon = {"SEEKER":"ROCKET","SUPER TURBO":"TURBO"}.get(name,name)
 	var rows = {
 		"TURBO":["....yo..yo...","...ywo.ywo...","..ywoyywo....",".ywwoywwoo...","ywwoywwwwwo..","yooyyywwooo..",".....ywoo....","....ywoo.....","...ywoo......","..ywo........",".yo.........."],
 		"ROCKET":[".........wwr.",".......wwrrr.","......wwrrro.",".....wwbwwr..","..rrwwbbbw...","..rwwwwbb....","..rrwwwrr....","...rrr.rr....",".yyoo..r.....","ywo..........","yo..........."],
 		"MINE":["......y......",".....oyo.....","....rrrrr....","...rrppprr...","..rrwrrrwrr..",".rrrwwrwwrrr.","rrpprrrrrpprr","rooooooooooor","rrrrrrrrrrrrr",".ppppppppppp."],
 		"SHIELD":[".....ww......","...wwccww....",".wwccccccww..","wwcccwwcccww.","wcccwwwccccw.","wcccwwccbbbw.","wwccwcbbbbww.",".wwccbbbbww..","..wwbbbbww...","...wwbbww....","....wwww.....",".....ww......"],
-		"PULSE":[".....p.p.....","..p...w...p..","...p..w..p...","....pwwwp....","..ppwwwwwpp..","pwwwwwwwwwwwp","..ppwwwwwpp..","....pwwwp....","...p..w..p...","..p...w...p..",".....p.p....."]}[name]
+		"PULSE":[".....p.p.....","..p...w...p..","...p..w..p...","....pwwwp....","..ppwwwwwpp..","pwwwwwwwwwwwp","..ppwwwwwpp..","....pwwwp....","...p..w..p...","..p...w...p..",".....p.p....."]}[icon]
 	var colors = {"w":WHITE,"r":RED,"b":Color("2789ef"),"o":Color("f67512"),"y":GOLD,"c":CYAN,"p":Color("fd6fe4")}
+	if name=="SEEKER":
+		colors.r = Color("c75bff")
+		colors.b = Color("ff9dff")
+	elif name=="SUPER TURBO":
+		colors.o = Color("007aff")
+		colors.y = CYAN
 	for j in rows.size():
 		for k in rows[j].length():
 			var c = rows[j][k]
 			if c!=".":
 				rect(x+4*k,y+4*j+2,4,4,colors[c])
+
+func select_driver():
+	var sel = game.selector
+	var accent = GOLD if sel.seat==0 else CYAN
+	var page = game.cursor/sel.PAGE
+	rect(0,0,656,674,NIGHT)
+	checks(42,27,10,10,RED)
+	arcade("CHOOSE DRIVER",39,109,53,WHITE,0,0.12)
+	arcade("P%d"%(sel.seat+1),615,107,48,accent,1,0.1)
+	for index in range(page*sel.PAGE,mini(sel.count(),(page+1)*sel.PAGE)):
+		var x = 39+index%4*150
+		var y = 155+(index%sel.PAGE)/4*144
+		var selected = index==game.cursor
+		var c = Kart.PAINT[sel.color_at(index)]
+		if selected:
+			rect(x-7,y-7,150,144,accent)
+		bevel(x,y,136,130,Color("be331e") if selected else Color("26378c"))
+		rect(x+6,y+6,124,91,Color("0d1841"))
+		var profile = sel.profile_at(index)
+		var mid = Vector2(x+68,y+51)
+		if index==sel.count()-1:
+			arcade("+",x+68,y+77,64,GOLD,0.5)
+		elif profile:
+			if profile.portrait:
+				draw_texture_rect(profile.portrait,Rect2(x+32,y+10,72,81),false)
+			else:
+				draw_circle(mid,35,profile.SKIN[profile.skin])
+				if profile.hair!=4:
+					draw_arc(mid,30,PI+0.25,TAU-0.25,16,profile.HAIR_COLORS[profile.tint],15)
+				for side in [-1,1]:
+					draw_circle(mid+Vector2(side*13,1),4,INK)
+				draw_arc(mid,16,0.8,2.34,8,INK,4)
+		else:
+			draw_circle(mid,39,c.darkened(0.45))
+			draw_circle(mid+Vector2(0,-4),36,c)
+			rect(x+63,y+12,10,71,WHITE)
+			for side in [-1,1]:
+				var ear = mid+Vector2(26*side,-29)
+				if index in [1,5]:
+					rect(ear.x-6,ear.y-12,13,28,c)
+				elif index in [2,6,7]:
+					draw_circle(ear,12,c)
+				else:
+					draw_colored_polygon([ear+Vector2(-12,10),ear+Vector2(12,10),ear+Vector2(side*6,-12)],c)
+			draw_rect(Rect2(x+34,y+33,68,35),INK)
+			for side in [-1,1]:
+				rect(x+64+side*13,y+40,9,21,WHITE)
+				rect(x+66+side*13,y+46,5,12,INK)
+		var title = sel.title(index)
+		label(title,x+68,y+120,15 if title.length()>10 else 18,accent if selected else WHITE,0.5)
+	label("PAGE %d / %d"%[page+1,ceili(sel.count()/12.0)],40,628,20,PALE)
+	if sel.profile_at(game.cursor):
+		label("DEL  REMOVE",621,628,18,PALE,1)
+	var title = sel.title(game.cursor)
+	if sel.deleting:
+		title = "REMOVE "+title+"?"
+	elif sel.error:
+		title = "SAVE FAILED"
+	arcade(title,958,609,34 if title.length()>14 else 43,accent,0.5,0.09)
+	var hint = "C  NEW DRIVER    ESC / B  BACK"
+	if sel.deleting:
+		hint = "ENTER  REMOVE    ESC  CANCEL"
+	elif sel.seat==1:
+		var first = game.profiles[0]
+		var first_index = 8+first.pool_index if first.custom else game.paint[0]
+		arcade("P1  "+sel.title(first_index),957,61,24,GOLD,0.5)
+		if first_index==game.cursor:
+			hint = "P1 CHOSE THIS DRIVER"
+	footer("ARROWS / D-PAD  MOVE    ENTER / A  PICK",hint)

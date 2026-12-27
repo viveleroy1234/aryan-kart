@@ -1,6 +1,7 @@
 extends RefCounted
 
-# A profile belongs to a player seat, independently of the selected kart.
+var pool_index := -1
+var kart_color := 0
 const HAIR = ["Crop","Quiff","Spikes","Buns","Bald"]
 const TINTS = ["Black","Brown","Blond","Auburn","Silver","Pink","Blue"]
 const HAIR_COLORS = [Color("27202a"),Color("743e25"),Color("f2bb51"),Color("b74323"),Color("dddfe9"),Color("ff73b7"),Color("334fde")]
@@ -19,6 +20,8 @@ var center := Vector2(0.5,0.5)
 
 func copy():
 	var draft = get_script().new()
+	draft.pool_index = pool_index
+	draft.kart_color = kart_color
 	draft.nickname = nickname
 	draft.custom = custom
 	draft.hair = hair
@@ -108,13 +111,16 @@ func render():
 	else:
 		portrait = ImageTexture.create_from_image(face)
 
-static func load_all(path := STORAGE) -> Array:
+static func load_all(path := STORAGE, pool := []) -> Array:
 	var cfg = ConfigFile.new()
 	cfg.load(path)
-	var profiles = []
-	for i in 2:
+	pool.clear()
+	var legacy = not cfg.has_section("roster")
+	var seats = [-1,-1] if legacy else cfg.get_value("roster","active",[-1,-1])
+	for i in (2 if legacy else cfg.get_value("roster","count",0)):
 		var profile = new()
-		var key = "P%d"%(i+1)
+		var key = "P%d"%(i+1) if legacy else "Driver%d"%i
+		profile.kart_color = clampi(cfg.get_value(key,"kart_color",i%8),0,7)
 		profile.nickname = str(cfg.get_value(key,"nickname","")).left(12)
 		profile.custom = cfg.get_value(key,"custom",false)
 		profile.hair = clampi(cfg.get_value(key,"hair",0),0,HAIR.size()-1)
@@ -128,15 +134,24 @@ static func load_all(path := STORAGE) -> Array:
 				profile.center = cfg.get_value(key,"center",Vector2(0.5,0.5))
 				profile.zoom = clampf(cfg.get_value(key,"zoom",1.0),1.0,12.0)
 				profile.render()
-		profiles.append(profile)
+		if profile.custom:
+			profile.pool_index = pool.size()
+			if legacy:
+				seats[i] = pool.size()
+			pool.append(profile)
+	var profiles = []
+	for index in seats:
+		profiles.append(pool[index] if index>=0 and index<pool.size() else new())
 	return profiles
 
-static func save_all(profiles: Array,path := STORAGE) -> Error:
+static func save_all(profiles: Array,path: String,pool: Array) -> Error:
 	var cfg = ConfigFile.new()
-	for i in 2:
-		var profile = profiles[i]
-		var key = "P%d"%(i+1)
-		for prop in ["nickname","custom","hair","tint","skin"]:
+	cfg.set_value("roster","count",pool.size())
+	cfg.set_value("roster","active",[profiles[0].pool_index,profiles[1].pool_index])
+	for i in pool.size():
+		var profile = pool[i]
+		var key = "Driver%d"%i
+		for prop in ["kart_color","nickname","custom","hair","tint","skin"]:
 			cfg.set_value(key,prop,profile.get(prop))
 		if profile.photo:
 			cfg.set_value(key,"center",profile.center)

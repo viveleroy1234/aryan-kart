@@ -47,6 +47,59 @@ func key(code, pressed: bool):
 	Input.parse_input_event(ev)
 	Input.flush_buffered_events()
 
+func shift(location,pressed):
+	var ev = InputEventKey.new()
+	ev.keycode = KEY_SHIFT
+	ev.location = location
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
+func duel_checks(game):
+	var controls = game.controls
+	shift(KEY_LOCATION_LEFT,true)
+	check(controls.sample(0).drift and not controls.sample(1).drift,"left shift isolation")
+	shift(KEY_LOCATION_RIGHT,true)
+	check(controls.sample(0).drift and controls.sample(1).drift,"simultaneous shift")
+	shift(KEY_LOCATION_LEFT,false)
+	check(not controls.sample(0).drift and controls.sample(1).drift,"independent release")
+	shift(KEY_LOCATION_RIGHT,false)
+	var race = game.race
+	var a = race.racers[0]
+	var b = race.racers[1]
+	race.clock = 2
+	a.distance = 6
+	b.distance = race.track.length-25
+	a.x = -4
+	b.x = 4
+	a.item = "SEEKER"
+	key(KEY_Q,true)
+	key(KEY_E,true)
+	race.tick(1.0/60)
+	key(KEY_E,false)
+	key(KEY_Q,false)
+	check(race.weapons.size()==1 and race.weapons[0].direction==-1,"reverse launch")
+	check(b.incoming and not a.incoming,"targeted warning")
+	for i in 35:
+		race.tick(1.0/60)
+	check(b.spin>0 and not b.incoming,"reverse seeker hits across finish line then clears")
+	a.item = "SUPER TURBO"
+	race.fire(a)
+	check(a.super_boost>3.9,"super turbo duration")
+	a.x = 9.4
+	b.x = 9.3
+	b.distance = a.distance
+	a.bump = 0.3
+	race.traffic(1.0/60)
+	check(absf(a.x-b.x)>2.25 and maxf(a.x,b.x)<=9.421,"separate at rail during cooldown")
+	a.x = 0
+	b.x = 0
+	b.distance = a.distance-1.6
+	race.traffic(1.0/60)
+	race.view(0,true)
+	check(a.distance-b.distance>=3,"rear collision spacing")
+	check(game.cameras[0].cull_mask==0xfffff,"keep chasing kart visible")
+
 func run() -> void:
 	test_controllers()
 	var packed: PackedScene = load("res://main.tscn")
@@ -92,6 +145,8 @@ func run() -> void:
 	game.mode = 3
 	game.setup(2)
 	game.laps = 1
+	game.begin(false)
+	duel_checks(game)
 	game.begin(false)
 	check(game.race.racers.size() == 2 and game.screens[1].visible, "duel did not create split screen")
 	var race = game.race

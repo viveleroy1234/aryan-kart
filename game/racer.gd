@@ -16,6 +16,8 @@ var height := 0.0
 var hop := 0.0
 var push := 0.0
 var boost := 0.0
+var super_boost := 0.0
+var incoming := false
 var guard := 0.0
 var spin := 0.0
 var immune := 0.0
@@ -63,6 +65,7 @@ func hit(direction: float) -> bool:
 	speed *= 0.33
 	push = direction*4
 	boost = 0
+	super_boost = 0
 	charge = 0
 	slide = 0
 	notice("SPIN OUT!")
@@ -90,6 +93,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		charge = 0
 		slide = 0
 		boost = 0
+		super_boost = 0
 		notice("RECOVERED")
 	was_reset = cmd.reset
 	if cmd.drift and speed > 12 and spin <= 0:
@@ -105,7 +109,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		charge = 0
 	var max_speed = limit + (3.4 if draft > 0.35 else 0.0)
 	if boost > 0:
-		speed = move_toward(speed,limit*1.41,dt*38)
+		speed = move_toward(speed,limit*(1.68 if super_boost>0 else 1.41),dt*38)
 	elif cmd.brake > 0.05:
 		speed = move_toward(speed,-10.0,dt*cmd.brake*(34 if speed>0 else 12))
 	elif cmd.gas > 0.04 and spin <= 0:
@@ -146,7 +150,7 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	var pace = 1.0-clampf(absf(curve)*3.9,0,0.23)
 	var target = limit*bot_skill*pace+catchup
 	if boost > 0:
-		target = limit*1.36
+		target = limit*(1.63 if super_boost>0 else 1.36)
 	if spin > 0:
 		target = 5
 	speed = move_toward(speed,target,dt*(31 if boost>0 else 14))
@@ -156,7 +160,7 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	distance += cos(angle)*speed*dt
 
 func update(dt: float,track):
-	for key in ["boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
+	for key in ["boost","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
 		set(key,maxf(0,get(key)-dt))
 	height = sin(hop/0.28*PI)*0.37
 	x += push*dt

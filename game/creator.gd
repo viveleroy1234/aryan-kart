@@ -3,7 +3,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const ROW_START = 99
-const PITCH = 38
+const PITCH = 35
 const NAME_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.'"
 var typing := false
 var entry := ""
@@ -36,12 +36,14 @@ func _ready():
 	add_child(picker)
 	get_window().files_dropped.connect(files_dropped)
 
-func open(player := 0):
+func open(player := 0, fresh := false):
 	previous = game.state
 	previous_row = game.cursor
 	drafts = [game.profiles[0].copy(),game.profiles[1].copy()]
 	colors = game.paint.duplicate()
 	seat = player
+	if fresh:
+		drafts[seat] = Profile.new()
 	edited = [false,false]
 	edited[seat] = true
 	active.custom = true
@@ -54,9 +56,23 @@ func open(player := 0):
 
 func close(save: bool):
 	if save:
-		if Profile.save_all(drafts,saved_path)!=OK:
+		var pool = game.pool.duplicate()
+		for i in 2:
+			var draft = drafts[i]
+			if not edited[i] or not draft.custom:
+				continue
+			draft.kart_color = colors[i]
+			if draft.pool_index<0:
+				draft.pool_index = pool.size()
+				pool.append(draft)
+			else:
+				pool[draft.pool_index] = draft
+			if not draft.nickname:
+				draft.nickname = "Driver %d"%(draft.pool_index+1)
+		if Profile.save_all(drafts,saved_path,pool)!=OK:
 			note = "Could not save. Check disk space"
 			return
+		game.pool = pool
 		game.profiles = drafts
 		game.paint = colors
 		game.save_settings()
@@ -66,6 +82,8 @@ func close(save: bool):
 	game.cursor = previous_row
 	game.screens[0].stretch_shrink = 3
 	game.screens[0].position.x = 0
+	if previous=="select" and save:
+		game.selector.focus_current()
 	game.showcase()
 
 func files_dropped(files):
@@ -90,7 +108,8 @@ func rows():
 		["Skin tone",str(active.skin+1)],["Zoom","%d%%"%roundi(active.zoom*100) if on else "-"],
 		["Face left/right","%d%%"%roundi((0.5-active.center.x)*100) if on else "-"],
 		["Face up/down","%d%%"%roundi((0.5-active.center.y)*100) if on else "-"],
-		["Rotate","90" if on else "-"],["Remove photo"],["Restore stock driver"],["Save and return"]]
+		["Rotate","90" if on else "-"],["Remove photo"],["Restore stock driver"],
+		["Save as new driver"],["Save and return"]]
 
 func name_input(event):
 	if event is InputEventKey and event.pressed:
@@ -165,6 +184,11 @@ func action(cmd):
 				game.showcase()
 		"Save and return":
 			if confirm:
+				close(true)
+		"Save as new driver":
+			if confirm:
+				active.pool_index = -1
+				active.custom = true
 				close(true)
 		_:
 			if not active.photo:

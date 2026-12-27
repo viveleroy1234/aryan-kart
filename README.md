@@ -15,7 +15,7 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Steer | Left stick or D-pad | A / D | Left / Right |
 | Accelerate | RT or A | W | Up |
 | Brake, then reverse | LT or B | S | Down |
-| Drift | RB | Space | Shift |
+| Drift | RB | Left Shift or Space | Right Shift or K |
 | Use item | X | E | Ctrl |
 | Recover to center | Y | R | Backspace |
 | Look behind | LB | Q | Slash |
@@ -23,10 +23,12 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 
 ## Custom drivers
 
-1. Pick **Character creator** or press **C** on the main menu or race setup screen. Choose P1 or P2. Each player has a separate profile.
+Choose **Single player** or **2P split screen** to open **Choose Driver**. Pick a stock driver or a saved character. In split screen P1 chooses first, then P2. Move with arrows or the D-pad and confirm with Enter or A. The **Choose drivers** row in race setup reopens the grid.
+
+1. Select **New driver** or press **C** on the grid to create another character. To edit an existing driver, select them, then open the creator with **C** in race setup. Highlight the P2 kart row first to edit P2.
 2. Select **Name**, press **Enter**, type up to 12 characters and press **Enter** again. The retro font accepts English letters, numbers, spaces, hyphens, apostrophes and periods. Your name appears in the race HUD and standings.
 3. Use **Choose photo** or drop a PNG, JPEG or WebP file into the creator. Pick a front-facing headshot up to 32 MB. Use the wheel to zoom, drag to align the face, or adjust the rows with arrow keys. Rotate sideways photos in 90-degree steps.
-4. Pick hair, hair color, skin tone and kart color. **Save and return** saves both players. **Esc** discards edits. Select **Restore stock driver** and save to return to a helmeted driver.
+4. Pick hair, hair color, skin tone and kart color. **Save and return** updates the selected profiles. **Save as new driver** keeps the original and adds a copy. To remove a custom driver, highlight it on the grid, press **Delete** and confirm with Enter. Existing custom drivers from older saves appear automatically. **Esc** discards edits. Select **Restore stock driver** and save to return to a helmeted driver.
 
 Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait onto the head and shows a badge next to the HUD. Hold **Q** or **LB** for a front view. Photos stay on the PC. The game stores a working copy up to 1024 pixels on its longest side in `user://drivers.cfg` so you can adjust it later. **Remove photo** followed by **Save and return** removes the saved copy while keeping the name and appearance. The original file is untouched.
 
@@ -37,7 +39,8 @@ Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait ont
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. All eight drivers share the same handling.
 * Press the accelerator on **1** for a launch boost. Hold drift while steering at speed and release after charging. A longer drift gives a stronger boost. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
-* Drive through a rotating box for a turbo, homing rocket, mine, shield or short-range pulse. Shields protect against attacks. A pulse also gives a brief speed boost.
+* Red rockets follow their lane. Purple Seekers home in on a nearby rival. Hold look behind while firing either rocket to shoot backward. A flashing **!** above your driver warns of an approaching rocket.
+* Turbo lasts 2.35 seconds. The blue Super Turbo lasts four seconds and has a higher top speed. Other items include mines, shields and a short-range pulse with a brief boost.
 * In split screen the other player has 35 seconds to finish after the first player crosses the line. Unfinished racers are ranked by distance when the race ends.
 
 ## Project and checks

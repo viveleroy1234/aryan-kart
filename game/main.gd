@@ -9,6 +9,8 @@ const Overlay = preload("res://overlay.gd")
 const Profile = preload("res://profile.gd")
 var creator = preload("res://creator.gd").new()
 var profiles = []
+var pool = []
+var selector = preload("res://selector.gd").new()
 const MODES = ["Single race","Grand Prix","Time trial","Duel"]
 const CLASSES = ["100 cc","150 cc","200 cc"]
 var controls = Controls.new()
@@ -49,7 +51,8 @@ func _ready():
 	paint = config.get_value("game","colors",[0,1])
 	creator.game = self
 	add_child(creator)
-	profiles = Profile.load_all(creator.saved_path)
+	selector.game = self
+	profiles = Profile.load_all(creator.saved_path,pool)
 	for i in 2:
 		var frame = SubViewportContainer.new()
 		add_child(frame)
@@ -103,6 +106,8 @@ func showcase():
 	add_child(display_kart)
 	if state=="creator":
 		display_kart.build(creator.colors[creator.seat],creator.active)
+	elif state=="select":
+		selector.preview(display_kart)
 	else:
 		var seat = 1 if state=="setup" and rows()[cursor][0]=="P2 kart" else 0
 		display_kart.build(paint[seat],profiles[seat])
@@ -159,6 +164,7 @@ func rows() -> Array:
 					list.append(["Gamepad","P2" if controls.single_to_p2 else "P1"])
 			list.append(["Steer assist","On" if assist else "Off"])
 			list.append(["Sound","On" if sound.enabled else "Off"])
+			list.append(["Choose drivers"])
 			return list
 		"pause":
 			return [["Resume"],["Restart race"],["How to play"],["Sound", "On" if sound.enabled else "Off"],["Main menu"]]
@@ -276,6 +282,8 @@ func _input(event):
 	if event is InputEventMouse:
 		if state=="creator":
 			creator.pointer(event)
+		elif state=="select" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			selector.pointer(event.position)
 		elif state=="home" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			if Rect2(83,352,396,260).has_point(event.position):
 				cursor = int((event.position.y-352)/52)
@@ -289,6 +297,15 @@ func _input(event):
 		win.mode = Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 		return
 	var action = controls.menu_event(event)
+	if state=="select":
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode==KEY_C:
+				action = "new"
+			elif event.keycode==KEY_DELETE:
+				action = "delete"
+		if action:
+			selector.action(action)
+		return
 	if state=="creator" and event is InputEventKey and event.echo and event.pressed and cursor in [7,8,9]:
 		if event.keycode in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 			action = "left" if event.keycode in [KEY_LEFT,KEY_A] else "right"
@@ -341,8 +358,9 @@ func menu_action(action):
 		return
 	sound.fx("accept")
 	match list[cursor][0]:
-		"Single player": setup(1)
-		"2P split screen": setup(2)
+		"Single player": selector.open(1)
+		"2P split screen": selector.open(2)
+		"Choose drivers": selector.open(humans)
 		"Character creator": creator.open()
 		"How to play": state = "paused_guide" if state=="pause" else "guide"
 		"Quit": get_tree().quit()
@@ -365,7 +383,7 @@ func _physics_process(dt):
 
 func _process(dt):
 	t += dt
-	if state in ["home","setup","guide","creator"]:
+	if state in ["home","setup","guide","creator","select"]:
 		menu_camera()
 	elif state=="race":
 		race.view(dt)
