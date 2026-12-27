@@ -406,6 +406,9 @@ func poll():
 	if not host and (deadline<0 or (not joined and game.t>deadline) or net.get_connection_status()==MultiplayerPeer.CONNECTION_DISCONNECTED):
 		leave("Host disconnected")
 		return
+	# After a render stall ENet may deliver several complete snapshots together.
+	# Only replay unacknowledged steering once, against the newest host state.
+	var latest = PackedByteArray()
 	for j in mini(96,net.get_available_packet_count()):
 		var id = net.get_packet_peer()
 		var packet = net.get_packet()
@@ -413,11 +416,17 @@ func poll():
 			continue
 		if packet[0]!=91: # Lobby messages are JSON arrays beginning with '['.
 			if playing and game.state=="race":
-				motion.receive(self,id,packet)
+				if not host and id==1 and packet[0]==Motion.FRAME and packet.size()>=Motion.HEADER and packet.decode_u32(1)==round_id:
+					if latest.is_empty() or packet.decode_u32(5)>latest.decode_u32(5):
+						latest = packet
+				else:
+					motion.receive(self,id,packet)
 		elif packet.size()<=130000:
 			handle(id,JSON.parse_string(packet.get_string_from_utf8()))
 			if not net:
 				break
+	if not latest.is_empty() and playing and game.state=="race":
+		motion.receive(self,1,latest)
 
 func rows():
 	var list = []
