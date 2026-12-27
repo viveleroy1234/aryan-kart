@@ -100,6 +100,26 @@ func duel_checks(game):
 	check(a.distance-b.distance>=3,"rear collision spacing")
 	check(game.cameras[0].cull_mask==0xfffff,"keep chasing kart visible")
 
+func moving_target_checks(race):
+	var target = race.pickups.filter(func(box): return box.has("phase"))[0]
+	var driver = race.racers[0]
+	driver.distance = target.p.x
+	driver.speed = 20
+	driver.x = 0
+	race.clock = PI*0.5/target.rate
+	race.update_items(0.01)
+	check(target.p.y>7 and target.node.visible,"moving target missed at former position")
+	race.clock *= 3
+	race.update_items(0.01)
+	check(target.p.y < -7 and target.node.position.is_equal_approx(race.track.at(target.p.x,target.p.y)),"target crosses road with its hitbox")
+	driver.x = target.p.y
+	race.update_items(0.01)
+	check(driver.vril==20 and not target.node.visible,"moving target hit and reward")
+	driver.speed = 0
+	race.clock += 6
+	race.update_items(6)
+	check(target.node.visible and driver.vril==20,"target respawn")
+
 func run() -> void:
 	test_controllers()
 	var packed: PackedScene = load("res://main.tscn")
@@ -145,6 +165,8 @@ func run() -> void:
 	game.mode = 3
 	game.setup(2)
 	game.laps = 1
+	game.begin(false)
+	moving_target_checks(game.race)
 	game.begin(false)
 	duel_checks(game)
 	game.begin(false)

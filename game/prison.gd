@@ -380,7 +380,7 @@ func spectators():
 				# Keep spacing consistent around the inside of a bend.
 				d += track.rng.randf_range(2.26,2.52)/(1.0-side*11.8*track.bend(d))
 	for i in groups.size():
-		person(i)
+		person(g,i)
 		var model = g.finish(track)
 		var crowd = MultiMeshInstance3D.new()
 		crowd.multimesh = MultiMesh.new()
@@ -398,32 +398,32 @@ func spectators():
 		model.free()
 		track.add_child(crowd)
 
-func person(i: int):
+static func person(geo: Geo,i: int):
 	var blue = Color("869aaa")
 	var white = Color("dfded4")
 	var skin = [Color("f3cfb9"),Color("efd2c4"),Color("ebc8b7"),Color("f6dfca")][i]
 	var hair = [IRON,Color("713a23"),Color("39242a"),Color("b87733")][i]
 	for side in [-1,1]:
-		g.box(Vector3(side*0.17,0.35,0),Vector3(0.29,0.68,0.34),blue)
-		g.box(Vector3(side*0.17,0.12,0.05),Vector3(0.31,0.21,0.44),IRON)
+		geo.box(Vector3(side*0.17,0.35,0),Vector3(0.29,0.68,0.34),blue)
+		geo.box(Vector3(side*0.17,0.12,0.05),Vector3(0.31,0.21,0.44),IRON)
 		# UV.x identifies the shoulder for the crowd vertex shader.
-		var first = g.vertices.size()
+		var first = geo.vertices.size()
 		var shoulder = Vector3(side*0.43,1.23,0)
-		g.tube(shoulder-Vector3.UP*0.24,0.12,0.135,0.58,blue,6)
-		g.tube(shoulder-Vector3.UP*0.38,0.13,0.13,0.11,white,6)
-		g.ball(shoulder-Vector3.UP*0.6,Vector3.ONE*0.14,skin,6,4)
-		for v in range(first,g.vertices.size()):
-			g.uv[v] = Vector2(side,0)
+		geo.tube(shoulder-Vector3.UP*0.24,0.12,0.135,0.58,blue,6)
+		geo.tube(shoulder-Vector3.UP*0.38,0.13,0.13,0.11,white,6)
+		geo.ball(shoulder-Vector3.UP*0.6,Vector3.ONE*0.14,skin,6,4)
+		for v in range(first,geo.vertices.size()):
+			geo.uv[v] = Vector2(side,0)
 	for j in 7:
-		g.box(Vector3(0,0.99+(j-3)*0.113,0),Vector3(0.7,0.113,0.47),white if j%2 else blue)
-	g.box(Vector3(0.17,1.18,0.248),Vector3(0.23,0.17,0.02),Color("c3ab65"))
-	g.ball(Vector3(0,1.79,0),Vector3(0.51,0.55,0.47),skin,9,6)
-	g.ball(Vector3(0,1.93,-0.10),Vector3(0.54,0.49,0.45),hair,8,5)
+		geo.box(Vector3(0,0.99+(j-3)*0.113,0),Vector3(0.7,0.113,0.47),white if j%2 else blue)
+	geo.box(Vector3(0.17,1.18,0.248),Vector3(0.23,0.17,0.02),Color("c3ab65"))
+	geo.ball(Vector3(0,1.79,0),Vector3(0.51,0.55,0.47),skin,9,6)
+	geo.ball(Vector3(0,1.93,-0.10),Vector3(0.54,0.49,0.45),hair,8,5)
 	for side in [-1,1]:
-		g.ball(Vector3(side*0.5,1.77,0),Vector3(0.1,0.13,0.09),skin,6,4)
-		g.ball(Vector3(side*0.18,1.82,0.434),Vector3(0.051,0.09,0.034),IRON,7,4)
-		g.box(Vector3(side*0.18,1.96,0.418),Vector3(0.16,0.035,0.035),hair)
-	g.box(Vector3(0,1.59,0.439),Vector3(0.18,0.031,0.026),IRON)
-	g.tube(Vector3(0,2.11,0),0.54,0.55,0.14,blue,12)
-	g.tube(Vector3(0,2.24,0),0.55,0.49,0.13,white,12)
-	g.tube(Vector3(0,2.35,0),0.49,0.32,0.1,blue,12)
+		geo.ball(Vector3(side*0.5,1.77,0),Vector3(0.1,0.13,0.09),skin,6,4)
+		geo.ball(Vector3(side*0.18,1.82,0.434),Vector3(0.051,0.09,0.034),IRON,7,4)
+		geo.box(Vector3(side*0.18,1.96,0.418),Vector3(0.16,0.035,0.035),hair)
+	geo.box(Vector3(0,1.59,0.439),Vector3(0.18,0.031,0.026),IRON)
+	geo.tube(Vector3(0,2.11,0),0.54,0.55,0.14,blue,12)
+	geo.tube(Vector3(0,2.24,0),0.55,0.49,0.13,white,12)
+	geo.tube(Vector3(0,2.35,0),0.49,0.32,0.1,blue,12)
