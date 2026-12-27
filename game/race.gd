@@ -5,6 +5,7 @@ const Geo = preload("res://geometry.gd")
 const ITEMS = ["TURBO","ROCKET","MINE","SHIELD","PULSE","SEEKER","SUPER TURBO"]
 const SCORE = [12,9,7,5,4,3,2,1]
 const SPEED = [31.0,37.0,43.0]
+var lan
 var track
 var sound
 var controls
@@ -26,6 +27,7 @@ var trial: bool
 var rng = RandomNumberGenerator.new()
 
 func start(game):
+	lan = game.lan
 	track = game.track
 	sound = game.sound
 	controls = game.controls
@@ -36,6 +38,8 @@ func start(game):
 	assist = game.assist
 	trial = game.mode == 2
 	count = humans if game.mode in [2,3] else 8
+	if lan.playing:
+		count = lan.grid.size()
 	cameras = game.cameras
 	var ids = []
 	for j in humans:
@@ -46,9 +50,13 @@ func start(game):
 	for i in count:
 		var kart = Kart.new()
 		add_child(kart)
-		kart.build(ids[i],game.profiles[i] if i<humans else null)
+		if lan.playing:
+			var profile = lan.members[lan.grid[i]].profile
+			kart.build(profile.kart_color,profile)
+		else:
+			kart.build(ids[i],game.profiles[i] if i<humans else null)
 		var r = Racer.new(i,i<humans,kart)
-		if count==8:
+		if count==8 and not lan.playing:
 			# Put the players together behind the front two rows.
 			r.grid((i+4)%8)
 		r.bot_skill = 0.815+0.017*(i%7)+game.speed_class*0.024
@@ -58,7 +66,7 @@ func start(game):
 		order.append(r)
 		r.model.transform = track.pose(r.distance,r.x)
 	order.sort_custom(func(a,b):return a.place<b.place)
-	if not trial:
+	if not trial and not lan.playing:
 		make_pickups()
 	view(0.0,true)
 
@@ -273,15 +281,19 @@ func separate(a,b) -> bool:
 			b.push = side*4.8
 	return true
 
+func command(i):
+	return lan.command(i) if lan.playing else controls.sample(i)
+
 func tick(dt: float):
 	if ended:
 		return
+	var drivers = count if lan.playing else humans
 	var before = clock
 	clock += dt
 	if before<0:
-		for i in humans:
+		for i in drivers:
 			var r = racers[i]
-			if controls.sample(i).gas>0.6:
+			if command(i).gas>0.6:
 				if r.throttle_at < -4:
 					r.throttle_at = clock
 			else:
@@ -290,7 +302,7 @@ func tick(dt: float):
 			sound.fx("go" if clock>=0 else "tick")
 		if clock<0:
 			return
-		for i in humans:
+		for i in drivers:
 			var r = racers[i]
 			if r.throttle_at > -1.05 and r.throttle_at < -0.07:
 				r.turbo(1.38,"PERFECT START")
@@ -301,8 +313,8 @@ func tick(dt: float):
 		var boost_before = r.boost
 		var charge_before = r.charge
 		var flash_before = r.flash
-		if r.human and r.finished<0:
-			var cmd = controls.sample(r.slot)
+		if (r.human or lan.playing) and r.finished<0:
+			var cmd = command(r.slot)
 			r.drive(dt,cmd,track,assist,limit)
 			if cmd.fire and not r.was_fire:
 				fire(r)
@@ -325,7 +337,7 @@ func tick(dt: float):
 			if r.lap==laps:
 				r.finished = clock
 				r.rear = false
-				if r.human:
+				if r.human or lan.playing:
 					fx(r,"finish")
 					if first_finish<0:
 						first_finish = clock
@@ -343,10 +355,12 @@ func tick(dt: float):
 		order[i].place = i+1
 	if first_finish>=0:
 		var all_done = true
-		for i in humans:
+		var last_finish = 0.0
+		for i in drivers:
+			last_finish = maxf(last_finish,racers[i].finished)
 			if racers[i].finished<0:
 				all_done = false
-		if (all_done and clock-maxf(racers[0].finished,racers[humans-1].finished)>1.9) or clock-first_finish>=35:
+		if (all_done and clock-last_finish>1.9) or clock-first_finish>=35:
 			ended = true
 
 func view(dt: float,snap := false):

@@ -91,6 +91,8 @@ func action(cmd):
 				seat = 0
 				focus_current()
 				game.showcase()
+			elif previous=="lan":
+				game.lan.open()
 			elif previous=="home":
 				game.home()
 			else:
@@ -120,7 +122,9 @@ func action(cmd):
 			game.profiles = profiles
 			game.save_settings()
 			game.sound.fx("accept")
-			if seat+1<game.humans:
+			if previous=="lan":
+				game.lan.open()
+			elif seat+1<game.humans:
 				seat += 1
 				focus_current()
 				game.showcase()

@@ -13,6 +13,7 @@ var pool = []
 var selector = preload("res://selector.gd").new()
 const MODES = ["Single race","Grand Prix","Time trial","Duel"]
 const CLASSES = ["100 cc","150 cc","200 cc"]
+var lan = preload("res://lan.gd").new()
 var controls = Controls.new()
 var sound = Audio.new()
 var ui = Overlay.new()
@@ -53,6 +54,9 @@ func _ready():
 	add_child(creator)
 	selector.game = self
 	profiles = Profile.load_all(creator.saved_path,pool)
+	lan.game = self
+	lan.enabled = not OS.get_cmdline_user_args().has("--test") or OS.get_cmdline_user_args().has("--lan-test")
+	add_child(lan)
 	for i in 2:
 		var frame = SubViewportContainer.new()
 		add_child(frame)
@@ -108,6 +112,9 @@ func showcase():
 		display_kart.build(creator.colors[creator.seat],creator.active)
 	elif state=="select":
 		selector.preview(display_kart)
+	elif state=="lan" and lan.grid.size()>=2:
+		var rival = lan.members[lan.grid[1]].profile
+		display_kart.build(rival.kart_color,rival)
 	else:
 		var seat = 1 if state=="setup" and rows()[cursor][0]=="P2 kart" else 0
 		display_kart.build(paint[seat],profiles[seat])
@@ -118,6 +125,11 @@ func menu_camera():
 	var camera = cameras[0]
 	camera.cull_mask = 0xfffff
 	var base = display_kart.transform
+	if state=="lan":
+		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,2.1,-6.2))
+		camera.h_offset = -3.4
+		camera.fov = 69.0
+		return
 	if state=="creator":
 		camera.transform = base*Transform3D(Basis(Vector3.UP,PI),Vector3(0,1.58,-5.0))
 		camera.h_offset = 0
@@ -143,6 +155,8 @@ func home():
 	showcase()
 
 func display_name(racer):
+	if lan.playing:
+		return lan.members[lan.grid[racer.slot]].profile.nickname
 	if racer.human and profiles[racer.slot].nickname:
 		return profiles[racer.slot].nickname
 	return Kart.NAMES[racer.model.car_id]
@@ -150,7 +164,7 @@ func display_name(racer):
 func rows() -> Array:
 	match state:
 		"home":
-			return [["Single player"],["2P split screen"],["Character creator"],["How to play"],["Quit"]]
+			return [["Single player"],["2P split screen"],["LAN play"],["Character creator"],["How to play"],["Quit"]]
 		"creator":
 			return creator.rows()
 		"setup":
@@ -169,6 +183,8 @@ func rows() -> Array:
 		"pause":
 			return [["Resume"],["Restart race"],["How to play"],["Sound", "On" if sound.enabled else "Off"],["Main menu"]]
 		"results":
+			if lan.playing:
+				return [["Return to lobby"]] if lan.host else [["Leave lobby"]]
 			return [["Next race" if mode==1 and tour_round<3 else "Race again"],["Race setup"],["Main menu"]]
 	return []
 
@@ -270,7 +286,7 @@ func pause_game():
 	sound.silence()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="race" and not OS.has_feature("headless") and not OS.get_cmdline_user_args().has("--test"):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="race" and not lan.playing and not OS.has_feature("headless") and not OS.get_cmdline_user_args().has("--test"):
 		pause_game()
 
 func _input(event):
@@ -285,8 +301,8 @@ func _input(event):
 		elif state=="select" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			selector.pointer(event.position)
 		elif state=="home" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-			if Rect2(83,352,396,260).has_point(event.position):
-				cursor = int((event.position.y-352)/52)
+			if Rect2(83,345,396,264).has_point(event.position):
+				cursor = int((event.position.y-345)/44)
 				menu_action("accept")
 		return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_C and state in ["home","setup"] and not event.echo:
@@ -296,7 +312,23 @@ func _input(event):
 		var win = get_window()
 		win.mode = Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_L and lan.available() and state!="lan":
+		lan.open()
+		return
 	var action = controls.menu_event(event)
+	if state=="lan":
+		if action:
+			lan.action(action)
+		return
+	if lan.playing:
+		if state=="results" and t-results_time<0.6:
+			return
+		if (state=="results" and action in ["accept","back","pause"]) or action=="pause" or (event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE):
+			if lan.host:
+				lan.return_lobby()
+			else:
+				lan.leave("Left race")
+		return
 	if state=="select":
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode==KEY_C:
@@ -358,6 +390,7 @@ func menu_action(action):
 		return
 	sound.fx("accept")
 	match list[cursor][0]:
+		"LAN play": lan.open()
 		"Single player": selector.open(1)
 		"2P split screen": selector.open(2)
 		"Choose drivers": selector.open(humans)
@@ -377,6 +410,9 @@ func menu_action(action):
 
 func _physics_process(dt):
 	if state=="race":
+		if lan.playing:
+			lan.physics(dt)
+			return
 		race.tick(dt)
 		if race.ended:
 			results()
