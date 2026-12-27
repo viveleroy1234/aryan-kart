@@ -21,6 +21,16 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Look behind | LB | Q | Slash |
 | Pause | Start | Esc or P | Esc or P |
 
+## LAN play
+
+1. Launch the same build on each PC on a trusted local network. Open **LAN Play** or press **L** at the main menu. Use **Pick driver** before joining or hosting.
+2. Select **Invite** next to an available player. On the other PC, open **LAN Play**, choose **Join**, then **Ready**.
+3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–8 human drivers, one per PC, with no items or CPU racers. If a driver leaves mid-race, the race ends for everyone.
+
+While the game is open, it announces your driver name, short session ID, kart color and availability on the local network. Lobby members also receive your driver's appearance and 48 × 54 pixel portrait. Your original photo and editable copy stay on your PC.
+
+If nobody appears, check that both PCs can communicate on the same subnet. Guest Wi-Fi or client isolation can block discovery. Allow the game through Windows Firewall on private networks. Discovery uses UDP 42864–42867 and racing uses UDP 42874–42877.
+
 ## Custom drivers
 
 Choose **Single player** or **2P split screen** to open **Choose Driver**. Pick a stock driver or a saved character. In split screen P1 chooses first, then P2. Move with arrows or the D-pad and confirm with Enter or A. The **Choose drivers** row in race setup reopens the grid.
@@ -30,7 +40,7 @@ Choose **Single player** or **2P split screen** to open **Choose Driver**. Pick 
 3. Use **Choose photo** or drop a PNG, JPEG or WebP file into the creator. Pick a front-facing headshot up to 32 MB. Use the wheel to zoom, drag to align the face, or adjust the rows with arrow keys. Rotate sideways photos in 90-degree steps.
 4. Pick hair, hair color, skin tone and kart color. **Save and return** updates the selected profiles. **Save as new driver** keeps the original and adds a copy. To remove a custom driver, highlight it on the grid, press **Delete** and confirm with Enter. Existing custom drivers from older saves appear automatically. **Esc** discards edits. Select **Restore stock driver** and save to return to a helmeted driver.
 
-Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait onto the head and shows a badge next to the HUD. Hold **Q** or **LB** for a front view. Photos stay on the PC. The game stores a working copy up to 1024 pixels on its longest side in `user://drivers.cfg` so you can adjust it later. **Remove photo** followed by **Save and return** removes the saved copy while keeping the name and appearance. The original file is untouched.
+Custom drivers race without helmets. The game maps a 48 × 54 pixel portrait onto the head and shows a badge next to the HUD. Hold **Q** or **LB** for a front view. The game stores a working copy up to 1024 pixels on its longest side in `user://drivers.cfg` so you can adjust it later. **Remove photo** followed by **Save and return** removes the saved copy while keeping the name and appearance. The original file is untouched.
 
 ## Racing
 

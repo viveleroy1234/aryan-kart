@@ -55,6 +55,7 @@ func _draw():
 		return
 	match game.state:
 		"home": home()
+		"lan": lobby()
 		"setup": setup()
 		"select": select_driver()
 		"creator": creator()
@@ -68,6 +69,10 @@ func _draw():
 				pause_menu()
 			elif game.state=="results":
 				results()
+
+	if game.lan.available() and not game.lan.invites.is_empty() and game.state!="lan":
+		bevel(680,19,558,55,Color("be331e"))
+		label("LAN INVITE    PRESS L TO VIEW",960,56,23,GOLD,0.5)
 
 func panel(w):
 	for i in 16:
@@ -90,7 +95,8 @@ func home():
 			arcade(word[i],x+off,y,px,c,0,0.16)
 	checks(70,301,23,17,WHITE)
 	buttons(83,352,396,52,27)
-	arcade("%d CIRCUITS  /  %d CUPS"%[game.courses.size(),Circuit.CUPS.size()],80,648,22,GOLD)
+	var online = game.lan.peers.size()
+	arcade("%d ON LAN  /  %d CIRCUITS  /  %d CUPS"%[online,game.courses.size(),Circuit.CUPS.size()] if online else "%d CIRCUITS  /  %d CUPS"%[game.courses.size(),Circuit.CUPS.size()],80,648,22,GOLD)
 	footer("ENTER / A  SELECT     C  CREATOR", "ARROWS / WASD / D-PAD  MOVE")
 
 func creator():
@@ -235,7 +241,7 @@ func results():
 	if game.mode==2:
 		title = "NEW RECORD" if game.record else "TIME TRIAL"
 	label(title,845,258,23,GOLD,0,0.14)
-	label(game.display_name(winner),838,320,47,WHITE,0,0.18)
+	label(game.display_name(winner),838,320,33 if game.lan.playing else 47,WHITE,0,0.18)
 	var info = "Best lap   "+time_text(winner.best_lap) if winner.best_lap<INF else ""
 	if gp:
 		info = "Race %d of 4     /     %s Cup"%[game.tour_round+1,Circuit.CUPS[game.course/4]]
@@ -246,17 +252,20 @@ func results():
 		bevel(65,y,686,47,Color("bc371b") if r.human else Color("233aa0"))
 		label("%02d"%(i+1),92,y+34,24,GOLD if i==0 else WHITE,0,0.15)
 		slash(154,y+9,13,31,Kart.PAINT[r.model.car_id],7)
-		label(game.display_name(r),188,y+34,22)
-		if not r.human or not game.profiles[r.slot].nickname:
+		label(game.display_name(r),188,y+34,19 if game.lan.playing else 22)
+		if not game.lan.playing and (not r.human or not game.profiles[r.slot].nickname):
 			label("P%d"%(r.slot+1) if r.human else "CPU",380,y+33,19,CYAN if r.human else PALE)
-		if r.human:
+		if r.human and not game.lan.playing:
 			portrait(r.slot,435,y+6,35)
 		var result = time_text(r.finished) if r.finished>=0 else "Lap %d"%r.lap
 		if gp:
 			result = "#%d      +%d      %d PTS"%[r.place,game.race.SCORE[r.place-1],game.points[r.slot]]
 		label(result,729,y+33,21,WHITE,1,0,true)
 	buttons(839,431,343,56,21)
-	footer("ENTER   /   A     Select","ESC   /   B     Main menu")
+	if game.lan.playing:
+		footer("ENTER / A  SELECT","ESC  RETURN TO LOBBY" if game.lan.host else "ESC  LEAVE LOBBY")
+	else:
+		footer("ENTER   /   A     Select","ESC   /   B     Main menu")
 
 func time_text(seconds):
 	var cs = int(maxf(seconds,0)*100)
@@ -292,6 +301,18 @@ func hud(i):
 	elif split:
 		arcade("P%d"%(i+1),34,y+89,25,accent)
 	portrait(i,38,y+(102 if split or game.profiles[i].nickname else 77),50 if split else 76)
+	if game.lan.playing:
+		for slot in range(1,race.count):
+			var other = race.racers[slot]
+			var profile = game.lan.members[game.lan.grid[slot]].profile
+			var top = 202+slot*45
+			rect(25,top,267,42,GLASS)
+			if profile.portrait:
+				draw_texture_rect(profile.portrait,Rect2(31,top+2,34,38),false)
+			else:
+				draw_circle(Vector2(49,top+21),13,Kart.PAINT[profile.kart_color])
+			label(profile.nickname,75,top+27,15,WHITE)
+			label(str(other.place),278,top+28,20,GOLD,1)
 	arcade("TIME",982,y+50,26,GOLD)
 	arcade(time_text(r.finished if r.finished>=0 else race.clock),1242,y+52,30,WHITE,1)
 	if game.mode!=2:
@@ -327,7 +348,9 @@ func hud(i):
 		slash(534,bottom-38,208*minf(1,value),20,RED if value<0.42 else CYAN,5)
 		label(title,640,bottom-21,16,WHITE if value<0.42 else INK,0.5,0.08)
 	var text = ""
-	if race.clock<0.82:
+	if game.lan.playing and race.clock<=-3.4:
+		text = "SYNCING"
+	elif race.clock<0.82:
 		text = str(ceili(-race.clock)) if race.clock<0 else "GO!"
 		if race.clock < -3:
 			text = "READY"
@@ -446,3 +469,63 @@ func select_driver():
 		if first_index==game.cursor:
 			hint = "P1 CHOSE THIS DRIVER"
 	footer("ARROWS / D-PAD  MOVE    ENTER / A  PICK",hint)
+
+func lobby():
+	var lan = game.lan
+	if lan.grid.size()>=2 and lan.grid.size()<=4:
+		rect(0,0,1280,720,Color("08102a40"))
+		rect(0,0,645,720,Color("08102af7"))
+		rect(645,0,635,210+lan.grid.size()*46,GLASS)
+		rect(645,565,635,109,GLASS)
+		arcade(lan.members[lan.grid[1]].name,952,554,21,GOLD,0.5)
+	else:
+		rect(0,0,1280,720,Color("08102af5"))
+	checks(58,38,10,12,RED)
+	arcade("LAN PLAY",53,129,57,GOLD,0,0.13)
+	label("YOU  "+lan.public_name(),1220,77,24,CYAN,1)
+	label("HOST" if lan.host else ("GUEST" if lan.joined else "LOCAL NETWORK"),1220,119,19,WHITE,1)
+	var list = lan.rows()
+	game.cursor = clampi(game.cursor,0,list.size()-1)
+	var start = maxi(0,game.cursor-7)
+	for i in range(start,mini(start+8,list.size())):
+		var row = list[i]
+		var y = 172+(i-start)*53
+		var hot = i==game.cursor
+		bevel(65,y,540,42,Color("be331e") if hot else Color("203b97"))
+		label(row[0],83,y+30,22,GOLD if hot else WHITE)
+		if row[2] in ["track","laps"]:
+			label("< "+row[1]+" >",584,y+30,19,CYAN,1)
+		if hot:
+			arcade(">",32,y+31,24,GOLD)
+	label("LOBBY   %d / 8"%lan.grid.size() if lan.net else "NEARBY   %d"%lan.peers.size(),665,189,25,GOLD)
+	var n = 0
+	if lan.net:
+		for id in lan.grid:
+			var member = lan.members[id]
+			var profile = member.profile
+			var y = 210+n*46
+			rect(663,y,550,43,Color("24335d"))
+			if profile.portrait:
+				draw_texture_rect(profile.portrait,Rect2(670,y+2,35,39),false)
+			else:
+				draw_circle(Vector2(687,y+21),14,Kart.PAINT[profile.kart_color])
+			label(profile.nickname,720,y+29,20,WHITE)
+			var status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAITING")
+			label(status,1198,y+28,18,CYAN if status!="WAITING" else PALE,1)
+			n+=1
+		label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],664,604,20,WHITE)
+	else:
+		for id in lan.peers:
+			var peer = lan.peers[id]
+			var y = 216+n*43
+			label(peer.name,670,y+24,21,WHITE)
+			label("FREE" if peer.free else "BUSY",1200,y+24,18,CYAN if peer.free else PALE,1)
+			n+=1
+			if n==8:
+				break
+		if n==0:
+			label("Looking for drivers...",666,257,22,CYAN)
+			label("Use the same WiFi and game version.",666,311,18,PALE)
+	label(lan.message.left(43),63,641,19,CYAN)
+	label("Lobby members see your driver portrait.",1220,641,17,PALE,1)
+	footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   NO ITEMS")

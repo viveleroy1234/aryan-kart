@@ -1,0 +1,103 @@
+extends SceneTree
+
+var game
+var host
+var stage = 0
+var began
+var start_distance
+var next_log = 0
+func capture(label):
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../build/lan-"+label+".png"))
+
+func _initialize():
+	call_deferred("run")
+
+func run():
+	host = OS.get_cmdline_user_args().has("--host")
+	game = load("res://main.tscn").instantiate()
+	game.settings_path = "user://lan-sandbox.cfg"
+	game.creator.saved_path = "user://lan-sandbox-drivers.cfg"
+	root.add_child(game)
+	game.sound.enabled = false
+	var driver = game.profiles[0]
+	driver.custom = true
+	driver.nickname = "FOX" if host else "BEAR"
+	var img = Image.create(48,54,false,Image.FORMAT_RGBA8)
+	img.fill(Color.RED if host else Color.BLUE)
+	img.fill_rect(Rect2i(12,18,5,7),Color.WHITE)
+	img.fill_rect(Rect2i(31,18,5,7),Color.WHITE)
+	img.fill_rect(Rect2i(16,36,16,3),Color.WHITE)
+	driver.portrait = ImageTexture.create_from_image(img)
+	game.paint[0] = 0 if host else 1
+	game.lan.open()
+	began = Time.get_ticks_msec()
+	while Time.get_ticks_msec()-began<24000:
+		await process_frame
+		var l = game.lan
+		if game.t>next_log:
+			print("stage ",stage," port ",l.port," peers ",l.peers.size()," grid ",l.grid," ",l.message)
+			next_log = game.t+2
+		if stage==0:
+			if host:
+				for id in l.peers:
+					if l.peers[id].name.begins_with("BEAR "):
+						l.invite(id)
+						stage = 1
+			elif not l.invites.is_empty():
+				l.accept(l.invites.keys()[0])
+				stage = 1
+		elif stage==1 and l.grid.size()==2:
+			var remote = l.members[l.grid[1]].profile
+			if remote.portrait==null or remote.portrait.get_image().get_pixel(0,0)!=(Color.BLUE if host else Color.RED):
+				push_error("Missing remote avatar")
+				quit(1)
+				return
+			if not host:
+				await process_frame
+				await capture("lobby")
+				l.action("accept")
+			stage = 2
+		elif stage==2:
+			if host and not l.playing and not l.ready_flags.values().has(false):
+				l.action("accept")
+			if l.playing:
+				start_distance = game.race.racers[1].distance
+				var key = InputEventKey.new()
+				key.keycode = KEY_W
+				key.pressed = true
+				Input.parse_input_event(key)
+				stage = 3
+		elif stage==3 and l.playing and game.race.clock>1.0:
+			var rival = game.race.racers[1]
+			if rival.distance<=start_distance+3 or not rival.model.driver.has_node("Face"):
+				push_error("Missing remote input or face")
+				quit(1)
+				return
+			await capture("race")
+			stage = 4
+		elif stage==4:
+			if host and game.race.clock>2.0 and game.state=="race":
+				for r in game.race.racers:
+					if r.finished<0:
+						r.lap = game.laps
+						r.distance = game.track.length*game.laps-0.1
+			if game.state=="results":
+				print("RESULTS ",game.display_name(game.standings[0]))
+				await capture("results")
+				stage = 5
+		elif stage==5:
+			if host and game.t-game.results_time>1.2:
+				l.return_lobby()
+				stage = 6
+			if not host and game.state=="lan":
+				stage = 6
+		elif stage==6:
+			if game.state=="lan":
+				print("LAN PASS")
+				await create_timer(0.5).timeout
+				quit()
+				return
+	printerr("LAN TEST TIMEOUT ",stage)
+	quit(1)
