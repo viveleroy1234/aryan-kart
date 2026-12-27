@@ -5,7 +5,7 @@ extends Node
 const Profile = preload("res://profile.gd")
 const Kart = preload("res://kart.gd")
 const PORT = 42864
-var version = "AKLAN9-"+str(Kart.Vehicles.MODELS.size())
+var version = "AKLAN10-"+str(Kart.Vehicles.MODELS.size())
 const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}

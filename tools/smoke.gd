@@ -91,13 +91,14 @@ func duel_checks(game):
 	b.distance = a.distance
 	a.bump = 0.3
 	race.traffic(1.0/60)
-	check(absf(a.x-b.x)>2.25 and maxf(a.x,b.x)<=9.421,"separate at rail during cooldown")
+	var spacing = (a.dimensions+b.dimensions)*0.5
+	check(absf(a.x-b.x)>=spacing.x-0.001 and a.x<=a.rail+0.001 and b.x<=b.rail+0.001,"separate at rail during cooldown")
 	a.x = 0
 	b.x = 0
 	b.distance = a.distance-1.6
 	race.traffic(1.0/60)
 	race.view(0,true)
-	check(a.distance-b.distance>=3,"rear collision spacing")
+	check(a.distance-b.distance>=spacing.y-0.001,"rear collision spacing")
 	check(game.cameras[0].cull_mask==0xfffff,"keep chasing kart visible")
 
 func admin_checks(game):
@@ -194,8 +195,8 @@ func run() -> void:
 	check(r.boost > 0, "charged drift release did not boost")
 
 	# Two human racers, item collection/use path, and split camera.
-	# Duel spacing checks assume Classic dimensions regardless of saved karts.
-	game.vehicles = [0,0]
+	# Keep the collision fixture independent of saved kart choices.
+	game.vehicles = [1,1]
 	game.course = 0
 	game.mode = 3
 	game.setup(2)
