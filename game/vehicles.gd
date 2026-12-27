@@ -3,6 +3,7 @@ extends RefCounted
 # Append only: these indices identify saved choices, LAN vehicles and records.
 const MODELS = [
 	null, # Classic
+	preload("res://kubelwagen.gd"),
 ]
 const LABELS = ["Speed","Accel","Handling","Weight"]
 
