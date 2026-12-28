@@ -159,13 +159,15 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	var can_slide = speed>12 and spin<=0 and not touching_rail and cmd.brake<0.7
 	if slide==0 and cmd.drift and not air.airborne and can_slide and absf(cmd.steer)>0.29:
 		slide = signf(cmd.steer)
+		if not jump_pressed:
+			air.launch(self,3.2)
 	if slide!=0:
 		if not cmd.drift:
 			var tier = drift_tier()
 			if tier>0:
 				turbo(BURSTS[tier],"DRIFT BOOST")
 			cancel_slide()
-		elif can_slide and not air.airborne:
+		elif can_slide:
 			charge = minf(TIERS[2],charge+dt*(0.75+0.25*steer*slide))
 	var max_speed = limit + (3.4 if draft > 0.35 else 0.0)
 	if boost > 0:
@@ -188,7 +190,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 			turn *= 1.18
 		else:
 			turn -= slide*0.44*(1.0-smoothstep(0.0,0.37,charge))
-	turn *= handling*(0.70 if air.airborne else 1.0)
+	turn *= handling*(0.70 if air.airborne and slide==0 else 1.0)
 	if speed < 0:
 		turn = -turn
 	var centrifugal = curvature*speed*(0.84 if assist else 1.0)

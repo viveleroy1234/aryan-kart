@@ -55,6 +55,15 @@ func run() -> void:
 	ramp_racer.distance = 3.8
 	ramp_air.step(ramp_racer, 1.0/60.0, ramp_track, false)
 	check(not ramp_air.airborne and ramp_racer.height == 0.0, "no automatic jump")
+	var slider = preload("res://racer.gd").new(0,true,null)
+	slider.speed = 35
+	var steer = {"gas":1.0,"brake":0.0,"look":false,"reset":false,"steer":1.0,"drift":true}
+	var peak = 0.0
+	for frame in 24:
+		slider.drive(1.0/60,steer,track,false,35)
+		slider.update(1.0/60,track,false)
+		peak = maxf(peak,slider.height)
+	check(peak>0.1 and peak<0.22 and not slider.air.airborne and slider.slide!=0,"one small drift hop")
 	var driver = preload("res://racer.gd").new(0,true,null)
 	driver.speed = 35
 	driver.x = 8.4
