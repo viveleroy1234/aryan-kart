@@ -11,7 +11,8 @@ var shell: Node3D
 var glow: MeshInstance3D
 var glow_alpha := 0.0
 var glow_age := 0.0
-var jets: Node3D
+var jets: MeshInstance3D
+var foot_sparks: Array[CPUParticles3D] = []
 var shield: Node3D
 var sparks: Node3D
 var driver: Node3D
@@ -35,7 +36,6 @@ func build(id: int,profile=null,choice := 1,character := 0,stock_face=null):
 	vehicle = Vehicles.MODELS[choice].new()
 	vehicle.build(self,paint)
 	rider(g,profile,paint,stock_face)
-	jets.position.z = size.y*0.49
 	shield.scale = Vector3(size.x/2.28,1,size.y/3.02)
 	sparks.position.z = size.y*0.5-1.51
 
@@ -52,12 +52,11 @@ func rider(g,profile,paint,stock_face):
 		driver.position.y += 0.22 # Clear the high bench back.
 	if custom and profile.portrait:
 		Cast.fit_face(driver,profile.portrait)
-	for s in [-1,1]:
-		g.tube(Vector3(s*0.37,0.45,0.58),0.23,0,1.16,Color("ff8c14"),7,PIPE)
-		g.tube(Vector3(s*0.37,0.45,0.31),0.29,0,0.72,Color("fff745"),7,PIPE)
-	jets = g.finish(shell)
-	jets.position.z = 1.48
-	jets.hide()
+	if vehicle_id in [6,7]:
+		for leg in vehicle.legs:
+			make_foot_sparks(leg)
+	else:
+		make_exhaust()
 	for i in 16:
 		var rot = Basis(Vector3.UP,i*TAU/16)
 		g.box(rot*Vector3(1.66,0,0),Vector3(0.06,0.13,0.48),Color("52fbff"),rot)
@@ -68,6 +67,56 @@ func rider(g,profile,paint,stock_face):
 			g.box(Vector3(s*(0.78+0.12*k),0.12+0.09*(k%3),1.31+k*0.095),Vector3(0.065,0.064,0.49),Color("54ecff") if k%2 else WHITE,Basis(Vector3.UP,s*0.48))
 	sparks = g.finish(shell)
 	sparks.hide()
+
+func make_foot_sparks(leg):
+	var spray = CPUParticles3D.new()
+	spray.emitting = false
+	spray.amount = 18
+	spray.lifetime = 0.21
+	spray.local_coords = true
+	spray.direction = Vector3(signf(leg.position.x)*0.45,0.58,1)
+	spray.spread = 36
+	spray.initial_velocity_min = 7
+	spray.initial_velocity_max = 14
+	spray.gravity = Vector3.DOWN*24
+	spray.particle_flag_align_y = true
+	var shard = BoxMesh.new()
+	shard.size = Vector3(0.054,0.24,0.054)
+	var mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shard.material = mat
+	spray.mesh = shard
+	var ramp = Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0,0.35,1.0])
+	ramp.colors = PackedColorArray([Color.WHITE,Color("ffdf40"),Color("ff541400")])
+	spray.color_ramp = ramp
+	shell.add_child(spray)
+	foot_sparks.append(spray)
+
+func make_exhaust():
+	var mesh = ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var size = Vehicles.dimensions(vehicle_id)
+	for side in [-1,1]:
+		for j in 3:
+			var axis = Vector3.RIGHT.rotated(Vector3.BACK,j*PI/3)
+			for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+				mesh.surface_set_uv(uv)
+				mesh.surface_set_uv2(Vector2(j*2.7+side,0))
+				var p = Vector3(side*size.x*.20,.48+uv.x*.14,uv.x*1.95)
+				mesh.surface_add_vertex(p+axis*(uv.y-.5)*.81)
+	mesh.surface_end()
+	jets = MeshInstance3D.new()
+	jets.mesh = mesh
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://exhaust.gdshader")
+	jets.material_override = mat
+	jets.position.z = size.y*.44
+	jets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.add_child(jets)
+	jets.hide()
 
 func custom_driver(g,profile,paint):
 	var skin = profile.SKIN[profile.skin]
@@ -140,8 +189,16 @@ func animate(dt, r, clock):
 	if vehicle:
 		vehicle.animate(dt,r,clock)
 	driver.rotation.z = -r.steer*0.117
-	jets.visible = r.boost > 0
-	jets.scale.z = 1.0+sin(clock*54)*0.27
+	if jets:
+		jets.visible = r.boost>0
+		if jets.visible:
+			jets.scale.z = (1.22 if r.super_boost>0 else 1.0)+sin(clock*43)*0.09
+			jets.material_override.set_shader_parameter("surge",1.0 if r.super_boost>0 else 0.0)
+	for i in foot_sparks.size():
+		var spray = foot_sparks[i]
+		var foot = Vector3(0,-1.14,0.05) if vehicle_id==6 else Vector3(0,-1.22,-0.13)
+		spray.position = vehicle.legs[i].transform*foot
+		spray.emitting = r.boost>0 and spray.position.y<0.38
 	shield.visible = r.guard > 0
 	shield.position.y = 0.8+0.25*sin(clock*6)
 	shield.rotation.y = clock*3
