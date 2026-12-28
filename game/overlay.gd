@@ -459,14 +459,18 @@ func hud(i):
 
 
 # Palette sprites drawn at four times their native size.
+const ITEM_TEXTURES = {
+	"CHOCOLATE": preload("res://chocolate_tin.png"),
+	"COIN": preload("res://coin.png")
+}
+
 func item_icon(name,x,y):
-	if name=="COIN":
-		draw_texture_rect(preload("res://coin.png"),Rect2(x+3,y+3,46,46),false)
+	if ITEM_TEXTURES.has(name):
+		draw_texture_rect(ITEM_TEXTURES[name],Rect2(x+3,y+3,46,46),false)
 		return
 	var icon = name
 	var rows = {
 		"MONSTER":["...sssssss...","...wsskkww...","..swwwwwwws..","..wwkwkwkws..","..wwkkkwkws..","..wwkwkkkws..","..wwkwkwkws..","..wwwwkwkws..","..wswwwwsws..","..wwkkkkkws..","...wwwwwws...","...sssssss..."],
-		"CHOCOLATE":["...hhhhhhh...","..htthttht...","..htthttht...","..hkkkkkkk...","..htthttht...","..htthttht...","..wkkkkkks...","..sswhhsws...","..rrswwsrr...","..rrrwwrrr...","..rrrrrrrr...","..ssssssss..."],
 		"EVIL EYE":["....bbbbb....","..bbdddddbb..",".bddwwwwwddb.",".bdwwcccwwdb.","bdwwcckccwwdb","bdwccwkkccwdb","bdwcckkkccwdb","bdwwcckccwwdb",".bdwwcccwwdb.",".bddwwwwwddb.","..bbdddddbb..","....bbbbb...."],
 		"PANZERFAUST":[".........aa..","........ayyaa",".......ayyaaa","......kaaaaah","......akaaah.","......aakah..",".....akhaa...","....ahh......","...ahh.......","..ahh........",".ahh.........",".hh.........."],
 		"GAS":[".....ggg.....","....glllg....","..ggllglggg..",".gllgggglllg.","gllggggggglg.","glgglgggggggg","ggggggggggggg",".gggggggg.gg.","...ggg..gg...","..g..ggg..g..",".....gg......"],
