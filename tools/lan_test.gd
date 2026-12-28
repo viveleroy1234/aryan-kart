@@ -22,7 +22,7 @@ func run():
 	game.settings_path = "user://lan-sandbox.cfg"
 	game.creator.saved_path = "user://lan-sandbox-drivers.cfg"
 	root.add_child(game)
-	game.sound.enabled = false
+	game.sound.enabled = OS.get_cmdline_user_args().has("--audio-test")
 	var driver = game.profiles[0]
 	driver.custom = true
 	driver.nickname = "FOX" if host else "BEAR"
@@ -78,6 +78,11 @@ func run():
 				Input.parse_input_event(key)
 				stage = 3
 		elif stage==3 and l.playing and game.race.clock>1.0:
+			if fiume and OS.get_cmdline_user_args().has("--audio-test"):
+				if game.sound._current!=game.sound.FIUME_MUSIC or not game.sound._music.playing or not game.sound._story_played.has(0):
+					push_error("Missing Fiume music or local narration on LAN")
+					quit(1)
+					return
 			var rival = game.race.racers[1]
 			if rival.distance<=start_distance+3 or not rival.model.driver.has_node("Face"):
 				push_error("Missing remote input or face")
@@ -104,6 +109,9 @@ func run():
 		elif stage==6:
 			if game.state=="lan":
 				print("FIUME LAN PASS" if fiume else "LAN PASS")
+				if game.sound._music:
+					game.sound._music.stop()
+				game.sound.silence()
 				await create_timer(0.5).timeout
 				quit()
 				return

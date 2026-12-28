@@ -20,8 +20,11 @@ const STORY = [
 	["DEC 1920    /    BLOODY CHRISTMAS","Italian troops forced D'Annunzio out of power."]
 ]
 
+static func chapter_index(distance,length):
+	return int(fposmod(maxf(0,distance),length)/length*STORY.size())%STORY.size()
+
 static func chapter(distance,length):
-	return STORY[int(fposmod(distance,length)/length*STORY.size())%STORY.size()]
+	return STORY[chapter_index(distance,length)]
 
 static func course():
 	var path = Curve2D.new()

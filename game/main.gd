@@ -305,6 +305,7 @@ func begin(new_series := false):
 	cameras[0].v_offset = 0
 	state = "race"
 	sound.select_music(course==Circuit.FIUME)
+	sound.begin_story()
 	race = Race.new()
 	add_child(race)
 	race.start(self)
@@ -493,4 +494,6 @@ func _process(dt):
 		menu_camera()
 	elif state=="race":
 		race.view(dt)
+		if race.track.id==Circuit.FIUME and race.clock>=0 and race.racers[0].finished<0:
+			sound.story_chapter(Circuit.Fiume.chapter_index(race.racers[0].distance,race.track.length))
 	ui.queue_redraw()

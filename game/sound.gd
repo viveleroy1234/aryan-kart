@@ -3,6 +3,8 @@ extends Node
 const RATE := 22050
 # Keep one uninterrupted loop until the selected soundtrack changes.
 const DEFAULT_MUSIC = "res://music.mp3"
+const FIUME_MUSIC = "res://fiume.mp3"
+const VOICE_COUNT = 7
 const FX_POOL := 8
 const FX_DATA := {
 	"move": [440.0, 0.075, 1], "accept": [660.0, 0.12, 2],
@@ -14,6 +16,9 @@ const FX_DATA := {
 }
 
 var _music: AudioStreamPlayer
+var _narrator: AudioStreamPlayer
+var _voice_clips := {}
+var _story_played := {}
 var _songs := {}
 var _current := ""
 var _focused := false
@@ -37,17 +42,21 @@ func _sync_music():
 		return
 	if not enabled or not _focused:
 		_music.stream_paused = true
-	elif _music.stream_paused and _music.has_stream_playback():
-		_music.stream_paused = false
-	elif not _music.playing:
-		_music.stream_paused = false
+		if _narrator:
+			_narrator.stream_paused = true
+		return
+	_music.stream_paused = false
+	if not _music.playing:
 		_music.play()
+	if _narrator:
+		_narrator.stream_paused = false
 
 func select_music(fiume: bool):
 	if not _music:
 		return
-	var path = "res://fiume.mp3" if fiume else DEFAULT_MUSIC
+	var path = FIUME_MUSIC if fiume else DEFAULT_MUSIC
 	if path==_current:
+		_sync_music()
 		return
 	if not _songs.has(path):
 		var song = _read_song(path)
@@ -65,21 +74,64 @@ func select_music(fiume: bool):
 func _read_song(path: String) -> AudioStreamMP3:
 	# Play.cmd can launch a fresh checkout before the editor imports assets.
 	var song: AudioStreamMP3
-	if FileAccess.file_exists(path):
+	if ResourceLoader.exists(path):
+		song = load(path) as AudioStreamMP3
+	elif FileAccess.file_exists(path):
 		song = AudioStreamMP3.load_from_file(path)
-	elif ResourceLoader.exists(path):
-		song = load(path)
 	return song
 
 func _load_music():
-	if DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("--test"):
+	var audio_test = OS.get_cmdline_user_args().has("--audio-test")
+	if not audio_test and (DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("--test")):
 		return
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
 	_music.max_polyphony = 1
 	_music.volume_db = -12.0
-	_focused = get_window().has_focus()
+	_focused = audio_test or get_window().has_focus()
+	_narrator = AudioStreamPlayer.new()
+	add_child(_narrator)
+	_narrator.volume_db = -3.0
+	_narrator.finished.connect(_restore_music_volume)
 	select_music(false)
+
+# Story audio is local to each racer: the LAN host never broadcasts or
+# controls another player's narration. A caption plays only once per race.
+func begin_story():
+	_story_played.clear()
+	stop_story()
+
+func _restore_music_volume():
+	if _music:
+		_music.volume_db = -12.0
+
+func stop_story():
+	if _narrator:
+		_narrator.stop()
+		_restore_music_volume()
+
+func _read_voice(index: int) -> AudioStreamOggVorbis:
+	var path = "res://fiume_voice/%02d.ogg"%index
+	if ResourceLoader.exists(path):
+		return load(path) as AudioStreamOggVorbis
+	if FileAccess.file_exists(path):
+		return AudioStreamOggVorbis.load_from_file(path)
+	return null
+
+func story_chapter(index: int):
+	if not _narrator or not enabled or not _focused or index<0 or index>=VOICE_COUNT or _story_played.has(index):
+		return
+	if index not in _voice_clips:
+		var clip = _read_voice(index)
+		if not clip:
+			return
+		_voice_clips[index] = clip
+	_story_played[index] = true
+	_narrator.stop()
+	_narrator.stream = _voice_clips[index]
+	_narrator.stream_paused = false
+	_music.volume_db = -21.0
+	_narrator.play()
 
 func _ready() -> void:
 	_load_music()
@@ -133,6 +185,7 @@ func engine(index: int, speed: float, drifting: bool, boosting: bool, split: boo
 	player.volume_db = loudness
 
 func silence() -> void:
+	stop_story()
 	for player in _engines:
 		player.volume_db = -80.0
 		player.stop()
