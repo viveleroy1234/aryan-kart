@@ -168,31 +168,55 @@ func tram_poles():
 	g.finish(track,165)
 
 func civilian(i):
-	var coat = [Color("466073"),Color("875342"),Color("66715b"),Color("62475c")][i]
-	var scarf = [Color("cb6b44"),Color("ebc78b"),Color("932f2d"),Color("709d9a")][i]
-	var hair = [SOOT,RUST,Color("946139"),Color("47322d")][i]
-	var skin = [Color("deb097"),Color("eac2aa"),Color("c58b69"),Color("f1c4a0")][i]
+	# Winter layers and remade fabrics inspired by the Museum of Warsaw
+	# collection and the postwar blanket coats documented on dzieje.pl.
+	var coat = [Color("43505b"),Color("99958e"),Color("6b5b4b"),Color("67483d"),Color("535a49"),Color("544855")][i]
+	var scarf = [Color("a05e40"),Color("693839"),Color("bab09a"),Color("76909d"),Color("756659"),Color("b29a7a")][i]
+	var hair = [SOOT,RUST,Color("946139"),Color("47322d")][i%4]
+	var skin = [Color("e4d3c9"),Color("eee0d5"),Color("d9c6ba"),Color("f1e2d9")][i%4]
+	var leather = Color("392823")
+	var trim = coat.darkened(0.35)
+	var hem = [0.42,0.28,0.6,0.36,0.55,0.31][i]
 	for side in [-1,1]:
 		g.box(Vector3(side*0.17,0.33,0),Vector3(0.28,0.64,0.32),SOOT)
-		g.box(Vector3(side*0.17,0.11,0.06),Vector3(0.31,0.21,0.45),Color("392823"))
-	g.box(Vector3(0,0.91,0),Vector3(0.72,0.92,0.49),coat)
+		g.box(Vector3(side*0.17,0.11,0.06),Vector3(0.31,0.21,0.45),leather)
+		g.box(Vector3(side*0.17,0.24,0),Vector3(0.3,0.24,0.35),leather)
+		g.box(Vector3(side*0.14,1.17,0.26),Vector3(0.16,0.37,0.04),trim,Basis(Vector3.BACK,-side*0.49))
+		g.box(Vector3(side*0.24,0.71,0.26),Vector3(0.18,0.16,0.04),scarf if i==3 else trim)
+	g.box(Vector3(0,(1.37+hem)/2,0),Vector3(0.72,1.37-hem,0.49),coat)
+	if i%2:
+		g.tube(Vector3(0,hem+0.16,0),0.44,0.36,0.32,coat,10)
+	if i in [1,4]:
+		g.box(Vector3(0,0.92,0),Vector3(0.74,0.09,0.54),trim)
+		g.box(Vector3(0.09,0.92,0.28),Vector3(0.13,0.08,0.02),LIMESTONE)
 	for j in 3:
-		g.box(Vector3(0,0.65+j*0.2,0.26),Vector3(0.06,0.06,0.05),LIMESTONE)
-	track.Prison.arms(g,coat,coat.darkened(0.3),skin)
+		for x in ([-0.09,0.09] if i in [0,2] else [0.0]):
+			g.box(Vector3(x,0.68+j*0.17,0.26),Vector3(0.05,0.05,0.05),LIMESTONE)
+	track.Prison.arms(g,coat,trim,leather if i%2 else skin)
 	track.Prison.face(g,skin,hair)
 	g.tube(Vector3(0,1.37,0),0.39,0.4,0.18,scarf,10)
-	g.box(Vector3(-0.19,1.07,0.29),Vector3(0.15,0.58,0.09),scarf)
-	if i%2==0:
-		g.tube(Vector3(0,2.11,0.08),0.56,0.56,0.065,coat.darkened(0.4),12)
-		g.ball(Vector3(0,2.21,0),Vector3(0.56,0.22,0.52),coat,10,5)
+	if i in [1,3]:
+		# Kerchief folded around the cheeks and tied under the chin.
+		g.ball(Vector3(0,1.96,-0.13),Vector3(0.6,0.54,0.52),scarf,10,6)
+		for side in [-1,1]:
+			g.box(Vector3(side*0.46,1.82,0.11),Vector3(0.17,0.75,0.38),scarf,Basis(Vector3.BACK,-side*0.28))
+			g.box(Vector3(side*0.12,1.31,0.39),Vector3(0.12,0.29,0.08),scarf,Basis(Vector3.BACK,side*0.53))
+		g.ball(Vector3(0,1.44,0.4),Vector3.ONE*0.11,scarf,6,4)
 	else:
-		g.tube(Vector3(0,2.15,0),0.54,0.53,0.16,scarf,12)
-		g.tube(Vector3(0,2.31,0),0.5,0.29,0.22,coat,10)
+		g.box(Vector3(-0.19,1.07,0.29),Vector3(0.15,0.58,0.09),scarf)
+		if i==2:
+			g.tube(Vector3(0,2.11,0),0.71,0.71,0.065,trim,14)
+			g.tube(Vector3(0,2.29,0),0.49,0.43,0.35,coat,12)
+			g.tube(Vector3(0,2.19,0),0.5,0.49,0.09,leather,12)
+		else:
+			g.tube(Vector3(0,2.11,0.08),0.56,0.56,0.065,trim,12)
+			g.ball(Vector3(-0.09 if i==5 else 0,2.21,0),Vector3(0.58,0.22,0.52),coat,10,5)
 
 func spectators(sites):
 	var material = ShaderMaterial.new()
 	material.shader = preload("res://crowd.gdshader")
-	var groups = [[],[],[],[]]
+	material.set_shader_parameter("subdued",true)
+	var groups = [[],[],[],[],[],[]]
 	for site in sites:
 		var side = site.y
 		for j in 6:
@@ -203,7 +227,7 @@ func spectators(sites):
 			var pos = track.at(s,side*12.25,-0.15)
 			var facing = Basis.looking_at(track.right(s)*side).rotated(Vector3.UP,side*rng.randf_range(0.25,0.53))
 			var size = rng.randf_range(1.23,1.39)
-			groups[rng.randi_range(0,3)].append(Transform3D(facing.scaled(Vector3.ONE*size),pos))
+			groups[rng.randi_range(0,groups.size()-1)].append(Transform3D(facing.scaled(Vector3.ONE*size),pos))
 	g.frame = Transform3D.IDENTITY
 	for i in groups.size():
 		civilian(i)
