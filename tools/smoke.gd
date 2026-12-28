@@ -221,7 +221,13 @@ func run() -> void:
 	for j in 8:
 		r.drive(0.1, {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
 	r.drive(0.016, {"steer":0.0,"gas":1.0,"brake":0.0,"drift":false,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
-	check(r.boost > 0, "charged drift release did not boost")
+	check(r.boost > 0 and r.vril==0, "mini-turbo without Vril")
+	var held = {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"reset":false,"look":false}
+	for j in 35:
+		r.drive(0.1,held,game.track,true,37.0)
+		if j in [5,12,20]:
+			check(r.drift_tier()==[5,12,20].find(j)+1,"drift spark tier")
+	check(r.slide==0 and r.charge==0,"holding drift cannot chain slides")
 
 	# Two human racers, item collection/use path, and split camera.
 	# Keep the collision fixture independent of saved kart choices.

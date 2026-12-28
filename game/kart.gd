@@ -74,8 +74,9 @@ func rider(g,profile,paint,stock_face):
 	shield.hide()
 	for s in [-1,1]:
 		for k in 6:
-			g.box(Vector3(s*(0.78+0.12*k),0.12+0.09*(k%3),1.31+k*0.095),Vector3(0.065,0.064,0.49),Color("54ecff") if k%2 else WHITE,Basis(Vector3.UP,s*0.48))
+			g.box(Vector3(s*(0.78+0.12*k),0.12+0.09*(k%3),1.31+k*0.095),Vector3(0.065,0.064,0.49),Color.WHITE,Basis(Vector3.UP,s*0.48))
 	sparks = g.finish(shell)
+	sparks.material_override.albedo_texture = null
 	sparks.hide()
 
 func make_foot_sparks(leg):
@@ -193,7 +194,7 @@ func update_glow(dt,active):
 
 func animate(dt, r, clock):
 	update_glow(dt,r.glow_time>0 and r.boost>0)
-	shell.rotation.y = -r.visual_angle() - r.slide*0.31 + TAU*r.spin/0.85
+	shell.rotation.y = -r.visual_angle() - r.slide*(0.14 if r.inward else 0.31) + TAU*r.spin/0.85
 	shell.rotation.z = r.steer*(vehicle.lean if vehicle else 0.045)
 	shell.position.y = r.height
 	if vehicle:
@@ -212,7 +213,9 @@ func animate(dt, r, clock):
 	shield.visible = r.guard > 0
 	if shield.visible:
 		shield.material_override.set_shader_parameter("charge",r.guard)
-	sparks.visible = r.charge > 0.28
+	sparks.visible = r.drift_tier()>0
+	if sparks.visible:
+		sparks.material_override.albedo_color = r.drift_color()
 	sparks.scale.z = 0.99+0.11*sin(clock*50)
 	for w in wheels:
 		w.rotation.x -= dt*r.speed/w.position.y

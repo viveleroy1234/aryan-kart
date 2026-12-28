@@ -19,6 +19,21 @@ var angle := 0.0
 var steer := 0.0
 var slide := 0.0
 var charge := 0.0
+var was_drift := false
+var inward := false
+const TIERS = [0.46,1.10,1.82]
+const BURSTS = [0.0,0.74,1.32,1.90]
+
+func drift_tier():
+	return int(charge>=TIERS[0])+int(charge>=TIERS[1])+int(charge>=TIERS[2])
+
+func drift_color():
+	return [Color.WHITE,Color("25caff"),Color("ff8624"),Color("ec54ff")][drift_tier()]
+
+func cancel_slide():
+	slide = 0
+	charge = 0
+
 var vril := 0.0
 const RAGE_DURATION = 1.35
 var rage_time := 0.0
@@ -67,6 +82,7 @@ func _init(index: int,local: bool,kart):
 	human = local
 	model = kart
 	if kart:
+		inward = kart.vehicle_id in [4,6,7]
 		var stats = Vehicles.stats(kart.vehicle_id)
 		dimensions = Vehicles.dimensions(kart.vehicle_id)
 		top_speed += (stats.x-3)*0.035
@@ -130,19 +146,22 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		super_boost = 0
 		notice("RECOVERED")
 	was_reset = cmd.reset
-	if cmd.drift and speed > 12 and spin <= 0:
-		if slide == 0 and absf(steer) > 0.29:
-			slide = signf(steer)
-			hop = 0.28
-		if slide != 0:
-			charge = minf(1.7,charge+dt*(0.62+0.38*steer*slide))
-	elif slide != 0:
-		if charge > 0.46 and spin <= 0:
-			turbo(1.32 if charge >= 1.1 else 0.74,"SUPER DRIFT" if charge >= 1.1 else "DRIFT BOOST")
-			if not touching_rail:
-				gain_vril(35 if charge>=1.1 else 20)
-		slide = 0
-		charge = 0
+	var pressed = cmd.drift and not was_drift
+	was_drift = cmd.drift
+	var can_slide = speed>12 and spin<=0 and not touching_rail and cmd.brake<0.7
+	if pressed and can_slide and absf(cmd.steer)>0.29:
+		slide = signf(cmd.steer)
+		hop = 0.28
+	if slide!=0:
+		if not can_slide or charge>=2.65:
+			cancel_slide()
+		elif not cmd.drift:
+			var tier = drift_tier()
+			if tier>0:
+				turbo(BURSTS[tier],"DRIFT BOOST")
+			cancel_slide()
+		else:
+			charge += dt*(0.75+0.25*steer*slide)
 	var max_speed = limit + (3.4 if draft > 0.35 else 0.0)
 	if boost > 0:
 		speed = move_toward(speed,limit*(1.68 if super_boost>0 else 1.41),dt*38)
@@ -157,7 +176,13 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	# Damping lets go of the wheel smoothly after a keyboard tap.
 	var turn = steer*1.63
 	if slide != 0:
-		turn = steer*1.34 + slide*0.66
+		# A committed slide always arcs into the locked direction.
+		var input = clampf(steer*slide,-1,1)
+		turn = slide*lerpf(0.24,2.12,(input+1.0)*0.5)
+		if inward:
+			turn *= 1.18
+		else:
+			turn -= slide*0.44*(1.0-smoothstep(0.0,0.37,charge))
 	turn *= handling
 	if speed < 0:
 		turn = -turn
@@ -219,6 +244,7 @@ func update(dt: float,track,place_model := true):
 			bump = 0.55
 			flash = 0.17
 		touching_rail = true
+		cancel_slide()
 	elif absf(x)<rail-0.25:
 		touching_rail = false
 	for j in track.pads.size():
