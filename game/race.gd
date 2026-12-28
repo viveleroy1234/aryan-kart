@@ -218,7 +218,7 @@ func fire(r):
 			r.guard = 1.15
 			r.turbo(0.65,"SHOCKWAVE")
 		"GAS":
-			trails[r] = {"left":5,"delay":0.0}
+			trails[r] = {"left":5,"delay":0.0,"slowed":{}}
 		"FLAMETHROWER":
 			emit_area(r,FLAME,2.4)
 		"EVIL EYE","PANZERFAUST","MINE":
@@ -259,10 +259,10 @@ func update_pulses():
 		else:
 			effect.wave.material_override.set_shader_parameter("progress",progress)
 
-func emit_area(r,kind,duration):
+func emit_area(r,kind,duration,slowed := {}):
 	weapon_id = (weapon_id+1)%65536
 	weapons.append({"uid":weapon_id,"rocket":false,"homing":false,"direction":1,
-		"area":kind,"node":weapon_model(false,false,kind),"s":r.distance-3.0,
+		"area":kind,"slowed":slowed,"node":weapon_model(false,false,kind),"s":r.distance-3.0,
 		"x":r.x,"owner":r,"ttl":duration})
 
 func update_area(w):
@@ -285,7 +285,10 @@ func update_area(w):
 			if d>0 and d<FLAME_RANGE*w.size and dx<flame_width(d):
 				strike(r,w.owner)
 		elif absf(d)<3*w.size and dx<2.2*w.size:
-			strike(r,w.owner)
+			# One penalty across the whole trail, even if clouds overlap.
+			if r.guard<=0 and r.immune<=0 and not w.slowed.has(r.slot):
+				r.speed *= 0.72
+				w.slowed[r.slot] = true
 
 func flame_width(distance):
 	return 0.85+distance*0.12
@@ -385,7 +388,7 @@ func update_items(dt):
 		var trail = trails[r]
 		trail.delay -= dt
 		if trail.delay<=0:
-			emit_area(r,CLOUD,4.0)
+			emit_area(r,CLOUD,4.0,trail.slowed)
 			trail.left -= 1
 			trail.delay += 0.32
 		if trail.left==0 or r.finished>=0:

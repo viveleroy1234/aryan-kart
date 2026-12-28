@@ -228,6 +228,8 @@ func run() -> void:
 		r.drive(0.1, {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
 	r.drive(0.016, {"steer":0.0,"gas":1.0,"brake":0.0,"drift":false,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
 	check(r.boost > 0 and r.vril==0, "mini-turbo without Vril")
+	# This drive-only fixture skips update(), where the entry hop lands.
+	r.air.reset(r)
 	r.boost = 0
 	var held = {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"reset":false,"look":false}
 	for j in 35:
@@ -317,6 +319,13 @@ func run() -> void:
 	target.spin = 0
 	target.immune = 0
 	target.x = human.x
+	target.distance = human.distance-3
+	target.speed = 25
+	var slowed = {}
+	for i in 2:
+		race.emit_area(human,race.CLOUD,4.0,slowed)
+		race.update_area(race.weapons.back())
+	check(is_equal_approx(target.speed,18.0) and target.spin==0 and target.immune==0,"gas slows once without stun")
 	race.emit_area(human,race.FLAME,2.4)
 	var flame = race.weapons.back()
 	target.distance = human.distance+22.1
