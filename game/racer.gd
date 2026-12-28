@@ -89,7 +89,7 @@ func _init(index: int,local: bool,kart):
 	human = local
 	model = kart
 	if kart:
-		inward = kart.vehicle_id in [4,6,7]
+		inward = Vehicles.inward(kart.vehicle_id)
 		var stats = Vehicles.stats(kart.vehicle_id)
 		dimensions = Vehicles.dimensions(kart.vehicle_id)
 		top_speed += (stats.x-3)*0.035

@@ -226,6 +226,7 @@ func footer(a,b):
 
 func vehicle_stats(id,x,y):
 	var stats = Kart.Vehicles.stats(id)
+	label("INWARD DRIFT" if Kart.Vehicles.inward(id) else "OUTWARD DRIFT",x+509,y+83,16,CYAN,1)
 	for i in 4:
 		var left = x+(i%2)*272
 		var top = y+(i/2)*37
@@ -281,15 +282,15 @@ func guide():
 	label("HOW TO PLAY",82,135,56,WHITE,0,0.16)
 	label("SOLO CAN USE EITHER KEY SET",1178,119,20,GOLD,1)
 	var rows = [["ACTION","GAMEPAD","P1 KEYS","P2 KEYS"],["Steer","Left stick / D-pad","A  /  D","Left  /  Right"],
-		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Drift","RB","L Shift/Space","R Shift/K"],
+		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Hop / Drift / Trick","RB","L Shift/Space","R Shift/K"],
 		["Use item","X","E","Ctrl"],["Recover","R stick click","R","Backspace"],["Look behind","LB","Q","Slash"],["Pause","Start","Esc  /  P","Esc  /  P"]]
 	for i in rows.size():
 		var y = 158+i*40
 		rect(86,y,1094,39,Color("223452") if i%2 else Color("192742"))
 		for j in 4:
 			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
-	label("Hold drift while turning. Release when the bar fills for a boost.",88,564,20,CYAN,0,0,true)
-	label("Accelerate on 1 for a launch boost. Collect glowing boxes and use items to pass rivals.",88,601,18,WHITE,0,0,true)
+	label("Steer and hold to drift. Release on blue, orange or purple sparks for a turbo.",88,564,20,CYAN,0,0,true)
+	label("Tap to hop over rough ground. Tap again while rising to trick for 35 Vril on landing.",88,601,18,WHITE,0,0,true)
 	label("Hold look behind to fire %s or %s backwards."%[game.admin.display("EVIL EYE"),game.admin.display("PANZERFAUST")],88,636,18,WHITE,0,0,true)
 	footer("ESC   /   B     Back","F11     Toggle fullscreen")
 
@@ -424,8 +425,8 @@ func hud(i):
 	for segment in 20:
 		slash(304+segment*9,bottom-37,7,18,CYAN if r.vril>segment*5 else Color("354166"),3)
 	if r.slide!=0 or r.boost>0 or r.guard>0 or r.draft>0.35:
-		var value = r.charge/1.82
-		var title = "DRIFT"
+		var value = r.charge/r.TIERS[2]
+		var title = "RELEASE!" if r.charge>2.25 else "DRIFT"
 		var meter_color = r.drift_color() if r.slide!=0 else CYAN
 		if r.boost>0:
 			title = "SUPER BOOST" if r.super_boost>0 else "BOOST"

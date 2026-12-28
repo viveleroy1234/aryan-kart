@@ -20,6 +20,9 @@ const LABELS = ["Speed","Accel","Handling","Weight"]
 static func valid(id):
 	return typeof(id) in [TYPE_INT,TYPE_FLOAT] and id>=1 and id<MODELS.size() and int(id)==id
 
+static func inward(id: int) -> bool:
+	return id in [4,6,7]
+
 static func title(id: int):
 	return MODELS[id].TITLE
 
