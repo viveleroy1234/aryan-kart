@@ -462,7 +462,7 @@ func rows():
 				list.append([("Resend " if sent.has(id) else "Invite ")+peers[id].name,id,"invite"])
 	if not net or joined:
 		list.append(["Pick driver","","pick"])
-		list.append(["Kart",Kart.Vehicles.title(game.vehicles[0]),"kart"])
+		list.append(["Kart",game.admin.vehicle_name(game.vehicles[0]),"kart"])
 	list.append(["Sound","On" if game.sound.enabled else "Off","sound"])
 	if game.course==game.Circuit.FIUME:
 		list.append(["Fiume audio","Futurismo" if game.sound.futurismo else "English","mix"])

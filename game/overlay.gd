@@ -122,7 +122,7 @@ func admin_menu():
 		label("ARROWS / DRAG  MOVE     +/- OR LB/RB  ZOOM     R / X  ROTATE",640,635,21,WHITE,0.5)
 		footer("ENTER / A   SAVE FACE","ESC / B   CANCEL")
 		return
-	label("< DRIVERS >" if a.page==a.drivers else "< POWER-UP NAMES >",1110,83,24,CYAN,1)
+	label("< DRIVERS >" if a.page==a.drivers else ("< VEHICLES >" if a.page==a.vehicles else "< POWER-UP NAMES >"),1110,83,24,CYAN,1)
 	for i in a.page.size():
 		var id = a.page[i]
 		var y = 110+i*(41 if a.page==a.drivers else 49)
@@ -130,6 +130,8 @@ func admin_menu():
 		bevel(160,y,950,38 if a.page==a.drivers else 46,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
 			draw_texture_rect(stock_icon(i),Rect2(178,y,38,38),false)
+		elif a.page==a.vehicles:
+			label("%02d"%(i+1),183,y+31,21,CYAN)
 		else:
 			item_icon(id,178,y-2)
 		label(id,260,y+32,21,PALE)
@@ -255,7 +257,7 @@ func setup():
 	bevel(660,500,594,148,Color("15266a"))
 	if list[game.cursor][0].ends_with(" kart"):
 		var id = game.vehicles[1 if list[game.cursor][0]=="P2 kart" else 0]
-		label(Kart.Vehicles.title(id),689,544,30,GOLD,0,0.12)
+		label(game.admin.vehicle_name(id),689,544,30,GOLD,0,0.12)
 		vehicle_stats(id,690,569)
 		footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE KART")
 		return
@@ -545,7 +547,7 @@ func lobby():
 	checks(58,38,10,12,RED)
 	arcade("LAN PARTY",53,129,57,GOLD,0,0.13)
 	label(lan.public_name(),655,34,21,CYAN)
-	label(Kart.Vehicles.title(game.vehicles[0]),1252,34,21,GOLD,1)
+	label(game.admin.vehicle_name(game.vehicles[0]),1252,34,21,GOLD,1)
 	var list = lan.rows()
 	game.cursor = clampi(game.cursor,0,list.size()-1)
 	var start = maxi(0,game.cursor-7)
@@ -584,7 +586,7 @@ func lobby():
 				else:
 					draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[profile.kart_color])
 				status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAIT")
-				label(Kart.Vehicles.title(member.vehicle),x+38,y+31,13,PALE)
+				label(game.admin.vehicle_name(member.vehicle),x+38,y+31,13,PALE)
 			else:
 				status = "FREE" if member.free else "BUSY"
 				draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[member.paint])

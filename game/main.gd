@@ -213,9 +213,9 @@ func rows() -> Array:
 			var is_gp = mode==1
 			var list = [["Start cup" if is_gp else "Start race"],["Mode",MODES[mode]],
 				["Cup" if is_gp else "Track",Circuit.CUP if is_gp else Circuit.NAMES[course]],
-				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",Vehicles.title(vehicles[0])]]
+				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",admin.vehicle_name(vehicles[0])]]
 			if humans==2:
-				list.append(["P2 kart",Vehicles.title(vehicles[1])])
+				list.append(["P2 kart",admin.vehicle_name(vehicles[1])])
 			for i in humans:
 				list.append(["P%d paint"%(i+1),Kart.NAMES[paint[i]]])
 			if humans==2:

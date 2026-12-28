@@ -126,6 +126,16 @@ func admin_checks(game):
 	admin.names.clear()
 	admin.load_names()
 	check(admin.display("MONSTER")=="YELLOW","power-up rename survives reload")
+	pad.button_index = JOY_BUTTON_DPAD_LEFT
+	game._input(pad)
+	check(admin.page==admin.vehicles,"vehicle names page")
+	pad.button_index = JOY_BUTTON_A
+	game._input(pad)
+	admin.buffer = "SILVER BULLET"
+	pad.button_index = JOY_BUTTON_START
+	game._input(pad)
+	admin.load_names()
+	check(admin.vehicle_name(1)=="SILVER BULLET","vehicle rename survives reload")
 	pad.button_index = JOY_BUTTON_B
 	game._input(pad)
 	check(not admin.active and not game.controls.blocked,"controller closes admin")
