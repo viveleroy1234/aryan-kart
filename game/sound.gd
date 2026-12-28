@@ -6,7 +6,7 @@ const DEFAULT_MUSIC = "res://music.mp3"
 const HYPERBOREA_MUSIC = "res://Svetovid.mp3"
 const WARSAW_MUSIC = "res://warsaw_chopin.mp3"
 const FIUME_MUSIC = "res://fiume.mp3"
-const FUTURISMO = "res://futurismo.mp3"
+const FUTURISMO = "res://futurismo.wav"
 var futurismo := false
 const VOICE_COUNT = 7
 const MUSIC_BUS = "Music"
@@ -73,7 +73,12 @@ func select_music(fiume: bool,hyperborea := false,warsaw := false):
 			if path!=DEFAULT_MUSIC:
 				select_music(false)
 			return
-		song.loop = true
+		if song is AudioStreamWAV:
+			song.loop_begin = 0
+			song.loop_end = roundi(song.get_length()*song.mix_rate)
+			song.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		else:
+			song.loop = true
 		_songs[path] = song
 	stop_story()
 	_current = path
@@ -82,14 +87,15 @@ func select_music(fiume: bool,hyperborea := false,warsaw := false):
 	_restore_music_volume()
 	_sync_music()
 
-func _read_song(path: String) -> AudioStreamMP3:
+func _read_song(path: String) -> AudioStream:
 	# Play.cmd can launch a fresh checkout before the editor imports assets.
-	var song: AudioStreamMP3
 	if ResourceLoader.exists(path):
-		song = load(path) as AudioStreamMP3
-	elif FileAccess.file_exists(path):
-		song = AudioStreamMP3.load_from_file(path)
-	return song
+		return load(path) as AudioStream
+	if not FileAccess.file_exists(path):
+		return null
+	if path.get_extension()=="wav":
+		return AudioStreamWAV.load_from_file(path)
+	return AudioStreamMP3.load_from_file(path)
 
 func _load_music():
 	var audio_test = OS.get_cmdline_user_args().has("--audio-test")

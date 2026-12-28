@@ -68,7 +68,9 @@ func run():
 	sound.select_music(true)
 	sound.begin_story()
 	sound.story_chapter(0)
-	check(sound._current==sound.FUTURISMO and sound._music.stream.loop,"Italian mix selected")
+	var italian = sound._music.stream as AudioStreamWAV
+	check(sound._current==sound.FUTURISMO and italian and italian.loop_mode==AudioStreamWAV.LOOP_FORWARD,"Italian mix selected")
+	check(italian and italian.format==AudioStreamWAV.FORMAT_16_BITS and italian.stereo and italian.mix_rate==44100 and abs(italian.get_length()-78.065)<0.001,"Full stereo Italian mix")
 	check(not sound._narrator.playing,"No second narrator over the Italian mix")
 	capture.clear_buffer()
 	AudioServer.add_bus_effect(bus,capture)
