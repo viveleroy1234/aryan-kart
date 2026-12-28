@@ -121,6 +121,12 @@ func build(t):
 		flush()
 		tower(t.at(1222,side*23),0.87,0)
 		flush()
+	# Keep one local-space copy for the smaller moving herd on the road.
+	g.frame = Transform3D.IDENTITY
+	mammoth()
+	var calf = g.finish(t)
+	t.mammoth_mesh = calf.mesh
+	calf.free()
 	# Mammoths and sleds follow the packed snow beside the opening straight.
 	for i in 7:
 		g.frame = t.pose(18+i*19,14.4,-0.34).rotated_local(Vector3.UP,PI)

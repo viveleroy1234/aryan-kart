@@ -92,36 +92,53 @@ func make_targets():
 	var total = mini(64-pickups.size(),clampi(roundi(track.length/145),6,16))
 	if total<=0:
 		return
-	var models = []
-	var material = ShaderMaterial.new()
-	material.shader = preload("res://crowd.gdshader")
 	for i in total:
 		var s = track.length*(i+0.5)/total
 		for box in track.boxes:
 			if absf(track.gap(s,box.x))<15:
 				s = box.x+18
-		if i<4:
-			var g = Geo.new()
-			track.Prison.person(g,i)
-			var model = g.finish(self)
-			models.append(model.mesh)
-			model.free()
-		var mesh = track.Prison.animated_crowd(models[i%4],material,1)
-		mesh.visibility_range_end = 185
-		mesh.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
-		mesh.multimesh.set_instance_color(0,Color.WHITE)
-		# Vary tempo, phase and gesture without consuming the race RNG.
-		mesh.multimesh.set_instance_custom_data(0,Color(fposmod(i*0.618,1),fposmod(i*0.37,1),(i%4+0.5)/4,1))
+		var mesh = target_model(i)
 		add_child(mesh)
 		pickups.append({"node":mesh,"p":Vector2(s,0),"cooldown":0.0,"phase":i*2.4,"mark":null,
 			"rate":0.78+0.09*(i%4),"origin":track.center(s),"right":track.right(s)})
 		mesh.transform = track.pose(s).scaled_local(Vector3.ONE*1.14)
+		move_target(pickups.back())
+
+func target_model(i):
+	if track.mall:
+		# Duplicate the promenade rig, sharing its meshes and clothing.
+		return track.mall.walkers[i%track.mall.walkers.size()].pivot.duplicate()
+	if track.mammoth_mesh:
+		var calf = MeshInstance3D.new()
+		calf.mesh = track.mammoth_mesh
+		calf.material_override = StandardMaterial3D.new()
+		calf.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		calf.material_override.vertex_color_use_as_albedo = true
+		calf.material_override.vertex_color_is_srgb = true
+		calf.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+		calf.visibility_range_end = 185
+		return calf
+	var group = track.spectator_groups[i%track.spectator_groups.size()]
+	var mesh = track.Prison.animated_crowd(group.multimesh.mesh,group.material_override,1)
+	mesh.visibility_range_end = 185
+	mesh.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
+	mesh.multimesh.set_instance_color(0,Color.WHITE)
+	mesh.multimesh.set_instance_custom_data(0,Color(fposmod(i*0.618,1),fposmod(i*0.37,1),(i%4+0.5)/4,1))
+	return mesh
 
 func move_target(target):
 	# Derive both hit position and rendering from the shared race clock.
 	var offset = 8.0*sin(clock*target.rate+target.phase)
 	target.p.y = offset
 	target.node.position = target.origin+target.right*offset
+	if track.mall or track.mammoth_mesh:
+		var direction = cos(clock*target.rate+target.phase)
+		var heading = -1.53*clampf(direction*5,-1,1)
+		var stride = clock*10+target.phase
+		if track.mall:
+			track.mall.Walker.animate(target.node,stride)
+		var size = 1.14 if track.mall else 0.43
+		target.node.basis = (track.pose(target.p.x).basis*Basis(Vector3.UP,heading)*Basis(Vector3.BACK,sin(stride)*0.035)).scaled(Vector3.ONE*size)
 
 func set_pickup_visible(box,show_box):
 	if box.node.visible==show_box:

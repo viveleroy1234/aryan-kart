@@ -389,6 +389,7 @@ func spectators():
 			crowd.multimesh.set_instance_custom_data(j,Color(track.rng.randf(),track.rng.randf(),track.rng.randf(),1))
 		model.free()
 		track.add_child(crowd)
+		track.spectator_groups.append(crowd)
 
 static func animated_crowd(mesh,material,count):
 	var crowd = MultiMeshInstance3D.new()

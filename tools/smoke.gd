@@ -154,7 +154,14 @@ func moving_target_checks(race):
 	if targets.is_empty():
 		return
 	var target = targets[0]
-	check(target.node is MultiMeshInstance3D and target.node.material_override.shader==preload("res://crowd.gdshader"),"obstacles use spectator gestures")
+	var track = race.track
+	if track.mall:
+		check(target.node.get_child(0).mesh==track.mall.walkers[0].pivot.get_child(0).mesh,"shopper obstacle")
+	elif track.mammoth_mesh:
+		check(target.node.mesh==track.mammoth_mesh,"mammoth obstacle")
+	else:
+		var group = track.spectator_groups[0]
+		check(target.node.multimesh.mesh==group.multimesh.mesh and target.node.material_override==group.material_override,"crowd obstacle matches stands")
 	check(target.mark==null,"no road mark before impact")
 	var driver = race.racers[0]
 	driver.distance = target.p.x
@@ -200,6 +207,8 @@ func run() -> void:
 		game.mode = 0
 		game.laps = 1
 		game.begin(false)
+		if i==game.Circuit.FIUME:
+			check(game.race.pickups.size()==game.track.boxes.size(),"Fiume has no obstacles")
 		if i==game.Circuit.HYPERBOREA:
 			check(game.track.find_children("*","Label3D",true,false).is_empty(),"no text above Hyperborea")
 			for pad in game.track.pads:
@@ -251,7 +260,7 @@ func run() -> void:
 	game.mode = 3
 	game.setup(2)
 	game.laps = 1
-	for course in [game.Circuit.MALL,game.Circuit.WARSAW,game.Circuit.HYPERBOREA]:
+	for course in [game.Circuit.PRISON,game.Circuit.MALL,game.Circuit.WARSAW,game.Circuit.HYPERBOREA]:
 		game.course = course
 		game.begin(false)
 		moving_target_checks(game.race)

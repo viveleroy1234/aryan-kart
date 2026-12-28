@@ -248,6 +248,7 @@ func spectators(sites):
 			crowd.multimesh.set_instance_color(j,Color.WHITE)
 			crowd.multimesh.set_instance_custom_data(j,Color(rng.randf(),rng.randf(),rng.randf(),1))
 		track.add_child(crowd)
+		track.spectator_groups.append(crowd)
 
 func build(circuit):
 	track = circuit

@@ -6,8 +6,6 @@ const SKINS = [Color("ffcea4"),Color("aa6041"),Color("e39864"),Color("ffd6bc")]
 const HAIR = [Color("451f20"),Color("201734"),Color("ffb735"),Color("90352d")]
 const DRESS = [Color("ee377b"),Color("9b64e8"),Color("248ad9"),Color("ff8133"),Color("21c5ae"),Color("ec3d4d")]
 var pivot
-var body
-var legs = []
 var start
 var lane
 var phase
@@ -70,13 +68,11 @@ static func populate(mall):
 		walker.pivot = Node3D.new()
 		mall.add_child(walker.pivot)
 		var look = looks[(i*5)%looks.size()]
-		walker.body = look[0].duplicate()
-		walker.pivot.add_child(walker.body)
+		walker.pivot.add_child(look[0].duplicate())
 		for side in [-1,1]:
 			var leg = look[1].duplicate()
 			leg.position = Vector3(0.15*side,0.55,0)
 			walker.pivot.add_child(leg)
-			walker.legs.append(leg)
 		walker.step(t,0)
 		mall.walkers.append(walker)
 	for look in looks:
@@ -89,7 +85,11 @@ func step(track,dt):
 	var s = start+pingpong(phase,16)-8
 	var frame = track.pose(s,lane,0.0)
 	pivot.transform = Transform3D(Basis.looking_at(Vector3(frame.basis.z.x,0,frame.basis.z.z)*(1 if phase<16 else -1)),frame.origin)
-	body.position.y = absf(sin(stride))*0.064
-	body.rotation.z = cos(stride)*0.045
-	legs[0].rotation.x = sin(stride)*0.48
-	legs[1].rotation.x = -legs[0].rotation.x
+	animate(pivot,stride)
+
+static func animate(rig,cycle):
+	var body = rig.get_child(0)
+	body.position.y = absf(sin(cycle))*0.064
+	body.rotation.z = cos(cycle)*0.045
+	rig.get_child(1).rotation.x = sin(cycle)*0.48
+	rig.get_child(2).rotation.x = -sin(cycle)*0.48

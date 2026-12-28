@@ -59,6 +59,8 @@ var bounds: Rect2
 var minimap := PackedVector2Array()
 var pads = []
 var mall
+var spectator_groups = []
+var mammoth_mesh: Mesh
 var boxes = []
 var rng := RandomNumberGenerator.new()
 var palette = []
