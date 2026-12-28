@@ -217,17 +217,26 @@ func spectators(sites):
 	material.shader = preload("res://crowd.gdshader")
 	material.set_shader_parameter("subdued",true)
 	var groups = [[],[],[],[],[],[]]
+	var spots = []
 	for site in sites:
 		var side = site.y
-		for j in 6:
-			var s = site.x+(j-2.5)*2.65
+		for j in 4:
+			var s = site.x+(j-1.5)*5.35
 			var from_line = track.gap(s,0)
 			if from_line>-80 and from_line<110 and absf(wrapf(from_line,-12.5,12.5))<1.6:
 				continue
 			var pos = track.at(s,side*12.25,-0.15)
+			# Check actual spacing on the inside of curves.
+			if not spots.is_empty() and spots.back().origin.distance_to(pos)<4.5:
+				continue
 			var facing = Basis.looking_at(track.right(s)*side).rotated(Vector3.UP,side*rng.randf_range(0.25,0.53))
-			var size = rng.randf_range(1.23,1.39)
-			groups[rng.randi_range(0,groups.size()-1)].append(Transform3D(facing.scaled(Vector3.ONE*size),pos))
+			spots.append(Transform3D(facing,pos))
+	# Sample the entire lap evenly, leaving gaps between small groups.
+	var count = mini(213,spots.size())
+	for i in count:
+		var pose = spots[floori((i+0.5)*spots.size()/count)]
+		var size = rng.randf_range(1.23,1.39)
+		groups[rng.randi_range(0,groups.size()-1)].append(pose.scaled_local(Vector3.ONE*size))
 	g.frame = Transform3D.IDENTITY
 	for i in groups.size():
 		civilian(i)
@@ -270,7 +279,7 @@ func build(circuit):
 			var mesh = g.finish(track,165)
 			if i%4==(1 if side==1 else 3):
 				fire(mesh,g.frame*Vector3(0,1.3,4.5))
-			elif i%4==(0 if side==1 else 2) and absf(track.bend(s))<0.018:
+			elif absf(track.bend(s))<0.018:
 				sites.append(Vector2(s,side))
 	# Generate spectators last so their variation never moves the ruins or fires.
 	spectators(sites)
