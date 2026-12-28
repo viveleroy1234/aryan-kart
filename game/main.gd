@@ -392,6 +392,10 @@ func _input(event):
 	if event is InputEventKey and event.pressed and event.keycode==KEY_C and state in ["home","setup"] and not event.echo:
 		creator.open(1 if rows()[cursor][0].begins_with("P2 ") else 0)
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F3 and lan.playing:
+		lan.diagnostics = not lan.diagnostics
+		lan.last_render = 0
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F6 and state=="race" and course==Circuit.FIUME:
 		sound.futurismo = not sound.futurismo
 		sound.select_music(true)

@@ -29,6 +29,8 @@ var playback = Playback.new()
 const Racer = preload("res://racer.gd")
 var tick := 0
 var newest := -1
+var frames_used := 0
+var merged := 0
 var ticks_without_frame := 0
 var pending = []
 var ack_lag = []
@@ -254,6 +256,7 @@ func receive(lan,id,data: PackedByteArray):
 	if newest>=0:
 		var variance = absf((tick-last_arrival)-(seq-newest))
 		jitter = lerpf(jitter,minf(variance,8),0.18 if variance>jitter else 0.035)
+	frames_used += 1
 	last_arrival = tick
 	newest = seq
 	ticks_without_frame = 0

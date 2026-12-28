@@ -68,6 +68,11 @@ func _draw():
 		"race","pause","results":
 			for i in game.humans:
 				hud(i)
+			if game.state=="race" and game.lan.playing and game.lan.diagnostics:
+				var lines = game.lan.stats_lines
+				rect(891,78,361,18+lines.size()*23,GLASS)
+				for j in lines.size():
+					label(lines[j],906,103+j*23,16,CYAN if j==0 else WHITE)
 			if game.humans==2:
 				rect(0,358,1280,4,NIGHT)
 			if game.state=="pause":

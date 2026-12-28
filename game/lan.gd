@@ -38,6 +38,12 @@ var saved = []
 var motion = Motion.new()
 var round_id := 0
 var enabled := true
+var diagnostics := false
+var stats_lines = []
+var last_stats := 0
+var last_render := 0
+var frame_peak := 0
+var last_count := 0
 
 func _ready():
 	if not enabled:
@@ -185,6 +191,7 @@ func begin_host():
 	members[1] = avatar()
 	ready_flags[1] = true
 	refresh_grid()
+	net.peer_connected.connect(configure_link)
 	net.peer_disconnected.connect(disconnected)
 	return true
 
@@ -214,7 +221,22 @@ func accept(id):
 	deadline = game.t+8
 	game.cursor = 0
 
+# Large reliable portrait transfers and synchronous track loads temporarily
+# inflate ENet's RTT. Do not let their ACKs throttle the next race to zero.
+func configure_link(id, racing := false):
+	var peer = net.get_peer(id)
+	if peer:
+		peer.throttle_configure(1500,8,1 if racing else 0)
+		peer.ping_interval(250 if racing else 500)
+
+func configure_links(racing: bool):
+	for id in grid:
+		if id!=self_id and (host or id==1):
+			configure_link(id,racing)
+
 func connected(id):
+	if id==1:
+		configure_link(id)
 	if id==1 and not host:
 		self_id = net.get_unique_id()
 		send(1,["join",join_key,avatar()])
@@ -413,7 +435,37 @@ func handle(id,p):
 			if playing:
 				end_local()
 
+func sample_stats():
+	var now = Time.get_ticks_msec()
+	if last_render:
+		frame_peak = maxi(frame_peak,now-last_render)
+	last_render = now
+	if now-last_stats<1000:
+		return
+	var count = motion.tick if host else motion.frames_used+motion.merged
+	var rate = roundi(1000.0*(count-last_count)/maxi(1,now-last_stats))
+	last_count = count
+	last_stats = now
+	var rtt = 0
+	for id in grid:
+		if id!=self_id and (host or id==1):
+			var peer = net.get_peer(id)
+			if peer:
+				rtt = maxi(rtt,roundi(peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)))
+	stats_lines = ["%s   %d FPS   PEAK %d MS"%["HOST" if host else "GUEST",Engine.get_frames_per_second(),frame_peak],
+		"%s RTT %d MS   %s %d/S"%["MAX" if host else "NET",rtt,"TICKS" if host else "UPDATES",rate]]
+	frame_peak = 0
+	if host:
+		stats_lines.append("RECOVERED %d   TRIMMED %d"%[motion.recovered_inputs,motion.skipped_inputs])
+	else:
+		var ms = 1000.0/Engine.physics_ticks_per_second
+		stats_lines.append("MERGED %d"%motion.merged)
+		stats_lines.append("BUFFER %d MS   JITTER %d MS"%[motion.playback.delay*ms,motion.jitter*ms])
+		stats_lines.append("COAST %d   CORRECTION %.2f M"%[motion.playback.ahead_ticks,motion.correction.length()])
+
 func _process(_dt):
+	if playing and diagnostics and net and motion and game.state=="race":
+		sample_stats()
 	if not port or not game:
 		return
 	discover()
@@ -437,6 +489,8 @@ func poll():
 		if packet[0]!=91: # Lobby messages are JSON arrays beginning with '['.
 			if playing and game.state=="race":
 				if not host and id==1 and packet[0]==Motion.FRAME and packet.size()>=Motion.HEADER and packet.decode_u32(1)==round_id:
+					if not latest.is_empty():
+						motion.merged += 1
 					if latest.is_empty() or packet.decode_u32(5)>latest.decode_u32(5):
 						latest = packet
 				else:
@@ -556,10 +610,16 @@ func action(cmd):
 				sent.clear()
 				round_id += 1
 				broadcast(["start",round_id,game.Race.SPEED[game.speed_class],game.assist])
+				net.host.flush()
 				start_local()
 
 func start_local():
 	playing = true
+	last_stats = Time.get_ticks_msec()
+	last_render = 0
+	last_count = 0
+	frame_peak = 0
+	stats_lines.clear()
 	loaded.clear()
 	inputs.clear()
 	motion = Motion.new()
@@ -572,6 +632,8 @@ func start_local():
 var portrait_changed = false
 
 func end_local():
+	if net and joined:
+		configure_links(false)
 	playing = false
 	motion = null
 	game.sound.silence()
@@ -625,5 +687,8 @@ func physics(dt):
 			game.results()
 	else:
 		motion.advance(self,dt)
+	# Re-enable congestion response once loading acknowledgements have drained.
+	if motion.tick==90:
+		configure_links(true)
 	# Submit this tick now instead of waiting for the next poll.
 	net.host.flush()

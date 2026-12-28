@@ -23,6 +23,7 @@ func run():
 	game.creator.saved_path = "user://lan-sandbox-drivers.cfg"
 	root.add_child(game)
 	game.sound.enabled = OS.get_cmdline_user_args().has("--audio-test")
+	game.sound.futurismo = host
 	var driver = game.profiles[0]
 	driver.custom = true
 	driver.nickname = "FOX" if host else "BEAR"
@@ -38,6 +39,7 @@ func run():
 	elif host and OS.get_cmdline_user_args().has("--hyperborea"):
 		game.course = game.Circuit.HYPERBOREA
 	game.lan.open()
+	game.lan.diagnostics = true
 	began = Time.get_ticks_msec()
 	while Time.get_ticks_msec()-began<24000:
 		await process_frame
@@ -85,10 +87,20 @@ func run():
 				stage = 3
 		elif stage==3 and l.playing and game.race.clock>1.0:
 			if fiume and OS.get_cmdline_user_args().has("--audio-test"):
-				if game.sound._current!=game.sound.FIUME_MUSIC or not game.sound._music.playing or not game.sound._story_played.has(0):
+				var mix = game.sound.FUTURISMO if host else game.sound.FIUME_MUSIC
+				if game.sound._current!=mix or not game.sound._music.playing or game.sound._story_played.has(0)==host:
 					push_error("Missing Fiume music or local narration on LAN")
 					quit(1)
 					return
+			if not host and l.motion.frames_used+l.motion.merged<l.motion.tick*0.80:
+				push_error("Snapshots throttled during an unloaded loopback race")
+				quit(1)
+				return
+			if l.stats_lines.size()<3:
+				push_error("Missing live LAN stats")
+				quit(1)
+				return
+			print(l.stats_lines," throttle ",l.net.get_peer(l.grid[1]).get_statistic(ENetPacketPeer.PEER_PACKET_THROTTLE), " tick ",l.motion.tick," frames ",l.motion.frames_used)
 			var rival = game.race.racers[1]
 			if rival.distance<=start_distance+3 or not rival.model.driver.has_node("Face"):
 				push_error("Missing remote input or face")

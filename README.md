@@ -36,7 +36,9 @@ The Windows build writes `powerups.json` beside the executable. Running from God
 2. Select **Invite** next to an available player. On the other PC, open **LAN party**, choose **Join**, then **Ready**.
 3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–8 human drivers, one per PC. Drive through a box and press **E** or **X** to use an item. If a driver leaves mid-race, the race ends for everyone.
 
-All PCs need the same version. The host decides collisions, item pickups and results. Guests simulate their own steering immediately, correct it against host updates and interpolate other karts between updates.
+Update both PCs for 60 Hz race snapshots and recovery of missed steering and button inputs. Compatible older peers can still connect at 30 Hz. The host decides collisions, item pickups and results. Guests simulate their own steering immediately, correct it against host updates and interpolate other karts between updates.
+
+Press **F3** during a LAN race to check performance. **PEAK** shows the longest frame in the last sample. **RTT** is the ENet round-trip estimate (the highest peer on the host). Compare host **TICKS** and guest **UPDATES** per second. A healthy updated pair should average close to 60 on both. Guests count all arriving snapshots, including those combined in one tick (**MERGED**). They also show playback delay, arrival jitter, cumulative ticks extrapolated (**COAST**) and the current position correction. Hosts show recovered and trimmed inputs. If both rates fall, check the host's frame times first. If only guest updates drop, check the connection and guest frame times.
 
 While the game is open, it announces your driver name, short session ID, kart color and availability on the local network. Lobby members also receive your driver's appearance and 48 × 54 pixel portrait. Your original photo and editable copy stay on your PC.
 
