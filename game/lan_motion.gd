@@ -266,7 +266,6 @@ func advance(lan,dt):
 	r.distance += correction.x
 	r.angle = clampf(r.angle+heading_error,-0.69,0.69)
 	r.x = clampf(r.x+correction.y,-r.rail,r.rail)
-	r.height = sin(r.hop/0.28*PI)*0.37
 	r.model.transform = race.track.pose(r.distance,r.x)
 	interpolate(race,dt)
 	for w in projectiles.values():
@@ -343,5 +342,4 @@ func interpolate(race,dt):
 				r.distance = advanced+clampf(error*(1-exp(-dt*18)),-dt*16,dt*16)
 			r.x = clampf(move_toward(r.x,pose.y,dt*24),-r.rail,r.rail)
 			r.angle = clampf(pose.z,-0.69,0.69)
-		r.height = sin(r.hop/0.28*PI)*0.37
 		r.model.transform = race.track.pose(r.distance,r.x)

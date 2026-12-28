@@ -55,6 +55,7 @@ var length: float
 var bounds: Rect2
 var minimap := PackedVector2Array()
 var pads = []
+var ramps = []
 var boxes = []
 var rng := RandomNumberGenerator.new()
 var palette = []
@@ -101,6 +102,9 @@ func setup(index: int, data):
 		for i in count:
 			add_boxes(length*(i+0.29)/count)
 			pads.append(Vector2(length*(i+0.73)/count,3.8 if i%2 else -3.8))
+	# Offer a jump line opposite alternate turbo strips.
+	for j in range(0,pads.size(),2):
+		ramps.append(Vector2(pads[j].x,-pads[j].y))
 	make_sky()
 	build_road()
 
@@ -244,6 +248,8 @@ func build_road():
 			g.finish(self,365.0)
 	if g.vertices.size():
 		g.finish(self,365.0)
+	for ramp in ramps:
+		draw_ramp(ramp)
 	for pad in pads:
 		for j in range(-3,3):
 			var a = pad.x+j*1.35
@@ -270,6 +276,21 @@ func build_road():
 		add_child(foliage)
 	start_line()
 	g.finish(self)
+
+func draw_ramp(ramp):
+	var s = ramp.x
+	var x = ramp.y
+	for side in [-1,1]:
+		var edge = x+side*2.8
+		var a = at(s-5.5,edge,0.06)
+		var b = at(s,edge,0.48)
+		g.quad(a,b,at(s,x,0.48),at(s-5.5,x,0.06),Color("273967"))
+		g.tri(a,b,at(s,edge,0.01),Color("1697c4"))
+		g.quad(b,at(s,x,0.48),at(s,x,0.01),at(s,edge,0.01),Color("55ddff"))
+		for j in 3:
+			var t = j*1.52
+			var h = 0.10+t*0.42/5.5
+			g.quad(at(s-5.5+t,edge,h),at(s-4.45+t,x,h+0.08),at(s-3.85+t,x,h+0.126),at(s-4.9+t,edge,h+0.046),Color("47eaff") if j!=1 else Color.WHITE)
 
 func decorate(s: float,side: int):
 	var x = side*rng.randf_range(14,19)

@@ -366,7 +366,7 @@ func update_items(dt):
 			continue
 		for r in racers:
 			if box.has("phase"):
-				if r.finished<0 and r.speed>5 and absf(track.gap(r.distance,box.p.x))<1.36 and absf(r.x-box.p.y)<1.35:
+				if r.finished<0 and r.height<1.6 and r.speed>5 and absf(track.gap(r.distance,box.p.x))<1.36 and absf(r.x-box.p.y)<1.35:
 					r.speed *= 0.92
 					r.gain_vril(OBSTACLE_VRIL)
 					fx(r,"item")
@@ -424,7 +424,7 @@ func update_items(dt):
 				continue
 			var d = track.gap(r.distance,w.s)*w.direction
 			var crossed = w.rocket and d<=0 and track.gap(r.distance-r.speed*dt,old_s)*w.direction>=0 and d>-12
-			if (absf(d)<1.78 or crossed) and absf(r.x-w.x)<1.52:
+			if r.height<(1.25 if w.rocket else 0.52) and (absf(d)<1.78 or crossed) and absf(r.x-w.x)<1.52:
 				strike(r,w.owner)
 				w.ttl = 0
 				break
@@ -471,7 +471,7 @@ func separate(a,b) -> bool:
 	var gap = track.gap(b.distance,a.distance)
 	var dx = b.x-a.x
 	var size = (a.dimensions+b.dimensions)*0.5
-	if absf(dx)>=size.x or absf(gap)>16:
+	if absf(dx)>=size.x or absf(gap)>16 or absf(a.height-b.height)>1.65:
 		return false
 	# On a tight bend the inner lane covers less ground per path metre.
 	var scale_s = clampf(1.0-track.bend(a.distance+gap*0.5)*0.5*(a.x+b.x),0.2,1.8)
@@ -627,7 +627,8 @@ func view(dt: float,snap := false):
 		chord.y = 0
 		var origin = kart_pos + chord.normalized()*offset + track.right(follow_s)*(cam_x-r.x)
 		origin.y = track.center(follow_s).y + (3.85 if split else 3.64) + lifts[i]*1.65 + vehicle_lift*0.83
-		aim.y += vehicle_lift*0.30-lifts[i]*0.75
+		origin.y += r.height*0.55
+		aim.y += vehicle_lift*0.30-lifts[i]*0.75+r.height*0.4
 		aim.y += intro*(1.9 if split else 1.2)
 		var target_dir = (kart_pos-origin).normalized()
 		var aim_dir = (aim-origin).normalized()

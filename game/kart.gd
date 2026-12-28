@@ -194,7 +194,8 @@ func update_glow(dt,active):
 
 func animate(dt, r, clock):
 	update_glow(dt,r.glow_time>0 and r.boost>0)
-	shell.rotation.y = -r.visual_angle() - r.slide*(0.14 if r.inward else 0.31) + TAU*r.spin/0.85
+	shell.rotation.y = -r.visual_angle() - r.slide*(0.14 if r.inward else 0.31) + TAU*r.spin/0.85 + r.air.visual_angle
+	shell.rotation.x = clampf(r.air.vertical_velocity*0.019,-0.16,0.16) if r.air.airborne else 0.0
 	shell.rotation.z = r.steer*(vehicle.lean if vehicle else 0.045)
 	shell.position.y = r.height
 	if vehicle:

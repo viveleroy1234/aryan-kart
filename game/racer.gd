@@ -48,7 +48,14 @@ func gain_vril(amount: float):
 		super_boost = 4.0
 		turbo(4.0,"VRIL BOOST")
 var height := 0.0
-var hop := 0.0
+var air = preload("res://air.gd").new()
+var jump_pressed := false
+# Preserve the existing one-float slot for LAN snapshots and replay.
+var hop: float:
+	get:
+		return air.encode(self,was_drift)
+	set(value):
+		was_drift = air.decode(self,value)
 var push := 0.0
 var boost := 0.0
 var glow_time := 0.0
@@ -135,6 +142,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	steer = move_toward(steer,cmd.steer,dt*5.7*handling)
 	rear = cmd.look
 	if cmd.reset and not was_reset:
+		air.reset(self)
 		x = 0
 		angle = 0
 		push = 0
@@ -146,12 +154,11 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		super_boost = 0
 		notice("RECOVERED")
 	was_reset = cmd.reset
-	var pressed = cmd.drift and not was_drift
+	jump_pressed = cmd.drift and not was_drift and not cmd.reset
 	was_drift = cmd.drift
 	var can_slide = speed>12 and spin<=0 and not touching_rail and cmd.brake<0.7
-	if pressed and can_slide and absf(cmd.steer)>0.29:
+	if jump_pressed and not air.airborne and can_slide and absf(cmd.steer)>0.29:
 		slide = signf(cmd.steer)
-		hop = 0.28
 	if slide!=0:
 		if not can_slide or charge>=2.65:
 			cancel_slide()
@@ -183,7 +190,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 			turn *= 1.18
 		else:
 			turn -= slide*0.44*(1.0-smoothstep(0.0,0.37,charge))
-	turn *= handling
+	turn *= handling*(0.43 if air.airborne else 1.0)
 	if speed < 0:
 		turn = -turn
 	var centrifugal = curvature*speed*(0.84 if assist else 1.0)
@@ -223,12 +230,13 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	distance += cos(angle)*speed*dt
 
 func update(dt: float,track,place_model := true):
-	for key in ["boost","rage_time","glow_time","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
+	for key in ["boost","rage_time","glow_time","super_boost","guard","spin","immune","bump","message_time","item_delay","flash"]:
 		set(key,maxf(0,get(key)-dt))
-	height = sin(hop/0.28*PI)*0.37
+	air.step(self,dt,track,jump_pressed)
+	jump_pressed = false
 	x += push*dt
 	push = move_toward(push,0,dt*19)
-	if absf(x)>7.95 and boost<=0:
+	if absf(x)>7.95 and boost<=0 and not air.airborne:
 		speed = move_toward(speed,clampf(speed,-8,20),dt*39)
 	if absf(x)>=rail:
 		var side = signf(x)
@@ -250,7 +258,7 @@ func update(dt: float,track,place_model := true):
 	for j in track.pads.size():
 		var p = track.pads[j]
 		if absf(track.gap(distance,p.x)) < 4.1 and absf(x-p.y) < 2.7:
-			if j != last_pad and speed > 0:
+			if j != last_pad and speed > 0 and not air.airborne:
 				last_pad = j
 				turbo(1.16,"TURBO STRIP")
 		elif j == last_pad:
