@@ -13,7 +13,7 @@ var glow_alpha := 0.0
 var glow_age := 0.0
 var jets: MeshInstance3D
 var foot_sparks: Array[CPUParticles3D] = []
-var shield: Node3D
+var shield: MeshInstance3D
 var sparks: Node3D
 var driver: Node3D
 var wheels = []
@@ -36,7 +36,9 @@ func build(id: int,profile=null,choice := 1,character := 0,stock_face=null):
 	vehicle = Vehicles.MODELS[choice].new()
 	vehicle.build(self,paint)
 	rider(g,profile,paint,stock_face)
-	shield.scale = Vector3(size.x/2.28,1,size.y/3.02)
+	shield.position.y = 1.31+vehicle.seat.y*0.52
+	var radius = maxf(2.07,1.81+vehicle.seat.y*0.55)
+	shield.scale = Vector3(radius,radius,maxf(radius,size.y*0.55+0.38))
 	sparks.position.z = size.y*0.5-1.51
 
 func rider(g,profile,paint,stock_face):
@@ -57,10 +59,18 @@ func rider(g,profile,paint,stock_face):
 			make_foot_sparks(leg)
 	else:
 		make_exhaust()
-	for i in 16:
-		var rot = Basis(Vector3.UP,i*TAU/16)
-		g.box(rot*Vector3(1.66,0,0),Vector3(0.06,0.13,0.48),Color("52fbff"),rot)
-	shield = g.finish(shell)
+	shield = MeshInstance3D.new()
+	var orb = SphereMesh.new()
+	orb.radial_segments = 40
+	orb.rings = 22
+	orb.radius = 1.0
+	orb.height = 2.0
+	shield.mesh = orb
+	var field = ShaderMaterial.new()
+	field.shader = preload("res://shield.gdshader")
+	shield.material_override = field
+	shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.add_child(shield)
 	shield.hide()
 	for s in [-1,1]:
 		for k in 6:
@@ -200,8 +210,8 @@ func animate(dt, r, clock):
 		spray.position = vehicle.legs[i].transform*foot
 		spray.emitting = r.boost>0 and spray.position.y<0.38
 	shield.visible = r.guard > 0
-	shield.position.y = 0.8+0.25*sin(clock*6)
-	shield.rotation.y = clock*3
+	if shield.visible:
+		shield.material_override.set_shader_parameter("charge",r.guard)
 	sparks.visible = r.charge > 0.28
 	sparks.scale.z = 0.99+0.11*sin(clock*50)
 	for w in wheels:
