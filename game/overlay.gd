@@ -425,6 +425,7 @@ func hud(i):
 		rect(234,bottom-101,760,51,Color("152738e8"))
 		rect(234,bottom-101,5,51,GOLD)
 		label(story[0],250,bottom-81,15,GOLD)
+		label("F6  /  FUTURISMO" if game.sound.futurismo else "F6  /  ENGLISH",980,bottom-81,14,WHITE,1)
 		label(story[1],250,bottom-58,18,WHITE)
 	if r.incoming:
 		var camera = race.cameras[i]

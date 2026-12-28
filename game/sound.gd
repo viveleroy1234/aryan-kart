@@ -4,6 +4,8 @@ const RATE := 22050
 # Keep one uninterrupted loop until the selected soundtrack changes.
 const DEFAULT_MUSIC = "res://music.mp3"
 const FIUME_MUSIC = "res://fiume.mp3"
+const FUTURISMO = "res://futurismo.mp3"
+var futurismo := false
 const VOICE_COUNT = 7
 const MUSIC_BUS = "Music"
 const MENU_VOLUME_DB = -12.0
@@ -53,6 +55,8 @@ func select_music(fiume: bool):
 	if not _music:
 		return
 	var path = FIUME_MUSIC if fiume else DEFAULT_MUSIC
+	if fiume and futurismo:
+		path = FUTURISMO
 	if path==_current:
 		_sync_music()
 		return
@@ -64,6 +68,7 @@ func select_music(fiume: bool):
 			return
 		song.loop = true
 		_songs[path] = song
+	stop_story()
 	_current = path
 	_music.stop()
 	_music.stream = _songs[path]
@@ -108,6 +113,8 @@ func begin_story():
 func _restore_music_volume():
 	if _music:
 		_music.volume_db = FIUME_VOLUME_DB if _current==FIUME_MUSIC else MENU_VOLUME_DB
+		if _current==FUTURISMO:
+			_music.volume_db = -8.0
 
 func stop_story():
 	if _narrator:
@@ -123,6 +130,8 @@ func _read_voice(index: int) -> AudioStreamOggVorbis:
 	return null
 
 func story_chapter(index: int):
+	if _current!=FIUME_MUSIC:
+		return
 	if not _narrator or not enabled or index<0 or index>=VOICE_COUNT or _story_played.has(index):
 		return
 	if index not in _voice_clips:

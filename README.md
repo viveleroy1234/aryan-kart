@@ -92,6 +92,6 @@ godot --headless --path game --export-release "Windows Desktop" ../build/AryanKa
 The smoke test injects keyboard and gamepad events, builds every course, checks both cameras and finishes a two-player cup. The preview tool captures staged screenshots in `build/`. Hardware controller detection and button layout still depend on the device and OS.
 
 ### Fiume audio
-Fiume has its own original instrumental loop and seven English synthesised narration clips for its existing chapter captions. Voice playback is local to each player and lowers the music volume while speaking. The regular soundtrack resumes in menus. The generated assets are checked in, so clients need no additional audio downloads.
+Press **F6** during a Fiume race to switch between the Italian Futurismo mix and seven narrated English chapters with an original instrumental backing. The Italian mix uses speech separated from the supplied recording, the [opening orchestral phrase](https://www.youtube.com/watch?v=hVhG2p1Hlow) and artillery effects. Each player’s choice is saved locally. The regular soundtrack resumes in menus.
 
 Run `godot --headless --path game --script ../tools/fiume_audio_test.gd -- --test --audio-test` to validate the audio assets and playback state.

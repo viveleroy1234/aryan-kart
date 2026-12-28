@@ -54,6 +54,7 @@ func _ready():
 	add_child(controls)
 	config.load(settings_path)
 	sound.enabled = config.get_value("game","audio",true)
+	sound.futurismo = config.get_value("game","futurismo",true)
 	add_child(sound)
 	speed_class = config.get_value("game","speed",1)
 	assist = config.get_value("game","assist",true)
@@ -98,6 +99,7 @@ func _ready():
 
 func save_settings():
 	config.set_value("game","audio",sound.enabled)
+	config.set_value("game","futurismo",sound.futurismo)
 	config.set_value("game","speed",speed_class)
 	config.set_value("game","assist",assist)
 	config.set_value("game","colors",paint)
@@ -375,6 +377,11 @@ func _input(event):
 		return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_C and state in ["home","setup"] and not event.echo:
 		creator.open(1 if rows()[cursor][0].begins_with("P2 ") else 0)
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F6 and state=="race" and course==Circuit.FIUME:
+		sound.futurismo = not sound.futurismo
+		sound.select_music(true)
+		save_settings()
 		return
 	if event is InputEventKey and event.pressed and event.keycode==KEY_F11 and not event.echo:
 		var win = get_window()

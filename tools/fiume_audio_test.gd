@@ -54,6 +54,15 @@ func run():
 	check(not sound._music.stream_paused and not sound._narrator.stream_paused,"Unmute resumes both tracks")
 	sound.stop_story()
 	check(sound._music.volume_db==sound.FIUME_VOLUME_DB,"Music volume restored")
+	sound.futurismo = true
+	sound.select_music(true)
+	sound.begin_story()
+	sound.story_chapter(0)
+	check(sound._current==sound.FUTURISMO and sound._music.stream.loop,"Italian mix selected")
+	check(not sound._narrator.playing,"No second narrator over the Italian mix")
+	sound._music.seek(sound._music.stream.get_length()-0.15)
+	await create_timer(0.65).timeout
+	check(sound._music.playing and sound._music.get_playback_position()<1,"Italian mix loops")
 	sound.select_music(false)
 	check(sound._current==sound.DEFAULT_MUSIC,"Menu music restored")
 	sound._music.stop()
