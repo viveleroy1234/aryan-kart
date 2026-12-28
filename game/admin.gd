@@ -6,6 +6,9 @@ const Profile = preload("res://profile.gd")
 var face_path = "user://stock_faces.cfg"
 var faces = {}
 var crop
+var preview
+var framing = {}
+const SOURCES = preload("res://portrait_sources.png")
 var drivers = []
 var page = ITEMS
 
@@ -147,10 +150,14 @@ func handle(event,action):
 
 func load_faces():
 	faces.clear()
+	framing.clear()
 	var cfg = ConfigFile.new()
 	if cfg.load(face_path)!=OK:
 		return
 	for i in Cast.COUNT:
+		var frame = cfg.get_value("framing",drivers[i],{})
+		if frame is Dictionary and frame.get("png") is String and frame.get("zoom") is float and frame.get("center") is Vector2:
+			framing[i] = frame
 		var pixels = cfg.get_value("faces",drivers[i],PackedByteArray())
 		if pixels is PackedByteArray and pixels.size()==48*54*4:
 			faces[i] = ImageTexture.create_from_image(Image.create_from_data(48,54,false,Image.FORMAT_RGBA8,pixels))
@@ -158,28 +165,71 @@ func load_faces():
 func on_driver():
 	return active and not editing and page==drivers and row<drivers.size()
 
-func import_face(file):
+func adjust_face(game):
+	var candidate = Profile.new()
+	if framing.has(row):
+		var frame = framing[row]
+		candidate.photo = Image.new()
+		if candidate.photo.load_png_from_buffer(Marshalls.base64_to_raw(frame.png))!=OK:
+			status = "IMAGE UNREADABLE   P TO REPLACE"
+			return
+		candidate.zoom = frame.zoom
+		candidate.center = frame.center
+	elif faces.has(row):
+		candidate.photo = faces[row].get_image()
+	else:
+		var sheet = SOURCES.get_image()
+		if not sheet:
+			status = "IMAGE UNAVAILABLE"
+			return
+		candidate.photo = sheet.get_region(Rect2i(row%4*144,row/4*162,144,162))
+		candidate.zoom = 1.5
+	candidate.render()
+	begin_crop(game,candidate)
+
+func begin_crop(game,candidate):
+	status = ""
+	crop = candidate
+	if preview:
+		preview.queue_free()
+	preview = Cast.portrait_view(game,row,crop.portrait)
+
+func end_crop():
+	preview.queue_free()
+	preview = null
+	crop = null
+
+func import_face(game,file):
 	if not on_driver():
 		return
 	var candidate = Profile.new()
 	status = candidate.import_file(file)
 	if status.is_empty():
-		crop = candidate
+		begin_crop(game,candidate)
 
-func save_face(game,texture):
+func save_face(game):
+	# Capture the final pixels without reading back a pending GPU texture update.
+	var texture = ImageTexture.create_from_image(crop.render()) if crop else null
 	var updated = faces.duplicate()
+	var frames = framing.duplicate()
 	if texture:
 		updated[row] = texture
+		frames[row] = {"png":Marshalls.raw_to_base64(crop.photo.save_png_to_buffer()),"zoom":crop.zoom,"center":crop.center}
 	else:
 		updated.erase(row)
+		frames.erase(row)
 	var cfg = ConfigFile.new()
 	for i in updated:
+		if frames.has(i):
+			cfg.set_value("framing",drivers[i],frames[i])
 		cfg.set_value("faces",drivers[i],updated[i].get_image().get_data())
 	var temp = face_path+".tmp"
 	if cfg.save(temp)!=OK or DirAccess.rename_absolute(temp,face_path)!=OK:
 		status = "FACE SAVE FAILED"
 		return
-	crop = null
+	if crop:
+		end_crop()
+	framing = frames
 	faces = updated
 	status = "FACE SAVED" if texture else "ORIGINAL FACE RESTORED"
 	if is_instance_valid(game.display_kart):
@@ -206,11 +256,13 @@ func face_input(game,event,action):
 	var key = event.keycode if event is InputEventKey and event.pressed else KEY_NONE
 	var pad = event.button_index if event is InputEventJoypadButton and event.pressed else -1
 	if not crop:
-		if key==KEY_P or pad==JOY_BUTTON_X:
+		if key==KEY_F or pad==JOY_BUTTON_RIGHT_SHOULDER:
+			adjust_face(game)
+		elif key==KEY_P or pad==JOY_BUTTON_X:
 			game.creator.picking = true
 			game.creator.picker.popup_centered_ratio(0.78)
 		elif key==KEY_DELETE or pad==JOY_BUTTON_BACK:
-			save_face(game,null)
+			save_face(game)
 		else:
 			return false
 		return true
@@ -229,6 +281,6 @@ func face_input(game,event,action):
 			"right": crop.pan(Vector2.RIGHT*0.04)
 			"up": crop.pan(Vector2.UP*0.04)
 			"down": crop.pan(Vector2.DOWN*0.04)
-			"back": crop = null
-			"accept": save_face(game,crop.portrait)
+			"back": end_crop()
+			"accept": save_face(game)
 	return true

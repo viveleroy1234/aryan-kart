@@ -14,20 +14,23 @@ static func key(i):
 	return "Character-%d"%(i+1)
 
 static func portrait(parent,i):
+	return portrait_view(parent,i).get_texture()
+
+static func portrait_view(parent,i,texture=null):
 	var vp = SubViewport.new()
-	vp.size = Vector2i(80,80)
+	vp.size = Vector2i(160,160) if texture else Vector2i(80,80)
 	vp.own_world_3d = true
 	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if texture else SubViewport.UPDATE_ONCE
 	parent.add_child(vp)
-	model(vp,i)
+	model(vp,i,false,texture)
 	var camera = Camera3D.new()
 	vp.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 2.12
 	camera.position = Vector3(-0.74,2.1,-4)
 	camera.look_at(Vector3(0,1.99,0))
-	return vp.get_texture()
+	return vp
 
 static func model(parent,i,standing=false,portrait_texture=null):
 	var g = Geo.new()

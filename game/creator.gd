@@ -93,7 +93,7 @@ func files_dropped(files):
 func select_image(path: String):
 	picking = false
 	if game.admin.active:
-		game.admin.import_face(path)
+		game.admin.import_face(game,path)
 		return
 	if game.state!="creator":
 		return

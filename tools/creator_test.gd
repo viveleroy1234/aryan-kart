@@ -88,6 +88,13 @@ func run():
 	var admin = game.admin
 	check(admin.on_driver(),"admin driver page")
 	await capture("driver-admin")
+	tap(KEY_F)
+	check(admin.crop!=null and admin.crop.zoom==1.5,"open built-in framing")
+	if admin.crop:
+		tap(KEY_MINUS)
+		await capture("driver-adjust")
+		tap(KEY_ESCAPE)
+	check(admin.faces.is_empty(),"cancel built-in reframing")
 	game.creator.files_dropped(PackedStringArray([folder+"test-face.png"]))
 	tap(KEY_EQUAL)
 	tap(KEY_RIGHT)
@@ -97,6 +104,9 @@ func run():
 	tap(KEY_ENTER)
 	admin.load_faces()
 	check(admin.faces.has(0),"admin face reload")
+	tap(KEY_F)
+	check(admin.crop.zoom>1 and admin.crop.portrait.get_image().get_data()==admin.faces[0].get_image().get_data(),"reopen saved framing")
+	tap(KEY_ESCAPE)
 	var avatar = game.lan.decode_avatar(game.lan.avatar())
 	check(not avatar.custom and avatar.portrait!=null,"stock LAN face")
 	check(game.display_kart.driver.get_node("Face").material_override.albedo_texture.get_image().get_data()==avatar.portrait.get_image().get_data(),"face matches LAN preview")

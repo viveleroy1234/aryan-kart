@@ -114,8 +114,10 @@ func admin_menu():
 	arcade("ADMIN MENU",154,95,52,GOLD,0,0.12)
 	if a.crop:
 		label(a.draft[a.drivers[a.row]],1110,83,24,CYAN,1)
-		bevel(460,129,360,402,Color("20356c"))
-		draw_texture_rect(a.crop.portrait,Rect2(472,141,336,378),false)
+		bevel(202,129,360,402,Color("20356c"))
+		draw_texture_rect(a.crop.portrait,Rect2(214,141,336,378),false)
+		bevel(680,129,402,402,Color("162456"))
+		draw_texture_rect(a.preview.get_texture(),Rect2(690,139,382,382),false)
 		label(a.status if a.status else "ZOOM %d%%"%roundi(a.crop.zoom*100),640,576,24,GOLD,0.5)
 		label("ARROWS / DRAG  MOVE     +/- OR LB/RB  ZOOM     R / X  ROTATE",640,635,21,WHITE,0.5)
 		footer("ENTER / A   SAVE FACE","ESC / B   CANCEL")
@@ -132,7 +134,7 @@ func admin_menu():
 			item_icon(id,178,y-2)
 		label(id,260,y+32,21,PALE)
 		if focus and a.on_driver():
-			label("P / X  FACE",1087,y+26,18,WHITE,1)
+			label("F / RB ADJUST   P / X REPLACE",1087,y+25,15,WHITE,1)
 		var typing = focus and a.editing
 		label(a.buffer if typing else a.draft[id],625,y+29,24,GOLD if focus else WHITE)
 		if typing:
@@ -146,7 +148,7 @@ func admin_menu():
 	elif a.editing:
 		footer("TYPE OR D-PAD   X DELETE   ENTER / A OK","ESC / B CANCEL")
 	elif a.on_driver():
-		footer("ENTER / A NAME   P / X PHOTO   DEL RESET FACE","CTRL+S SAVE NAMES   ESC BACK")
+		footer("ENTER NAME   F ADJUST   P REPLACE   DEL RESET FACE","CTRL+S SAVE NAMES   ESC BACK")
 	else:
 		footer("LEFT/RIGHT PAGE    A EDIT    CTRL+S / START SAVE","ESC / B CLOSE")
 

@@ -111,6 +111,7 @@ func render():
 		portrait.update(face)
 	else:
 		portrait = ImageTexture.create_from_image(face)
+	return face
 
 static func load_all(path := STORAGE, pool := []) -> Array:
 	var cfg = ConfigFile.new()
