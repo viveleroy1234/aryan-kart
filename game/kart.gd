@@ -8,6 +8,8 @@ const Cast = preload("res://cast.gd")
 var stock := 0
 const PIPE = Basis(Vector3.RIGHT,PI/2)
 var shell: Node3D
+var glow: MeshInstance3D
+var glow_alpha := 0.0
 var jets: Node3D
 var shield: Node3D
 var sparks: Node3D
@@ -100,7 +102,31 @@ func custom_driver(g,profile,paint):
 			g.ball(Vector3(side*0.32,1.705,-0.55),Vector3(0.099,0.049,0.028),skin.lerp(Color("ff5666"),0.54))
 			g.box(Vector3(side*0.082,1.574,-0.61),Vector3(0.18,0.036,0.03),INK,Basis(Vector3.BACK,side*0.23))
 
+func update_glow(dt,active):
+	glow_alpha = move_toward(glow_alpha,1.0 if active else 0.0,dt*(5.0 if active else 3.2))
+	if glow_alpha<=0:
+		if glow:
+			glow.hide()
+		return
+	if not glow:
+		glow = MeshInstance3D.new()
+		var plane = PlaneMesh.new()
+		var diameter = maxf(8.0,Vehicles.dimensions(vehicle_id).y*2.3)
+		plane.size = Vector2.ONE*diameter
+		glow.mesh = plane
+		var mat = ShaderMaterial.new()
+		mat.shader = preload("res://boost_glow.gdshader")
+		mat.set_shader_parameter("box_face",preload("res://power_box.png"))
+		glow.material_override = mat
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.position.y = 0.085
+		add_child(glow)
+	glow.show()
+	glow.rotate_y(dt*2.4)
+	glow.material_override.set_shader_parameter("strength",smoothstep(0.0,1.0,glow_alpha))
+
 func animate(dt, r, clock):
+	update_glow(dt,r.glow_time>0 and r.boost>0)
 	shell.rotation.y = -r.visual_angle() - r.slide*0.31 + TAU*r.spin/0.85
 	shell.rotation.z = r.steer*(vehicle.lean if vehicle else 0.045)
 	shell.position.y = r.height

@@ -33,6 +33,7 @@ var height := 0.0
 var hop := 0.0
 var push := 0.0
 var boost := 0.0
+var glow_time := 0.0
 var super_boost := 0.0
 var incoming := false
 var guard := 0.0
@@ -90,6 +91,7 @@ func hit(direction: float) -> bool:
 	speed *= 0.33
 	push = direction*4/mass
 	boost = 0
+	glow_time = 0
 	super_boost = 0
 	charge = 0
 	slide = 0
@@ -98,6 +100,8 @@ func hit(direction: float) -> bool:
 
 func turbo(time: float,source: String):
 	boost = maxf(time,boost)
+	if source in ["MONSTER","CHOCOLATE","VRIL BOOST"]:
+		glow_time = maxf(glow_time,time)
 	notice(source,0.82)
 
 # Ease the displayed heading parallel to the rail before contact. Keep
@@ -119,6 +123,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		charge = 0
 		slide = 0
 		boost = 0
+		glow_time = 0
 		super_boost = 0
 		notice("RECOVERED")
 	was_reset = cmd.reset
@@ -190,7 +195,7 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	distance += cos(angle)*speed*dt
 
 func update(dt: float,track,place_model := true):
-	for key in ["boost","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
+	for key in ["boost","glow_time","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
 		set(key,maxf(0,get(key)-dt))
 	height = sin(hop/0.28*PI)*0.37
 	x += push*dt
