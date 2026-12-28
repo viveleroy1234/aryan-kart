@@ -112,18 +112,18 @@ func admin_menu():
 	label("< DRIVER NAMES >" if a.page==a.drivers else "< POWER-UP NAMES >",1110,83,24,CYAN,1)
 	for i in a.page.size():
 		var id = a.page[i]
-		var y = 110+i*54
+		var y = 110+i*(41 if a.page==a.drivers else 54)
 		var focus = i==a.row
-		bevel(160,y,950,48,Color("ba361e") if focus else Color("20356c"))
+		bevel(160,y,950,38 if a.page==a.drivers else 48,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
-			draw_texture_rect(game.portraits[i],Rect2(178,y,48,48),false)
+			draw_texture_rect(game.portraits[i],Rect2(178,y,38,38),false)
 		else:
 			item_icon(id,178,y-2)
 		label(id,260,y+32,21,PALE)
 		var typing = focus and a.editing
-		label(a.buffer if typing else a.draft[id],625,y+33,27,GOLD if focus else WHITE)
+		label(a.buffer if typing else a.draft[id],625,y+29,24,GOLD if focus else WHITE)
 		if typing:
-			rect(625+a.caret*18,y+39,a.buffer.length()*18 if a.replace_all else 17,3,CYAN)
+			rect(625+a.caret*16,y+34,a.buffer.length()*16 if a.replace_all else 16,3,CYAN)
 	for i in 2:
 		var selected = a.row==a.page.size()+i
 		bevel(160+i*480,606,470,44,Color("ba361e") if selected else Color("20356c"))

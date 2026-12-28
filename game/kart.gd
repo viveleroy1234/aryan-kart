@@ -45,6 +45,8 @@ func rider(g,profile,paint):
 	else:
 		driver = Cast.model(shell,stock)
 	driver.position = vehicle.seat
+	if not custom and stock==10 and vehicle_id==1:
+		driver.position.y += 0.22 # Clear the high bench back.
 	if custom and profile.portrait:
 		fit_face(profile.portrait)
 	for s in [-1,1]:

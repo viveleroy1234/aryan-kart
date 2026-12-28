@@ -41,7 +41,7 @@ func title(index):
 
 func color_at(index):
 	if index<STOCK:
-		return index
+		return index%Kart.PAINT.size()
 	var profile = profile_at(index)
 	return profile.kart_color if profile else game.paint[seat]
 
