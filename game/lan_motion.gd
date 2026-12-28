@@ -5,6 +5,17 @@ const DRIVE = 1
 const FRAME = 2
 const FINISH = 3
 const INPUT_BYTES = 14
+const SAMPLE_BYTES = 5
+const WINDOW = 5
+# A few samples behind the newest command absorb bursts. Never run more
+# than one driver step per host tick or let an old queue grow without bound.
+const BACKLOG = 4
+var recent = PackedByteArray()
+var inbox = {}
+var last_gap = {}
+var received = {}
+var recovered_inputs = 0
+var skipped_inputs = 0
 const HEADER = 26
 const WEAPON_BYTES = 9
 # Include the hidden integrator state needed to replay steering, drift and rail hits.
@@ -105,19 +116,72 @@ func convert_frame(data: PackedByteArray,count: int,to_old: bool):
 	result.append_array(data.slice(offset))
 	return result
 
+func read_command(data: PackedByteArray,offset:int):
+	return {"gas":data[offset]/255.0,"brake":data[offset+1]/255.0,
+		"steer":clampf(data.decode_s8(offset+2)/127.0,-1,1),"drift":bool(data[offset+3]&1),
+		"reset":bool(data[offset+3]&2),"look":bool(data[offset+3]&4),"fire":false,
+		"press":data[offset+4]}
+
+func buffer_inputs(lan,id,seq,data):
+	if not lan.loaded.has(id) or seq<=received.get(id,0):
+		return
+	var slots = 1
+	if data.size()!=INPUT_BYTES:
+		if data.size()!=9+WINDOW*SAMPLE_BYTES or lan.members[id].get("drive_window",0)!=1:
+			return
+		slots = WINDOW
+	var last = received.get(id,0)
+	if seq-last>1:
+		last_gap[id] = tick
+	received[id] = seq
+	if not inbox.has(id):
+		inbox[id] = []
+	var queue = inbox[id]
+	# Samples on the wire are newest first. Sequence zero is startup padding.
+	for age in range(mini(seq-last,slots)-1,-1,-1):
+		var cmd = read_command(data,9+age*SAMPLE_BYTES)
+		cmd.seq = seq-age
+		cmd.time = lan.game.t
+		if age>0:
+			recovered_inputs += 1
+		queue.append(cmd)
+	while queue.size()>BACKLOG:
+		# Collapse continuous steering before dropping a button transition.
+		var drop = 0
+		var prev = lan.inputs.get(id,queue[0])
+		for j in queue.size()-1:
+			var sample = queue[j]
+			if sample.drift==prev.drift and sample.reset==prev.reset and sample.press==prev.press:
+				drop = j
+				break
+			prev = sample
+		queue.remove_at(drop)
+		skipped_inputs += 1
+
+func consume_inputs(lan):
+	for id in inbox:
+		var queue = inbox[id]
+		if queue.is_empty():
+			last_gap[id] = tick
+			continue
+		# Shed one redundant tick after a quiet second, without eating an edge.
+		if queue.size()>1 and tick-last_gap.get(id,0)>=60:
+			var a = queue[0]
+			var b = queue[1]
+			if a.drift==b.drift and a.press==b.press and a.reset==b.reset and a.look==b.look:
+				queue.pop_front()
+				last_gap[id] = tick
+		if not queue.is_empty():
+			# publish() acknowledges this exact sample, never the latest arrival.
+			lan.inputs[id] = queue.pop_front()
+
 func receive(lan,id,data: PackedByteArray):
 	if data.size()<9 or data.decode_u32(1)!=lan.round_id:
 		return
 	var seq = data.decode_u32(5)
 	if lan.host:
-		if data.size()!=INPUT_BYTES or data[0]!=DRIVE or not lan.loaded.has(id):
-			return
-		if seq<=lan.inputs.get(id,{}).get("seq",0):
-			return
-		lan.inputs[id] = {"gas":data[9]/255.0,"brake":data[10]/255.0,
-			"steer":clampf(data.decode_s8(11)/127.0,-1,1),"drift":bool(data[12]&1),
-			"reset":bool(data[12]&2),"look":bool(data[12]&4),"fire":false,
-			"press":data[13],"time":lan.game.t,"seq":seq}
+		if data[0]==DRIVE:
+			buffer_inputs(lan,id,seq,data)
 		return
 	if id!=1 or seq<=newest or data[0] not in [FRAME,FINISH] or data.size()<HEADER:
 		return
@@ -227,7 +291,8 @@ func advance(lan,dt):
 	var race = lan.game.race
 	var r = race.racers[0]
 	var cmd = lan.command(0)
-	var data = packet(DRIVE,lan.round_id,INPUT_BYTES)
+	var windowed = lan.get("members")!=null and lan.members.get(1,{}).get("drive_window",0)==1
+	var data = packet(DRIVE,lan.round_id,9+WINDOW*SAMPLE_BYTES if windowed else INPUT_BYTES)
 	data[9] = roundi(cmd.gas*255)
 	data[10] = roundi(cmd.brake*255)
 	data.encode_s8(11,roundi(cmd.steer*127))
@@ -236,6 +301,12 @@ func advance(lan,dt):
 		fire_count = (fire_count+1)%256
 	held = cmd.fire
 	data[13] = fire_count
+	if windowed:
+		for i in recent.size():
+			data[INPUT_BYTES+i] = recent[i]
+		recent = data.slice(9,9+(WINDOW-1)*SAMPLE_BYTES)
+	# Replay exactly the same quantized steering and pedals as the host.
+	cmd = read_command(data,9)
 	lan.send_bytes(1,data,true)
 	r.rear = cmd.look
 	if predicted==null:

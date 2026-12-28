@@ -1,0 +1,141 @@
+extends SceneTree
+# Drive the actual host encoder, guest predictor and Racer without wall-clock
+# sleeps. Both paths see the same seeded schedule, indexed by physics tick.
+const STEP = 1.0/60
+const Racer = preload("res://racer.gd")
+const Kart = preload("res://kart.gd")
+const TICKS = 900
+
+class Road:
+	var pads = []
+	var ramps = []
+	func bend(_s,_span): return 0.0
+	func pose(s,x): return Transform3D(Basis.IDENTITY,Vector3(x,0,-s))
+
+class Fixture:
+	var clock = 0.0
+	var first_finish = -1.0
+	var ended = false
+	var track = Road.new()
+	var count = 2
+	var racers = []
+	var pickups = []
+	var weapons = []
+	var laps = 3
+	var limit = 37.0
+	var assist = false
+	const ITEMS = ["MONSTER"]
+	func fx(_r,_key): pass
+	func _init():
+		for i in count:
+			var r = Racer.new(i,true,Kart.new())
+			r.distance = 0
+			r.x = 0
+			r.speed = 30
+			racers.append(r)
+	func dispose():
+		for r in racers:
+			r.model.free()
+
+class Endpoint:
+	extends "res://lan.gd"
+	var wire = []
+	var controls = {}
+	func command(slot):
+		if slot==0:
+			return controls
+		return super.command(slot)
+	func send_bytes(_id,data,_fast):
+		wire.append(data)
+
+func deliver(queue,t,to,id):
+	for packet in queue.get(t,[]):
+		to.motion.receive(to,id,packet)
+	queue.erase(t)
+
+func flush_wire(from,queue,t,delay,drop):
+	for packet in from.wire:
+		if drop:
+			continue
+		var due = t+delay
+		if not queue.has(due):
+			queue[due] = []
+		queue[due].append(packet)
+	from.wire.clear()
+
+func scenario(label,latency,spread,loss,blackout=false):
+	var server = Endpoint.new()
+	var guest = Endpoint.new()
+	server.host = true
+	server.loaded[2] = true
+	server.grid = [1,2]
+	guest.grid = [2,1]
+	for peer in [server,guest]:
+		peer.members = {1:{"drive_window":1},2:{"drive_window":1}}
+		peer.game = {"race":Fixture.new(),"t":0.0}
+	var race = server.game.race
+	var remote = guest.game.race.racers[1]
+	var player = guest.game.race.racers[0]
+	var up = {}
+	var down = {}
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 923
+	var taps = 0
+	var was_down = false
+	var age = 0.0
+	var step_errors = []
+	var lateral_errors = []
+	var previous_v = 0.5
+	var worst = 0.0
+	var recovered = 0.0
+	for t in range(1,TICKS+1):
+		server.game.t = t*STEP
+		guest.game.t = t*STEP
+		var stall = blackout and t>=443 and t<=456
+		var drift = t%60==20
+		guest.controls = {"gas":1.0,"brake":0.0,"steer":0.10*sin(t*.097),"drift":drift,"look":false,"reset":false,"fire":false}
+		deliver(up,t,server,2)
+		server.motion.consume_inputs(server)
+		var cmd = server.command(1)
+		if cmd.drift and not was_down:
+			taps += 1
+		was_down = cmd.drift
+		var auth = race.racers[1]
+		auth.drive(STEP,cmd,race.track,false,race.limit)
+		auth.update(STEP,race.track,false)
+		var lead = race.racers[0]
+		lead.distance = t*.5
+		lead.x = sin(t*.045)*5
+		race.clock = t*STEP
+		server.motion.publish(server)
+		flush_wire(server,down,t,latency+rng.randi_range(0,spread),rng.randf()<loss or stall)
+		deliver(down,t,guest,1)
+		var last_s = remote.distance
+		var last_x = remote.x
+		var last_local = player.distance
+		guest.motion.advance(guest,STEP)
+		flush_wire(guest,up,t,latency+rng.randi_range(0,spread),rng.randf()<loss or stall)
+		var v = remote.distance-last_s
+		if t>90:
+			age += (lead.distance-remote.distance)/30.0
+			step_errors.append(absf(v-.5))
+			lateral_errors.append(absf(remote.x-last_x-previous_v))
+			worst = maxf(worst,absf(player.distance-last_local-player.speed*cos(player.angle)*STEP))
+			if t==510:
+				recovered = absf(lead.distance-remote.distance)
+		previous_v = remote.x-last_x
+	step_errors.sort()
+	lateral_errors.sort()
+	var k = floori(.99*step_errors.size())
+	var age_ms = age*1000/(TICKS-90)
+	print("%s taps %d/15  remote age %.1f ms  p99 step error %.4f m  p99 lateral jerk %.4f m/tick  peak local correction %.4f m  gap@510 %.2f m"%[label,taps,age_ms,step_errors[k],lateral_errors[k],worst,recovered])
+	for peer in [server,guest]:
+		peer.game.race.dispose()
+		peer.free()
+	return taps
+
+func _initialize():
+	var good = scenario("steady",1,0,0.0)==15
+	good = scenario("bursty",1,2,.08)==15 and good
+	good = scenario("distance",3,3,.1,true)==15 and good
+	quit(0 if good else 1)

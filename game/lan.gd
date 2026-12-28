@@ -132,7 +132,7 @@ func avatar():
 	var profile = game.profiles[0]
 	var portrait = profile.portrait if profile.custom else game.admin.faces.get(game.stock[0])
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"warsaw":1,"fiume":FIUME_REVISION,
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"drive_window":1,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"warsaw":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
 
@@ -618,6 +618,7 @@ func physics(dt):
 				return_lobby()
 				message = "Loading timed out"
 			return
+		motion.consume_inputs(self)
 		game.race.tick(dt)
 		motion.publish(self)
 		if game.race.ended:
