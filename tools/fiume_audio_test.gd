@@ -48,6 +48,16 @@ func run():
 	sound.begin_story()
 	sound.story_chapter(0)
 	check(sound._narrator.playing,"New race replays narration")
+	await create_timer(0.25).timeout
+	sound.pause_race()
+	var position = sound._narrator.get_playback_position()
+	check(sound._narrator.stream_paused and sound._music.volume_db==sound.FIUME_VOLUME_DB,"Pause holds narration and restores music")
+	sound.enabled = false
+	sound.enabled = true
+	check(sound._narrator.stream_paused,"Sound toggle respects paused narration")
+	sound.story_chapter(0)
+	await create_timer(0.15).timeout
+	check(sound._narrator.get_playback_position()>position and sound._music.volume_db==sound.FIUME_DUCK_DB,"Resume continues the interrupted chapter")
 	sound.enabled = false
 	check(sound._music.stream_paused and sound._narrator.stream_paused,"Mute pauses both tracks")
 	sound.enabled = true
@@ -60,6 +70,15 @@ func run():
 	sound.story_chapter(0)
 	check(sound._current==sound.FUTURISMO and sound._music.stream.loop,"Italian mix selected")
 	check(not sound._narrator.playing,"No second narrator over the Italian mix")
+	capture.clear_buffer()
+	AudioServer.add_bus_effect(bus,capture)
+	await create_timer(0.55).timeout
+	frames = capture.get_buffer(capture.get_frames_available())
+	energy = 0.0
+	for frame in frames:
+		energy += frame.length_squared()*0.5
+	check(frames.size()>2000 and sqrt(energy/frames.size())>0.025,"Italian mix audible on the Music bus")
+	AudioServer.remove_bus_effect(bus,0)
 	sound._music.seek(sound._music.stream.get_length()-0.15)
 	await create_timer(0.65).timeout
 	check(sound._music.playing and sound._music.get_playback_position()<1,"Italian mix loops")

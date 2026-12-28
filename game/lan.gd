@@ -461,6 +461,8 @@ func rows():
 		list.append(["Pick driver","","pick"])
 		list.append(["Kart",Kart.Vehicles.title(game.vehicles[0]),"kart"])
 	list.append(["Sound","On" if game.sound.enabled else "Off","sound"])
+	if game.course==game.Circuit.FIUME:
+		list.append(["Fiume audio","Futurismo" if game.sound.futurismo else "English","mix"])
 	list.append(["Leave lobby" if net else "Back","","exit"])
 	return list
 
@@ -470,7 +472,7 @@ func pointer(pos: Vector2):
 	for i in range(start,mini(start+8,list.size())):
 		if Rect2(65,172+(i-start)*53,540,42).has_point(pos):
 			game.cursor = i
-			if list[i][2] in ["track","laps","kart"]:
+			if list[i][2] in ["track","laps","kart","mix"]:
 				var value_width = (list[i][1].length()+4)*6.0*19/9
 				action("left" if pos.x<584-value_width*0.5 else "right")
 			else:
@@ -497,6 +499,10 @@ func action(cmd):
 		return
 	if row[2]=="sound":
 		game.sound.enabled = not game.sound.enabled
+		game.save_settings()
+		return
+	if row[2]=="mix":
+		game.sound.futurismo = not game.sound.futurismo
 		game.save_settings()
 		return
 	if row[2]=="kart":

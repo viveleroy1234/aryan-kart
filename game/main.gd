@@ -341,7 +341,7 @@ func results():
 func pause_game():
 	state = "pause"
 	cursor = 0
-	sound.silence()
+	sound.pause_race()
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and state=="race" and not lan.playing and not OS.has_feature("headless") and not OS.get_cmdline_user_args().has("--test"):
@@ -361,7 +361,7 @@ func _input(event):
 		admin.open()
 		controls.blocked = true
 		if state=="race" and not lan.playing:
-			sound.silence()
+			sound.pause_race()
 		return
 	if event is InputEventMouse:
 		if state=="creator":
@@ -501,6 +501,6 @@ func _process(dt):
 		menu_camera()
 	elif state=="race":
 		race.view(dt)
-		if race.track.id==Circuit.FIUME and race.clock>=0 and race.racers[0].finished<0:
+		if race.track.id==Circuit.FIUME and race.clock>=0 and race.racers[0].finished<0 and (lan.playing or not admin.active):
 			sound.story_chapter(Circuit.Fiume.chapter_index(race.racers[0].distance,race.track.length))
 	ui.queue_redraw()

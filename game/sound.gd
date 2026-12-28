@@ -25,6 +25,7 @@ var _music: AudioStreamPlayer
 var _narrator: AudioStreamPlayer
 var _voice_clips := {}
 var _story_played := {}
+var _story_paused := false
 var _songs := {}
 var _current := ""
 var enabled := true:
@@ -49,7 +50,7 @@ func _sync_music():
 	if not _music.playing:
 		_music.play()
 	if _narrator:
-		_narrator.stream_paused = false
+		_narrator.stream_paused = _story_paused
 
 func select_music(fiume: bool):
 	if not _music:
@@ -117,8 +118,16 @@ func _restore_music_volume():
 			_music.volume_db = -8.0
 
 func stop_story():
+	_story_paused = false
 	if _narrator:
 		_narrator.stop()
+		_restore_music_volume()
+
+func pause_race():
+	stop_engines()
+	if _narrator and _narrator.has_stream_playback():
+		_story_paused = true
+		_narrator.stream_paused = true
 		_restore_music_volume()
 
 func _read_voice(index: int) -> AudioStreamOggVorbis:
@@ -132,6 +141,10 @@ func _read_voice(index: int) -> AudioStreamOggVorbis:
 func story_chapter(index: int):
 	if _current!=FIUME_MUSIC:
 		return
+	if _story_paused and enabled:
+		_story_paused = false
+		_narrator.stream_paused = false
+		_music.volume_db = FIUME_DUCK_DB
 	if not _narrator or not enabled or index<0 or index>=VOICE_COUNT or _story_played.has(index):
 		return
 	if index not in _voice_clips:
@@ -199,6 +212,9 @@ func engine(index: int, speed: float, drifting: bool, boosting: bool, split: boo
 
 func silence() -> void:
 	stop_story()
+	stop_engines()
+
+func stop_engines() -> void:
 	for player in _engines:
 		player.volume_db = -80.0
 		player.stop()

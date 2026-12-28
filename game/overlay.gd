@@ -535,7 +535,7 @@ func lobby():
 		var hot = i==game.cursor
 		bevel(65,y,540,42,Color("be331e") if hot else Color("203b97"))
 		label(row[0],83,y+30,22,GOLD if hot else WHITE)
-		if row[2] in ["track","laps","kart"]:
+		if row[2] in ["track","laps","kart","sound","mix"]:
 			label("< "+row[1]+" >",584,y+30,19,CYAN,1)
 		if hot:
 			arcade(">",32,y+31,24,GOLD)
