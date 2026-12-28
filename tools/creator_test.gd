@@ -109,7 +109,7 @@ func run():
 	tap(KEY_ESCAPE)
 	var avatar = game.lan.decode_avatar(game.lan.avatar())
 	check(not avatar.custom and avatar.portrait!=null,"stock LAN face")
-	check(game.display_kart.driver.get_node("Face").material_override.albedo_texture.get_image().get_data()==avatar.portrait.get_image().get_data(),"face matches LAN preview")
+	check(game.display_kart.driver.get_node("Face").material_override.get_shader_parameter("portrait").get_image().get_data()==avatar.portrait.get_image().get_data(),"face matches LAN preview")
 	tap(KEY_DELETE)
 	admin.load_faces()
 	check(admin.faces.is_empty(),"stock face reset")

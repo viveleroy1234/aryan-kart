@@ -167,8 +167,8 @@ func creator():
 	arcade("CHARACTER CREATOR",51,79,43,GOLD,0,0.12)
 	buttons(54,editor.ROW_START,494,editor.PITCH,19)
 	var profile = editor.active
-	for row in [3,5,6]:
-		var color = {3:Kart.PAINT[editor.colors[editor.seat]],5:profile.HAIR_COLORS[profile.tint],6:profile.SKIN[profile.skin]}[row]
+	for row in [3,5]:
+		var color = {3:Kart.PAINT[editor.colors[editor.seat]],5:profile.HAIR_COLORS[profile.tint]}[row]
 		bevel(326,editor.ROW_START+row*editor.PITCH+7,20,14,color)
 	var msg = "PNG / JPG / WEBP    UP TO 32 MB"
 	if editor.note:

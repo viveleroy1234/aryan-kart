@@ -35,7 +35,8 @@ static func portrait_view(parent,i,texture=null):
 static func model(parent,i,standing=false,portrait_texture=null):
 	var g = Geo.new()
 	var coat = Color(COAT[i])
-	var skin = Color(SKIN[i])
+	var texture = portrait_texture if portrait_texture else FACES
+	var skin = edge_tone(texture,i,Color(SKIN[i]))
 	var metal = Color("dedede") if i in [1,4,5,8,10,11] else GOLD
 	var trim = [Color("493329"),INK,Color("14433e"),GOLD,WHITE,INK,WHITE,INK,INK,WHITE,Color("3c2824"),INK][i]
 	var glove = [skin,INK,WHITE,WHITE,INK,skin,skin,skin,skin,skin,trim,skin][i]
@@ -93,16 +94,15 @@ static func model(parent,i,standing=false,portrait_texture=null):
 	head(g,i,skin)
 	var mesh = g.finish(parent)
 	mesh.material_override.albedo_texture = null
-	fit_face(mesh,portrait_texture if portrait_texture else FACES,i,standing)
+	fit_face(mesh,texture,skin,i,standing)
 	return mesh
 
+const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643]
+const PORTRAIT = preload("res://portrait.gdshader")
+
 static func head(g,i,skin):
-	if i==11:
-		sketch_head(g)
-		return
 	var hair = Color(HAIR[i])
-	var width = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612][i]
-	g.ball(Vector3(0,1.989,0),Vector3(width,0.723,0.63),skin,18,12)
+	var width = WIDTH[i]
 	for s in [-1,1]:
 		g.ball(Vector3(s*width,1.928,0),Vector3(0.112,0.169,0.115),skin)
 		if i not in [2,6]:
@@ -197,68 +197,61 @@ static func scorpion(g):
 			var dy = Vector3.UP*0.022
 			g.quad(p-dx-dy,p+dx-dy,p+dx+dy,p-dx+dy,Color("ffcf00") if fill else Color("66320a"))
 
-static func ink_line(g,a,b,z,weight=0.018):
-	var p = (a+b)*0.5
-	g.box(Vector3(p.x,p.y,z),Vector3(a.distance_to(b)+0.01,weight,0.012),INK,Basis(Vector3.BACK,(b-a).angle()))
+# Take the median of the outer cheek pixels, excluding hair, chin and alpha.
+static func edge_tone(texture,stock,fallback):
+	if texture==null:
+		return fallback
+	var image = texture.get_image()
+	if image==null:
+		return fallback
+	if image.is_compressed() and image.decompress()!=OK:
+		return fallback
+	var size = image.get_size()
+	var origin = Vector2i.ZERO
+	if texture==FACES:
+		size = size/Vector2i(4,3)
+		origin = Vector2i(stock%4,stock/4)*size
+	var channels = [[],[],[]]
+	for y in range(int(size.y*0.32),int(size.y*0.78)):
+		for side in [-1,1]:
+			var taken = 0
+			for dx in size.x/2:
+				var x = dx if side<0 else size.x-1-dx
+				var c = image.get_pixel(origin.x+x,origin.y+y)
+				if c.a<0.7:
+					continue
+				for i in 3:
+					channels[i].append(c[i])
+				taken += 1
+				if taken==3:
+					break
+	if channels[0].is_empty():
+		return fallback
+	var tone = Color.WHITE
+	for i in 3:
+		channels[i].sort()
+		tone[i] = channels[i][channels[i].size()/2]
+	return tone
 
-static func sketch_head(g):
-	g.ball(Vector3(0,2.1,0.055),Vector3(0.643,0.686,0.61),WHITE,14,9)
-	g.ball(Vector3(0,2.57,0.055),Vector3(0.666,0.236,0.515),INK,14,8)
-	var rim = [Vector2(0,2.72),Vector2(0.55,2.682),Vector2(0.633,2.298),Vector2(0.561,1.763),Vector2(0.437,1.533),Vector2(0.139,1.327),Vector2(0,1.306)]
-	for s in [-1,1]:
-		var flip = Vector2(s,1)
-		for j in rim.size()-1:
-			var a = rim[j]*flip
-			var b = rim[j+1]*flip
-			var p = Vector3(a.x,a.y,-0.48)
-			var q = Vector3(b.x,b.y,-0.48)
-			g.tri(p,q,Vector3(0,2,-0.55),WHITE)
-			g.quad(p,q,q+Vector3.BACK*0.57,p+Vector3.BACK*0.57,Color("d9d9d9"))
-			ink_line(g,a,b,-0.495,0.075 if j==0 else 0.027)
-		g.tri(Vector3(0.53*s,2.262,-0.3),Vector3(0.795*s,2.322,-0.3),Vector3(0.55*s,1.955,-0.3),WHITE)
-
-# Fit the portrait to the head with a curved, UV-mapped oval. Screen
-# right is kart-local -X when looking at the front of the driver.
-static func fit_face(driver,texture: Texture2D,stock := -1,standing := false):
-	var height = 0.53 if stock in [1,2,3,9] else 0.602
-	var center = 1.89 if stock in [1,2,3,9] else 1.972
-	if stock==5:
-		center = 2.052
-	var mesh = SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for band in 8:
-		for i in 32:
-			var a = Vector2.from_angle(TAU*i/32)
-			var b = Vector2.from_angle(TAU*(i+1)/32)
-			var r0 = band/8.0
-			var r1 = (band+1)/8.0
-			for p in [a*r0,a*r1,b*r1,a*r0,b*r1,b*r0]:
-				mesh.set_color(Color.WHITE.darkened(0.20*pow(p.length(),4)))
-				var uv = Vector2(0.5,0.5)+p*0.5
-				if texture==FACES:
-					uv = (Vector2(stock%4,stock/4)+uv.clamp(Vector2.ONE*0.011,Vector2.ONE*0.989))/Vector2(4,3)
-				mesh.set_uv(uv)
-				if stock<0:
-					mesh.add_vertex(Vector3(-0.596*p.x,1.837-0.67*p.y,-0.69+0.341*p.length_squared()))
-				else:
-					var z = -0.699+0.273*p.length_squared()
-					if height<0.6:
-						z += 0.046*p.y-0.017
-					if stock==11:
-						z = -0.645+0.09*p.length_squared()
-					mesh.add_vertex(Vector3(-0.575*p.x,center-height*p.y,z))
+# A single closed head mesh carries both the portrait and the surrounding skin.
+static func fit_face(driver,texture: Texture2D,skin,stock := -1,standing := false):
 	var face = MeshInstance3D.new()
 	face.name = "Face"
-	if standing:
-		face.position.y = 0.49
-	face.mesh = mesh.commit()
-	var material = StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.albedo_texture = texture
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var sphere = SphereMesh.new()
+	sphere.radius = 1
+	sphere.height = 2
+	sphere.radial_segments = 24
+	sphere.rings = 15
+	face.mesh = sphere
+	face.position.y = (1.84 if stock<0 else 1.989)+(0.49 if standing else 0.0)
+	face.scale = Vector3(0.66,0.755,0.652) if stock<0 else Vector3(WIDTH[stock],0.723,0.63)
+	var material = ShaderMaterial.new()
+	material.shader = PORTRAIT
+	material.set_shader_parameter("portrait",texture)
+	material.set_shader_parameter("skin",skin)
+	var atlas = Vector4(stock%4/4.0,(stock/4)/3.0,0.25,1.0/3.0) if texture==FACES else Vector4(0,0,1,1)
+	material.set_shader_parameter("crop",atlas)
+	var capped = stock in [1,2,3,9]
+	material.set_shader_parameter("framing",Vector2(-0.13,1.29) if capped else Vector2(0.06 if stock==5 else -0.02,1.1))
 	face.material_override = material
 	driver.add_child(face)

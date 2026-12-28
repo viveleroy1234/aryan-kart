@@ -100,7 +100,7 @@ func select_image(path: String):
 	typing = false
 	note = active.import_file(path)
 	if note=="":
-		game.cursor = 7
+		game.cursor = 6
 		game.showcase()
 
 func rows():
@@ -108,7 +108,7 @@ func rows():
 	return [["Player","P%d"%(seat+1)],["Name",(entry+"_" if typing else (active.nickname if active.nickname else "Enter name"))],
 		["Change photo" if on else "Choose photo"],["Kart color",Kart.NAMES[colors[seat]]],
 		["Hair",Profile.HAIR[active.hair]],["Hair color",Profile.TINTS[active.tint]],
-		["Skin tone",str(active.skin+1)],["Zoom","%d%%"%roundi(active.zoom*100) if on else "-"],
+		["Zoom","%d%%"%roundi(active.zoom*100) if on else "-"],
 		["Face left/right","%d%%"%roundi((0.5-active.center.x)*100) if on else "-"],
 		["Face up/down","%d%%"%roundi((0.5-active.center.y)*100) if on else "-"],
 		["Rotate","90" if on else "-"],["Remove photo"],["Restore stock driver"],
@@ -174,12 +174,11 @@ func action(cmd):
 			if colors[seat]==colors[1-seat]:
 				colors[1-seat] = wrapi(colors[seat]-direction,0,8)
 			game.showcase()
-		"Hair","Hair color","Skin tone":
+		"Hair","Hair color":
 			active.custom = true
 			match field:
 				"Hair": active.hair = wrapi(active.hair+direction,0,Profile.HAIR.size())
 				"Hair color": active.tint = wrapi(active.tint+direction,0,Profile.TINTS.size())
-				"Skin tone": active.skin = wrapi(active.skin+direction,0,Profile.SKIN.size())
 			game.showcase()
 		"Restore stock driver":
 			if confirm:
