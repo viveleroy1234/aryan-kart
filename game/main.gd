@@ -126,6 +126,7 @@ func change_track():
 	track.setup(course,courses[course])
 
 func showcase():
+	clear_podium()
 	change_track()
 	if display_kart!=null:
 		display_kart.free()
@@ -459,6 +460,8 @@ func menu_action(action):
 		return
 	var list = rows()
 	cursor = clampi(cursor,0,list.size()-1)
+	if state=="results" and action in ["left","right"]:
+		action = "up" if action=="left" else "down"
 	if action in ["up","down"]:
 		var was_p2 = list[cursor][0].begins_with("P2 ")
 		cursor = wrapi(cursor+(1 if action=="down" else -1),0,list.size())

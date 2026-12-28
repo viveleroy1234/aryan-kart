@@ -301,7 +301,8 @@ func pause_menu():
 	buttons(454,284,368,51,21)
 
 func results():
-	rect(0,0,1280,720,Color("070e21a8"))
+	rect(0,0,1280,720,Color("070e21"))
+	draw_texture_rect(game.podium.get_texture(),Rect2(505,114,770,400),false)
 	var gp = game.mode==1
 	bevel(34,28,520,122,Color("091329e8"))
 	label(("CUP FINAL" if game.tour_round==Circuit.ACTIVE.size()-1 else "CUP STANDINGS") if gp else "RACE COMPLETE",58,87,46,WHITE,0,0.17)
@@ -331,8 +332,8 @@ func results():
 		label(result,480,y+27,17,WHITE,1,0,true)
 	for i in mini(3,game.standings.size()):
 		var r = game.standings[i]
-		var x = 672+i*190
-		bevel(x,505,174,139,Color("091329e8"))
+		var x = [792,561,1023][i]
+		bevel(x,486,206,102,Color("091329e8"))
 		var face: Texture2D
 		if game.lan.playing:
 			face = game.lan.members[game.lan.grid[r.slot]].profile.portrait
@@ -342,11 +343,13 @@ func results():
 		else:
 			face = game.admin.faces.get(r.model.stock,game.portraits[r.model.stock])
 		if face:
-			draw_texture_rect(face,Rect2(x+8,514,47,53),false)
-		label(["1ST","2ND","3RD"][i],x+66,537,21,[GOLD,Color("d4eaff"),Color("ff993b")][i])
-		label(game.display_name(r),x+10,598,17,WHITE)
-		label("WINNER" if i==0 else "PODIUM",x+10,628,13,PALE)
-	buttons(852,654,350,48,18)
+			draw_texture_rect(face,Rect2(x+8,493,38,43),false)
+		label(["1ST","2ND","3RD"][i],x+66,523,21,[GOLD,Color("d4eaff"),Color("ff993b")][i])
+		label(game.display_name(r),x+10,570,16,WHITE)
+	for i in game.rows().size():
+		var left = 44+i*405
+		bevel(left,610,389,45,Color("d82c16") if i==game.cursor else Color("233aa0"))
+		label(game.rows()[i][0],left+194,641,21,GOLD if game.cursor==i else WHITE,0.5)
 	if game.lan.playing:
 		footer("ENTER / A  SELECT","ESC  RETURN TO LOBBY" if game.lan.host else "ESC  LEAVE LOBBY")
 	else:
