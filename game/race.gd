@@ -6,6 +6,7 @@ const ITEMS = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCO
 const OBSTACLE_VRIL = 20
 const CLOUD = 1
 const FLAME = 2
+const FLAME_RANGE = 22.0
 var trails = {}
 const SCORE = [12,9,7,5,4,3,2,1]
 const SPEED = [31.0,37.0,43.0]
@@ -234,19 +235,49 @@ func update_area(w):
 	if flame:
 		w.s = w.owner.distance
 		w.x = w.owner.x
-	w.size = 0.94+0.06*sin(clock*34) if flame else clampf(minf((4.3-w.ttl)*2,w.ttl),0.01,1)
-	w.node.transform = track.pose(w.s,w.x,0.88)
-	w.node.scale = Vector3.ONE*w.size
+	w.size = 1.0 if flame else clampf(minf((4.3-w.ttl)*2,w.ttl),0.01,1)
+	if flame:
+		draw_flame(w.node,w.s,w.x,w.size)
+	else:
+		w.node.transform = track.pose(w.s,w.x,0.88)
+		w.node.scale = Vector3.ONE*w.size
 	for r in racers:
 		if r==w.owner or r.finished>=0:
 			continue
 		var d = track.gap(r.distance,w.s)
 		var dx = absf(r.x-w.x)
 		if flame:
-			if d>0 and d<12*w.size and dx<0.85+d*0.15:
+			if d>0 and d<FLAME_RANGE*w.size and dx<flame_width(d):
 				strike(r,w.owner)
 		elif absf(d)<3*w.size and dx<2.2*w.size:
 			strike(r,w.owner)
+
+func flame_width(distance):
+	return 0.85+distance*0.12
+
+# Cross translucent strips along the course so corners follow the hit volume.
+func draw_flame(node,s,x,size):
+	var mesh: ImmediateMesh = node.mesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var previous = []
+	for i in 13:
+		var u = i/12.0
+		var d = u*FLAME_RANGE*size
+		var pose = track.pose(s+d,x,0.86+u*0.52)
+		for j in 3:
+			var direction = pose.basis.x*cos(j*PI/3)+pose.basis.y*sin(j*PI/3)*0.63
+			var offset = direction*flame_width(d)*1.16
+			var pair = [pose.origin-offset,pose.origin+offset]
+			if i==0:
+				previous.append(pair)
+				continue
+			for k in [0,1,2,2,1,3]:
+				mesh.surface_set_uv(Vector2(u if k>=2 else u-1.0/12,k%2))
+				mesh.surface_set_uv2(Vector2(j*7,0))
+				mesh.surface_add_vertex(pair[k%2] if k>=2 else previous[j][k%2])
+			previous[j] = pair
+	mesh.surface_end()
 
 func weapon_model(rocket,homing,area=0):
 	var g = Geo.new()
@@ -264,11 +295,13 @@ func weapon_model(rocket,homing,area=0):
 		cloud.material_override = mist
 		return cloud
 	elif area==FLAME:
-		for i in 10:
-			var radius = 0.35+0.15*i
-			var p = Vector3(sin(i*3.7)*0.32,0.2*sin(i*2.0),-1.6-i*0.95)
-			g.ball(p,Vector3(radius,radius*0.72,1.4),Color("fa521c"),7,4)
-			g.ball(p+Vector3.UP*radius*0.37,Vector3(radius*0.72,radius*0.55,1.1),Color("ffcc36"),7,4)
+		var fire = MeshInstance3D.new()
+		fire.mesh = ImmediateMesh.new()
+		var material = ShaderMaterial.new()
+		material.shader = preload("res://flame.gdshader")
+		fire.material_override = material
+		add_child(fire)
+		return fire
 	elif homing:
 		g.tube(Vector3(0,0,0.49),0.15,0.15,1.42,Color("797347"),9,Kart.PIPE)
 		g.tube(Vector3(0,0,-0.24),0.48,0.16,0.64,Color("988451"),10,Kart.PIPE)

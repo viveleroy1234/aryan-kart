@@ -256,6 +256,20 @@ func run() -> void:
 	race.view(0.016, true)
 	check(game.cameras[1].global_transform.origin.is_finite(), "second split camera invalid")
 
+	var target = race.racers[1]
+	target.guard = 0
+	target.spin = 0
+	target.immune = 0
+	target.x = human.x
+	race.emit_area(human,race.FLAME,2.4)
+	var flame = race.weapons.back()
+	target.distance = human.distance+22.1
+	race.update_area(flame)
+	check(target.spin==0,"flame exceeded range")
+	target.distance = human.distance+21.9
+	race.update_area(flame)
+	check(target.spin>0,"flame missed extended range")
+
 	# Simulate one lap to completion with autopilot, then check results transition.
 	game.mode = 2
 	game.humans = 1

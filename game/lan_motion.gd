@@ -268,6 +268,9 @@ func advance(lan,dt):
 	for w in projectiles.values():
 		w.age = minf(w.age+dt,0.08)
 		var distance = w.s+w.velocity*w.age
+		if w.area==race.FLAME:
+			race.draw_flame(w.node,distance,w.x,w.size)
+			continue
 		w.node.transform = race.track.pose(distance,w.x,0.88 if w.velocity or w.area else 0.39)
 		if w.area:
 			w.node.scale = Vector3.ONE*w.size
