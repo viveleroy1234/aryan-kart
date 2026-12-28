@@ -1,6 +1,7 @@
 extends RefCounted
 
 const COUNT = 12
+const FACES = preload("res://driver_faces.png")
 const SKIN = ["ffd4ae","dadada","df976e","efba90","e1e1e1","dcdcdc","975e31","945c46","c9c9c9","e9b18a","f3bf98","ffffff"]
 const COAT = ["bc8450","999999","ac5538","fff5da","303030","494949","f5f3ed","212933","202020","16151c","fff7de","eeeeee"]
 const HAIR = ["201b20","323232","2c2022","aa7751","242424","cbcbcb","211713","251d1d","383838","462e22","b2773e","0d0d0d"]
@@ -89,8 +90,7 @@ static func model(parent,i,standing=false,portrait_texture=null):
 	head(g,i,skin)
 	var mesh = g.finish(parent)
 	mesh.material_override.albedo_texture = null
-	if portrait_texture:
-		fit_face(mesh,portrait_texture,i,standing)
+	fit_face(mesh,portrait_texture if portrait_texture else FACES,i,standing)
 	return mesh
 
 static func head(g,i,skin):
@@ -102,21 +102,8 @@ static func head(g,i,skin):
 	g.ball(Vector3(0,1.989,0),Vector3(width,0.723,0.63),skin,18,12)
 	for s in [-1,1]:
 		g.ball(Vector3(s*width,1.928,0),Vector3(0.112,0.169,0.115),skin)
-		g.ball(Vector3(s*0.225,2.025,-0.581),Vector3(0.107,0.113,0.046),WHITE)
-		g.ball(Vector3(s*0.215,2.025,-0.618),Vector3(0.062,0.093,0.033),INK)
-		g.ball(Vector3(s*0.215+0.013,2.063,-0.649),Vector3.ONE*0.019,WHITE,6,4)
-		var angle = [0.36,0.19,0.43,0.05,0.18,-0.14,0.32,0.097,0.29,0.16,0.04][i]
-		g.box(Vector3(s*0.227,2.168,-0.576),Vector3(0.285,0.064,0.085),hair if i!=3 else INK,Basis(Vector3.BACK,s*angle))
 		if i not in [2,6]:
 			g.ball(Vector3(s*(width-0.058),2.231,0.074),Vector3(0.111,0.255,0.303),hair)
-	g.ball(Vector3(0,1.905,-0.631),Vector3(0.085,0.107,0.087),skin.darkened(0.13),8,5)
-	if i==8:
-		g.ball(Vector3(0,1.716,-0.577),Vector3(0.158,0.119,0.064),INK)
-		g.box(Vector3(0,1.766,-0.64),Vector3(0.216,0.039,0.02),WHITE)
-	elif i==2:
-		g.ball(Vector3(0,1.709,-0.579),Vector3(0.102,0.084,0.031),Color("632f27"))
-	else:
-		g.box(Vector3(0,1.674,-0.566),Vector3(0.269,0.041,0.043),INK)
 	if i not in [2,6]:
 		g.ball(Vector3(0,2.175,0.147),Vector3(width+0.035,0.592,0.557),hair,16,10)
 	match i:
@@ -125,7 +112,6 @@ static func head(g,i,skin):
 			for s in [-1,1]:
 				g.ball(Vector3(0.315*s,2.475,-0.273),Vector3(0.263,0.193,0.231),hair)
 			if i==0:
-				g.box(Vector3(0,1.786,-0.616),Vector3(0.173,0.136,0.065),INK)
 				g.box(Vector3(-0.131,2.451,-0.455),Vector3(0.64,0.158,0.121),hair,Basis(Vector3.BACK,0.34))
 		1:
 			g.tube(Vector3(0,2.565,0),0.603,0.524,0.429,INK,14)
@@ -146,9 +132,8 @@ static func head(g,i,skin):
 			for s in [-1,1]:
 				for j in 4:
 					g.ball(Vector3(s*(0.62+0.055*sin(j)),2.356-j*0.193,0),Vector3(0.217,0.237,0.433),hair)
-				g.ball(Vector3(s*0.218,1.52,-0.366),Vector3(0.353,0.369,0.33),hair)
-				g.ball(Vector3(s*0.138,1.751,-0.645),Vector3(0.194,0.103,0.093),Color("525252"))
-			g.ball(Vector3(0,1.418,-0.462),Vector3(0.329,0.32,0.291),hair)
+				g.ball(Vector3(s*0.218,1.432,-0.32),Vector3(0.353,0.369,0.33),hair)
+			g.ball(Vector3(0,1.307,-0.413),Vector3(0.329,0.32,0.291),hair)
 		6:
 			for j in 17:
 				var p = Vector2.from_angle(PI*j/16)
@@ -156,9 +141,8 @@ static func head(g,i,skin):
 			g.ball(Vector3(0,2.49,-0.05),Vector3(0.752,0.501,0.574),skin,18,10)
 		7:
 			g.ball(Vector3(0,2.46,0),Vector3(0.592,0.297,0.51),hair,16,8)
-			g.ball(Vector3(0,1.489,-0.438),Vector3(0.31,0.166,0.16),hair)
+			g.ball(Vector3(0,1.447,-0.412),Vector3(0.31,0.166,0.16),hair)
 			for s in [-1,1]:
-				g.box(Vector3(s*0.131,1.789,-0.604),Vector3(0.268,0.059,0.055),hair,Basis(Vector3.BACK,-s*0.2))
 				g.ball(Vector3(s*0.254,1.657,-0.491),Vector3(0.063,0.178,0.076),hair)
 		8,10:
 			g.ball(Vector3(0,2.496,0),Vector3(0.633,0.29,0.49),hair,16,8)
@@ -168,16 +152,11 @@ static func head(g,i,skin):
 			g.tube(Vector3(0,2.384,0),1.008,1.008,0.073,INK,24)
 			g.tube(Vector3(0,2.592,0),0.713,0.551,0.439,Color("24212a"),16)
 			g.tube(Vector3(0,2.456,0),0.721,0.69,0.092,INK,16)
-			g.ball(Vector3(0,1.398,-0.381),Vector3(0.453,0.343,0.241),hair)
-			g.box(Vector3(0,2.046,-0.685),Vector3(0.136,0.025,0.026),INK)
+			g.ball(Vector3(0,1.318,-0.36),Vector3(0.453,0.343,0.241),hair)
 			for s in [-1,1]:
-				g.ball(Vector3(s*0.348,1.582,-0.332),Vector3(0.204,0.324,0.215),hair)
-				g.ball(Vector3(s*0.146,1.781,-0.621),Vector3(0.173,0.069,0.053),hair)
+				g.ball(Vector3(s*0.348,1.49,-0.327),Vector3(0.204,0.324,0.215),hair)
 				for k in 9:
 					g.ball(Vector3(s*(0.596+0.039*sin(k*1.75)),2.272-k*0.125,-0.363),Vector3(0.079,0.104,0.085),hair)
-				for k in 12:
-					var v = Vector2.from_angle(TAU*k/12)
-					g.box(Vector3(s*0.226+v.x*0.176,2.029+v.y*0.127,-0.683),Vector3(0.032,0.099,0.031),INK,Basis(Vector3.BACK,v.angle()))
 
 # Wrap the embroidered tail and claws around the back of the bomber.
 static func scorpion(g):
@@ -234,22 +213,14 @@ static func sketch_head(g):
 			g.quad(p,q,q+Vector3.BACK*0.57,p+Vector3.BACK*0.57,Color("d9d9d9"))
 			ink_line(g,a,b,-0.495,0.075 if j==0 else 0.027)
 		g.tri(Vector3(0.53*s,2.262,-0.3),Vector3(0.795*s,2.322,-0.3),Vector3(0.55*s,1.955,-0.3),WHITE)
-		g.ball(Vector3(s*0.297,2.155,-0.57),Vector3(0.064,0.043,0.027),INK)
-		ink_line(g,Vector2(0.119,2.231)*flip,Vector2(0.512,2.32)*flip,-0.573,0.075)
-		ink_line(g,Vector2(0.113,2.35)*flip,Vector2(0.183,2.49)*flip,-0.573)
-		for y in [2.043,2.222]:
-			ink_line(g,Vector2(0.133,y)*flip,Vector2(0.479,y)*flip,-0.608,0.025)
-		for x in [0.133,0.479]:
-			ink_line(g,Vector2(x,2.043)*flip,Vector2(x,2.222)*flip,-0.608,0.025)
-		var lines = [Vector2(0.084,2.203),Vector2(0.13,1.856),Vector2(0.086,1.805),Vector2(0,1.797),Vector2(0.323,1.568),Vector2(0.199,1.696),Vector2(0.092,1.718),Vector2(0,1.689),Vector2(0,1.453),Vector2(0.198,1.49),Vector2(0.278,1.61)]
-		for j in [0,1,2,4,5,6,8,9]:
-			ink_line(g,lines[j]*flip,lines[j+1]*flip,-0.581)
-	ink_line(g,Vector2(-0.15,2.203),Vector2(0.15,2.203),-0.61)
-	ink_line(g,Vector2(-0.275,1.61),Vector2(0.275,1.61),-0.584)
 
 # Fit the portrait to the head with a curved, UV-mapped oval. Screen
 # right is kart-local -X when looking at the front of the driver.
 static func fit_face(driver,texture: Texture2D,stock := -1,standing := false):
+	var height = 0.53 if stock in [1,2,3,9] else 0.602
+	var center = 1.89 if stock in [1,2,3,9] else 1.972
+	if stock==5:
+		center = 2.052
 	var mesh = SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for band in 8:
@@ -260,14 +231,19 @@ static func fit_face(driver,texture: Texture2D,stock := -1,standing := false):
 			var r1 = (band+1)/8.0
 			for p in [a*r0,a*r1,b*r1,a*r0,b*r1,b*r0]:
 				mesh.set_color(Color.WHITE.darkened(0.20*pow(p.length(),4)))
-				mesh.set_uv(Vector2(0.5,0.5)+p*0.5)
+				var uv = Vector2(0.5,0.5)+p*0.5
+				if texture==FACES:
+					uv = (Vector2(stock%4,stock/4)+uv.clamp(Vector2.ONE*0.011,Vector2.ONE*0.989))/Vector2(4,3)
+				mesh.set_uv(uv)
 				if stock<0:
 					mesh.add_vertex(Vector3(-0.596*p.x,1.837-0.67*p.y,-0.69+0.341*p.length_squared()))
 				else:
-					var z = -0.765+0.295*p.length_squared()
+					var z = -0.699+0.273*p.length_squared()
+					if height<0.6:
+						z += 0.046*p.y-0.017
 					if stock==11:
 						z = -0.645+0.09*p.length_squared()
-					mesh.add_vertex(Vector3(-0.575*p.x,1.972-0.602*p.y,z))
+					mesh.add_vertex(Vector3(-0.575*p.x,center-height*p.y,z))
 	var face = MeshInstance3D.new()
 	face.name = "Face"
 	if standing:
