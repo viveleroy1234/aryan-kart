@@ -33,7 +33,7 @@ func launch(racer, impulse := 5.7) -> void:
 	trick_angle = 0.0
 	racer.height = maxf(racer.height,0.001)
 
-func step(racer, dt: float, _track, pressed: bool) -> void:
+func step(racer, dt: float, track, pressed: bool) -> void:
 	if racer.spin>0:
 		tricked = false
 		pressed = false
@@ -42,7 +42,10 @@ func step(racer, dt: float, _track, pressed: bool) -> void:
 	var just_launched := false
 	if not airborne:
 		racer.height = 0.0
-		if pressed and racer.speed > 12.0:
+		if track.get("mall"):
+			track.mall.ride(racer,dt)
+			just_launched = airborne
+		if pressed and not airborne and racer.speed > 12.0:
 			launch(racer, 6.4)
 			just_launched = true
 	if airborne:

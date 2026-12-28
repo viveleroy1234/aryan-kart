@@ -5,6 +5,7 @@ const Trees = preload("res://foliage.gd")
 const Prison = preload("res://prison.gd")
 const Fiume = preload("res://fiume.gd")
 const Hyperborea = preload("res://hyperborea.gd")
+const Mall = preload("res://mall.gd")
 const Warsaw = preload("res://warsaw.gd")
 const SKY = preload("res://horizon.gdshader")
 const WALL = [Color("f12b17"),Color("fcf230"),Color("1376f4"),Color("24d834")]
@@ -12,16 +13,17 @@ var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall"]
 const PRISON = 16
 const FIUME = 17
 const HYPERBOREA = 18
 const WARSAW = 19
+const MALL = 20
 # Preserve the original wire IDs and record keys even when courses are archived.
-const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW]
+const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL]
 const CUP = "Aurora"
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -43,7 +45,8 @@ const PALETTE = [
 	["327ec6","ffebcc","9bab58","718d39","617f76","726d70","dc482c"],
 	["2876ae","ffe1b6","c4ae91","486d55","668399","716b68","12768b"],
 	["254780","ffccb7","dbe8ff","7edacf","8a87af","7096c6","157692"],
-	["41444d","ada59a","776e65","443e36","716b67","484547","d57b32"]]
+	["41444d","ada59a","776e65","443e36","716b67","484547","d57b32"],
+	["53b3ef","ffe9d5","ffbe9d","50d2ce","8971ad","fff1d2","ed4176"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -55,6 +58,7 @@ var length: float
 var bounds: Rect2
 var minimap := PackedVector2Array()
 var pads = []
+var mall
 var boxes = []
 var rng := RandomNumberGenerator.new()
 var palette = []
@@ -92,7 +96,11 @@ func setup(index: int, data):
 	for i in range(0,points.size(),4):
 		minimap.append(map_at(i*step))
 	minimap.append(minimap[0])
-	if id == PRISON:
+	if id == MALL:
+		mall = Mall.new()
+		add_child(mall)
+		mall.setup(self,data)
+	elif id == PRISON:
 		Prison.place_items(self)
 	elif id == HYPERBOREA:
 		Hyperborea.place_items(self)
@@ -221,10 +229,13 @@ func build_road():
 			road = [Color("df9653"),Color("dbad72"),Color("ffde89"),Color("c27b47"),Color("d99d57")][["desert","farm","palm","jungle","arena"].find(theme)]
 		band(i,-10.65,10.65,-0.43,-0.43,NAVY)
 		for side in [-1,1]:
-			band(i,0,side*7.9,0,0,road,surface)
+			if mall:
+				mall.section(i,side)
+			else:
+				band(i,0,side*7.9,0,0,road,surface)
 			band(i,side*7.22,side*7.5,0.018,0.018,MILK)
 			band(i,side*7.5,side*8.46,0.027,0.027,stripe if i%2 else MILK,Tiles.BLOCK,1)
-			band(i,side*8,side*10.8,-0.02,-0.02,palette[2],Tiles.GRASS,2)
+			band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall else Tiles.GRASS,2)
 			if id!=PRISON:
 				var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
 				band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
@@ -251,7 +262,9 @@ func build_road():
 			for side in [-1,1]:
 				var x = pad.y+side*2.35
 				g.quad(at(a,x,0.08),at(a+0.9,pad.y,0.08),at(b+0.9,pad.y,0.08),at(b,x,0.08),Color("ff7226") if j%2 else Color("fff44a"))
-	if id == PRISON:
+	if mall:
+		mall.build()
+	elif id == PRISON:
 		Prison.new().build(self)
 	elif id == FIUME:
 		Fiume.new().build(self)
@@ -311,7 +324,7 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
-	if id in [PRISON,HYPERBOREA,WARSAW]:
+	if id in [PRISON,HYPERBOREA,WARSAW,MALL]:
 		g.frame = Transform3D.IDENTITY
 		return
 	for side in [-1,1]:

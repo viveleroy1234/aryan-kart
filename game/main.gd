@@ -52,7 +52,8 @@ func _ready():
 	admin.load_names()
 	admin.load_faces()
 	courses = {Circuit.PRISON:Circuit.Prison.course(),Circuit.FIUME:Circuit.Fiume.course(),
-		Circuit.HYPERBOREA:Circuit.Hyperborea.course(),Circuit.WARSAW:Circuit.Warsaw.course()}
+		Circuit.HYPERBOREA:Circuit.Hyperborea.course(),Circuit.WARSAW:Circuit.Warsaw.course(),
+		Circuit.MALL:Circuit.Mall.course()}
 	add_child(controls)
 	config.load(settings_path)
 	sound.enabled = config.get_value("game","audio",true)

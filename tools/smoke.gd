@@ -189,11 +189,11 @@ func run() -> void:
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
 	game.cursor = 2
-	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.PRISON]:
+	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.PRISON]:
 		game.adjust(1)
 		check(game.course==expected,"track selection excludes archived routes")
 	game.adjust(-1)
-	check(game.course==game.Circuit.WARSAW,"reverse track wrap")
+	check(game.course==game.Circuit.MALL,"reverse track wrap")
 	for i in game.Circuit.ACTIVE:
 		game.course = i
 		game.change_track()
@@ -251,7 +251,7 @@ func run() -> void:
 	game.mode = 3
 	game.setup(2)
 	game.laps = 1
-	for course in [game.Circuit.WARSAW,game.Circuit.HYPERBOREA]:
+	for course in [game.Circuit.MALL,game.Circuit.WARSAW,game.Circuit.HYPERBOREA]:
 		game.course = course
 		game.begin(false)
 		moving_target_checks(game.race)
