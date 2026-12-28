@@ -466,12 +466,14 @@ const ITEM_TEXTURES = {
 }
 
 func item_icon(name,x,y):
+	if name=="MONSTER":
+		draw_texture_rect(preload("res://boost_can.png"),Rect2(x+14,y+2,24,48),false)
+		return
 	if ITEM_TEXTURES.has(name):
 		draw_texture_rect(ITEM_TEXTURES[name],Rect2(x+3,y+3,46,46),false)
 		return
 	var icon = name
 	var rows = {
-		"MONSTER":["...sssssss...","...wsskkww...","..swwwwwwws..","..wwkwkwkws..","..wwkkkwkws..","..wwkwkkkws..","..wwkwkwkws..","..wwwwkwkws..","..wswwwwsws..","..wwkkkkkws..","...wwwwwws...","...sssssss..."],
 		"EVIL EYE":["....bbbbb....","..bbdddddbb..",".bddwwwwwddb.",".bdwwcccwwdb.","bdwwcckccwwdb","bdwccwkkccwdb","bdwcckkkccwdb","bdwwcckccwwdb",".bdwwcccwwdb.",".bddwwwwwddb.","..bbdddddbb..","....bbbbb...."],
 		"PANZERFAUST":[".........aa..","........ayyaa",".......ayyaaa","......kaaaaah","......akaaah.","......aakah..",".....akhaa...","....ahh......","...ahh.......","..ahh........",".ahh.........",".hh.........."],
 		"FLAMETHROWER":[".......r.....","......ro.....","...r..roy..r.","...orroyy.ro.","..royoyyooyo.",".royyyyyyyor.",".oyyywyyyyor.",".oyywwywyyo.",".roywwwwyo..","..roywwyo...","...royyo....","....rrr....."],
