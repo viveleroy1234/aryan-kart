@@ -20,6 +20,8 @@ var steer := 0.0
 var slide := 0.0
 var charge := 0.0
 var vril := 0.0
+const RAGE_DURATION = 1.35
+var rage_time := 0.0
 
 func gain_vril(amount: float):
 	if super_boost>0:
@@ -27,6 +29,7 @@ func gain_vril(amount: float):
 	vril = minf(100,vril+amount)
 	if vril>=100:
 		vril = 0
+		rage_time = RAGE_DURATION
 		super_boost = 4.0
 		turbo(4.0,"VRIL BOOST")
 var height := 0.0
@@ -195,7 +198,7 @@ func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	distance += cos(angle)*speed*dt
 
 func update(dt: float,track,place_model := true):
-	for key in ["boost","glow_time","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
+	for key in ["boost","rage_time","glow_time","super_boost","guard","spin","immune","bump","message_time","item_delay","hop","flash"]:
 		set(key,maxf(0,get(key)-dt))
 	height = sin(hop/0.28*PI)*0.37
 	x += push*dt

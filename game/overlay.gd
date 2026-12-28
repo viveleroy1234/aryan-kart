@@ -440,6 +440,17 @@ func hud(i):
 		label(story[0],250,bottom-81,15,GOLD)
 		label("F6  /  FUTURISMO" if game.sound.futurismo else "F6  /  ENGLISH",980,bottom-81,14,WHITE,1)
 		label(story[1],250,bottom-58,18,WHITE)
+	if r.rage_time>0 and r.finished<0:
+		var age = r.RAGE_DURATION-r.rage_time
+		var baseline = bottom-(113 if race.track.id==Circuit.FIUME else 55)-8*smoothstep(0.0,0.22,age)
+		var alpha = smoothstep(0.0,0.32,r.rage_time)
+		var word = "CHUD RAGE"
+		for j in word.length():
+			var color = Color.from_hsv(fposmod(j*0.105-age*0.72,1.0),0.78,1.0,alpha)
+			var x = 369+(j-4)*16
+			var line = baseline+2*sin(j*0.85-age*10)
+			label(word[j],x+2,line+2,24,Color(0,0,0,alpha),0.5,0.1)
+			label(word[j],x,line,24,color,0.5,0.1)
 	if r.incoming:
 		var camera = race.cameras[i]
 		var point = camera.unproject_position(r.model.global_position+Vector3.UP*(3.03+r.height))

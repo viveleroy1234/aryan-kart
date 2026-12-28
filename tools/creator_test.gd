@@ -218,6 +218,7 @@ func run():
 	shooter.item = "COIN"
 	game.race.fire(shooter)
 	check(shooter.vril==0 and shooter.super_boost==4,"coin triggers boost")
+	check(shooter.rage_time==shooter.RAGE_DURATION,"full Vril triggers popup")
 	shooter.item = "COIN"
 	game.race.fire(shooter)
 	check(shooter.item=="COIN","keep coin while charging is paused")

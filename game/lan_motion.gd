@@ -80,6 +80,8 @@ func publish(lan):
 		data[offset+stride-3] = r.place
 		data[offset+stride-2] = r.last_pad+1
 		data[offset+stride-1] = int(r.touching_rail) | (int(r.was_reset)<<1) | (int(r.incoming)<<2) | (int(r.glow_time>0)<<3)
+		# Pack the Vril popup's remaining time into the unused upper nibble.
+		data[offset+stride-1] |= roundi(15*r.rage_time/Racer.RAGE_DURATION)<<4
 	# Encode once, including for eight-player rooms. Only the result needs retries.
 	var old_frame = PackedByteArray()
 	for id in lan.grid:
@@ -164,6 +166,7 @@ func receive(lan,id,data: PackedByteArray):
 		dest.was_reset = bool(data[offset+stride-1]&2)
 		r.incoming = bool(data[offset+stride-1]&4)
 		r.glow_time = dest.boost if data[offset+stride-1]&8 else 0.0
+		r.rage_time = (data[offset+stride-1]>>4)*Racer.RAGE_DURATION/15.0
 		dest.last_pad = data[offset+stride-2]-1
 		r.lap = clampi(data[offset+stride-4],1,race.laps)
 		r.place = clampi(data[offset+stride-3],1,race.count)
