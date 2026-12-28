@@ -366,7 +366,6 @@ func hud(i):
 	arcade("LAP",34,y+53,33,accent)
 	arcade("%d/%d"%[r.lap,race.laps],119,y+54,37,WHITE)
 	arcade(game.seat_name(i),34,y+89,23,accent)
-	portrait(i,38,y+102,50 if split else 76)
 	if game.lan.playing:
 		for slot in range(1,race.count):
 			var other = race.racers[slot]
@@ -426,14 +425,9 @@ func hud(i):
 			text = "READY"
 	elif r.finished>=0:
 		text = "FINISH   #%d"%r.place
-	elif r.message_time>0:
-		text = game.admin.display(r.message)
-		if r.message=="SHIELD UP":
-			text = game.admin.display("SHIELD")+" UP"
 	if text:
-		var big = race.clock<0.82 or r.finished>=0
-		var px = (54 if split else 81) if big else 28
-		var cy = y+(h*0.35 if big else 56)
+		var px = 54 if split else 81
+		var cy = y+h*0.35
 		if race.clock<0 and race.track.id==Circuit.PRISON:
 			cy = y+h*0.18
 		arcade(text,640,cy,px,accent,0.5,0.10)
