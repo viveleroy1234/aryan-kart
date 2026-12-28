@@ -53,7 +53,7 @@ func preview(kart):
 		profile.custom = true
 	if index<STOCK:
 		kart.stock = index
-		kart.driver = Kart.Cast.model(kart,index,true)
+		kart.driver = Kart.Cast.model(kart,index,true,game.admin.faces.get(index))
 	else:
 		kart.build(color_at(index),profile,game.vehicles[seat])
 

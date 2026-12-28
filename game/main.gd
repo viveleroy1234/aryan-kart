@@ -48,6 +48,7 @@ var results_time := 0.0
 
 func _ready():
 	admin.load_names()
+	admin.load_faces()
 	courses = {Circuit.PRISON:Circuit.Prison.course(),Circuit.FIUME:Circuit.Fiume.course(),
 		Circuit.HYPERBOREA:Circuit.Hyperborea.course()}
 	add_child(controls)
@@ -134,7 +135,7 @@ func showcase():
 		selector.preview(display_kart)
 	else:
 		var seat = 1 if state=="setup" and rows()[cursor][0].begins_with("P2 ") else 0
-		display_kart.build(paint[seat],profiles[seat],vehicles[seat],stock[seat])
+		display_kart.build(paint[seat],profiles[seat],vehicles[seat],stock[seat],admin.faces.get(stock[seat]))
 	display_kart.transform = track.pose(-10,1.42)
 	menu_camera()
 
@@ -351,7 +352,9 @@ func _input(event):
 	if creator.picking:
 		return
 	if admin.active:
-		admin.handle(event,controls.menu_event(event))
+		var action = controls.menu_event(event)
+		if not admin.face_input(self,event,action):
+			admin.handle(event,action)
 		controls.blocked = admin.active
 		return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Y) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y):

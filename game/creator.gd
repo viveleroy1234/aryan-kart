@@ -87,11 +87,14 @@ func close(save: bool):
 	game.showcase()
 
 func files_dropped(files):
-	if game.state=="creator" and not picking and not files.is_empty():
+	if (game.state=="creator" or game.admin.active) and not picking and not files.is_empty():
 		select_image(files[0])
 
 func select_image(path: String):
 	picking = false
+	if game.admin.active:
+		game.admin.import_face(path)
+		return
 	if game.state!="creator":
 		return
 	typing = false

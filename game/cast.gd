@@ -28,7 +28,7 @@ static func portrait(parent,i):
 	camera.look_at(Vector3(0,1.99,0))
 	return vp.get_texture()
 
-static func model(parent,i,standing=false):
+static func model(parent,i,standing=false,portrait_texture=null):
 	var g = Geo.new()
 	var coat = Color(COAT[i])
 	var skin = Color(SKIN[i])
@@ -89,6 +89,8 @@ static func model(parent,i,standing=false):
 	head(g,i,skin)
 	var mesh = g.finish(parent)
 	mesh.material_override.albedo_texture = null
+	if portrait_texture:
+		fit_face(mesh,portrait_texture,i,standing)
 	return mesh
 
 static func head(g,i,skin):
@@ -244,3 +246,40 @@ static func sketch_head(g):
 			ink_line(g,lines[j]*flip,lines[j+1]*flip,-0.581)
 	ink_line(g,Vector2(-0.15,2.203),Vector2(0.15,2.203),-0.61)
 	ink_line(g,Vector2(-0.275,1.61),Vector2(0.275,1.61),-0.584)
+
+# Fit the portrait to the head with a curved, UV-mapped oval. Screen
+# right is kart-local -X when looking at the front of the driver.
+static func fit_face(driver,texture: Texture2D,stock := -1,standing := false):
+	var mesh = SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for band in 8:
+		for i in 32:
+			var a = Vector2.from_angle(TAU*i/32)
+			var b = Vector2.from_angle(TAU*(i+1)/32)
+			var r0 = band/8.0
+			var r1 = (band+1)/8.0
+			for p in [a*r0,a*r1,b*r1,a*r0,b*r1,b*r0]:
+				mesh.set_color(Color.WHITE.darkened(0.20*pow(p.length(),4)))
+				mesh.set_uv(Vector2(0.5,0.5)+p*0.5)
+				if stock<0:
+					mesh.add_vertex(Vector3(-0.596*p.x,1.837-0.67*p.y,-0.69+0.341*p.length_squared()))
+				else:
+					var z = -0.765+0.295*p.length_squared()
+					if stock==11:
+						z = -0.645+0.09*p.length_squared()
+					mesh.add_vertex(Vector3(-0.575*p.x,1.972-0.602*p.y,z))
+	var face = MeshInstance3D.new()
+	face.name = "Face"
+	if standing:
+		face.position.y = 0.49
+	face.mesh = mesh.commit()
+	var material = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.albedo_texture = texture
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	face.material_override = material
+	driver.add_child(face)

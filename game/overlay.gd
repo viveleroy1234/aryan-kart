@@ -104,22 +104,35 @@ func home():
 	arcade(("%d ON LAN  /  "%online if online else "")+"%d CIRCUITS  /  %s CUP"%[game.courses.size(),Circuit.CUP.to_upper()],80,648,22,GOLD)
 	footer("ENTER / A  SELECT     C  CREATOR     Y  ADMIN", "ARROWS / WASD / D-PAD  MOVE")
 
+func stock_icon(i):
+	return game.admin.faces.get(i,game.portraits[i])
+
 func admin_menu():
 	var a = game.admin
 	rect(0,0,1280,720,GLASS)
 	checks(157,27,10,9,RED)
 	arcade("ADMIN MENU",154,95,52,GOLD,0,0.12)
-	label("< DRIVER NAMES >" if a.page==a.drivers else "< POWER-UP NAMES >",1110,83,24,CYAN,1)
+	if a.crop:
+		label(a.draft[a.drivers[a.row]],1110,83,24,CYAN,1)
+		bevel(460,129,360,402,Color("20356c"))
+		draw_texture_rect(a.crop.portrait,Rect2(472,141,336,378),false)
+		label(a.status if a.status else "ZOOM %d%%"%roundi(a.crop.zoom*100),640,576,24,GOLD,0.5)
+		label("ARROWS / DRAG  MOVE     +/- OR LB/RB  ZOOM     R / X  ROTATE",640,635,21,WHITE,0.5)
+		footer("ENTER / A   SAVE FACE","ESC / B   CANCEL")
+		return
+	label("< DRIVERS >" if a.page==a.drivers else "< POWER-UP NAMES >",1110,83,24,CYAN,1)
 	for i in a.page.size():
 		var id = a.page[i]
 		var y = 110+i*(41 if a.page==a.drivers else 54)
 		var focus = i==a.row
 		bevel(160,y,950,38 if a.page==a.drivers else 48,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
-			draw_texture_rect(game.portraits[i],Rect2(178,y,38,38),false)
+			draw_texture_rect(stock_icon(i),Rect2(178,y,38,38),false)
 		else:
 			item_icon(id,178,y-2)
 		label(id,260,y+32,21,PALE)
+		if focus and a.on_driver():
+			label("P / X  FACE",1087,y+26,18,WHITE,1)
 		var typing = focus and a.editing
 		label(a.buffer if typing else a.draft[id],625,y+29,24,GOLD if focus else WHITE)
 		if typing:
@@ -127,11 +140,13 @@ func admin_menu():
 	for i in 2:
 		var selected = a.row==a.page.size()+i
 		bevel(160+i*480,606,470,44,Color("ba361e") if selected else Color("20356c"))
-		label("SAVE" if i==0 else "RESTORE DEFAULTS",395+i*480,637,24,GOLD if selected else WHITE,0.5)
+		label("SAVE" if i==0 else "RESET NAMES",395+i*480,637,24,GOLD if selected else WHITE,0.5)
 	if a.status:
 		footer(a.status,"ESC / B   BACK")
 	elif a.editing:
 		footer("TYPE OR D-PAD   X DELETE   ENTER / A OK","ESC / B CANCEL")
+	elif a.on_driver():
+		footer("ENTER / A NAME   P / X PHOTO   DEL RESET FACE","CTRL+S SAVE NAMES   ESC BACK")
 	else:
 		footer("LEFT/RIGHT PAGE    A EDIT    CTRL+S / START SAVE","ESC / B CLOSE")
 
@@ -163,7 +178,7 @@ func creator():
 	footer("UP / DOWN  SELECT   LEFT / RIGHT  EDIT", "ENTER / A  APPLY    ESC / B  CANCEL")
 
 func portrait(i,x,y,h):
-	var texture = game.profiles[i].portrait if game.profiles[i].custom else game.portraits[game.stock[i]]
+	var texture = game.profiles[i].portrait if game.profiles[i].custom else stock_icon(game.stock[i])
 	if not texture:
 		return
 	var w = round(h*8.0/9)
@@ -494,7 +509,7 @@ func select_driver():
 					draw_circle(mid+Vector2(side*13,1),4,INK)
 				draw_arc(mid,16,0.8,2.34,8,INK,4)
 		else:
-			draw_texture_rect(game.portraits[index],Rect2(x+23,y+6,91,91),false)
+			draw_texture_rect(stock_icon(index),Rect2(x+23,y+6,91,91),false)
 		var title = sel.title(index)
 		label(title,x+68,y+120,15 if title.length()>10 else 18,accent if selected else WHITE,0.5)
 	label("PAGE %d / %d"%[page+1,ceili(sel.count()/12.0)],40,628,20,PALE)
@@ -557,10 +572,10 @@ func lobby():
 			var status = ""
 			if lan.net:
 				var profile = member.profile
-				if not profile.custom:
-					draw_texture_rect(game.portraits[profile.stock],Rect2(x+3,y+2,30,30),false)
-				elif profile.portrait:
+				if profile.portrait:
 					draw_texture_rect(profile.portrait,Rect2(x+3,y+2,28,32),false)
+				elif not profile.custom:
+					draw_texture_rect(game.portraits[profile.stock],Rect2(x+3,y+2,30,30),false)
 				else:
 					draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[profile.kart_color])
 				status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAIT")

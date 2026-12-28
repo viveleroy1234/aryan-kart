@@ -18,7 +18,7 @@ const Vehicles = preload("res://vehicles.gd")
 var vehicle_id := 1
 var vehicle
 
-func build(id: int,profile=null,choice := 1,character := 0):
+func build(id: int,profile=null,choice := 1,character := 0,stock_face=null):
 	stock = character
 	car_id = id
 	vehicle_id = choice
@@ -31,24 +31,24 @@ func build(id: int,profile=null,choice := 1,character := 0):
 	add_child(shell)
 	vehicle = Vehicles.MODELS[choice].new()
 	vehicle.build(self,paint)
-	rider(g,profile,paint)
+	rider(g,profile,paint,stock_face)
 	jets.position.z = size.y*0.49
 	shield.scale = Vector3(size.x/2.28,1,size.y/3.02)
 	sparks.position.z = size.y*0.5-1.51
 
-func rider(g,profile,paint):
+func rider(g,profile,paint,stock_face):
 	var custom = profile!=null and profile.custom
 	if custom:
 		g.ball(Vector3(0,0.93,0.07),Vector3(0.446,0.51,0.4),paint)
 		custom_driver(g,profile,paint)
 		driver = g.finish(shell)
 	else:
-		driver = Cast.model(shell,stock)
+		driver = Cast.model(shell,stock,false,stock_face)
 	driver.position = vehicle.seat
 	if not custom and stock==10 and vehicle_id==1:
 		driver.position.y += 0.22 # Clear the high bench back.
 	if custom and profile.portrait:
-		fit_face(profile.portrait)
+		Cast.fit_face(driver,profile.portrait)
 	for s in [-1,1]:
 		g.tube(Vector3(s*0.37,0.45,0.58),0.23,0,1.16,Color("ff8c14"),7,PIPE)
 		g.tube(Vector3(s*0.37,0.45,0.31),0.29,0,0.72,Color("fff745"),7,PIPE)
@@ -118,33 +118,3 @@ func animate(dt, r, clock):
 		w.rotation.x -= dt*r.speed/w.position.y
 		if w.get_meta("steers",w.position.z < 0):
 			w.rotation.y = -r.steer*0.36
-
-
-# Fit the portrait to the head with a curved, UV-mapped oval. Screen
-# right is kart-local -X when looking at the front of the driver.
-func fit_face(texture: Texture2D):
-	var mesh = SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for band in 8:
-		for i in 32:
-			var a = Vector2.from_angle(TAU*i/32)
-			var b = Vector2.from_angle(TAU*(i+1)/32)
-			var r0 = band/8.0
-			var r1 = (band+1)/8.0
-			for p in [a*r0,a*r1,b*r1,a*r0,b*r1,b*r0]:
-				mesh.set_color(Color.WHITE.darkened(0.20*pow(p.length(),4)))
-				mesh.set_uv(Vector2(0.5,0.5)+p*0.5)
-				mesh.add_vertex(Vector3(-0.596*p.x,1.837-0.67*p.y,-0.69+0.341*p.length_squared()))
-	var face = MeshInstance3D.new()
-	face.name = "Face"
-	face.mesh = mesh.commit()
-	var material = StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.albedo_texture = texture
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	face.material_override = material
-	driver.add_child(face)

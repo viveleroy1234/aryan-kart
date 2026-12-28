@@ -78,10 +78,33 @@ func run():
 	DirAccess.remove_absolute(testfile+".old")
 	game.creator.saved_path = testfile+".cfg"
 	game.settings_path = testfile+"-settings.cfg"
+	game.admin.face_path = testfile+"-faces.cfg"
 	root.add_child(game)
 	game.sound.enabled = false
 	game.set_physics_process(false)
 	await process_frame
+	tap(KEY_Y)
+	tap(KEY_RIGHT)
+	var admin = game.admin
+	check(admin.on_driver(),"admin driver page")
+	await capture("driver-admin")
+	game.creator.files_dropped(PackedStringArray([folder+"test-face.png"]))
+	tap(KEY_EQUAL)
+	tap(KEY_RIGHT)
+	tap(KEY_R)
+	check(admin.crop.zoom>1.0,"admin face crop")
+	await capture("driver-crop")
+	tap(KEY_ENTER)
+	admin.load_faces()
+	check(admin.faces.has(0),"admin face reload")
+	var avatar = game.lan.decode_avatar(game.lan.avatar())
+	check(not avatar.custom and avatar.portrait!=null,"stock LAN face")
+	check(game.display_kart.driver.get_node("Face").material_override.albedo_texture.get_image().get_data()==avatar.portrait.get_image().get_data(),"face matches LAN preview")
+	tap(KEY_DELETE)
+	admin.load_faces()
+	check(admin.faces.is_empty(),"stock face reset")
+	DirAccess.remove_absolute(admin.face_path)
+	tap(KEY_ESCAPE)
 	tap(KEY_C)
 	var creator = game.creator
 	check(game.state=="creator","creator opens")

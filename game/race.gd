@@ -60,10 +60,11 @@ func start(game):
 		add_child(kart)
 		if lan.playing:
 			var profile = lan.members[lan.grid[i]].profile
-			kart.build(profile.kart_color,profile,lan.members[lan.grid[i]].vehicle,profile.stock)
+			kart.build(profile.kart_color,profile,lan.members[lan.grid[i]].vehicle,profile.stock,profile.portrait)
 		else:
 			var choice = game.vehicles[i] if i<humans else 1+(i+game.course)%(game.Vehicles.MODELS.size()-1)
-			kart.build(ids[i],game.profiles[i] if i<humans else null,choice,game.stock[i] if i<humans else cast[(i-humans)%cast.size()])
+			var stock = game.stock[i] if i<humans else cast[(i-humans)%cast.size()]
+			kart.build(ids[i],game.profiles[i] if i<humans else null,choice,stock,game.admin.faces.get(stock))
 		var r = Racer.new(i,i<humans,kart)
 		if count==8 and not lan.playing:
 			# Put the players together behind the front two rows.

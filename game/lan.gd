@@ -130,10 +130,11 @@ func discover():
 
 func avatar():
 	var profile = game.profiles[0]
+	var portrait = profile.portrait if profile.custom else game.admin.faces.get(game.stock[0])
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
 		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
-		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
+		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
 
 func decode_avatar(a):
 	if not a is Dictionary:
@@ -562,6 +563,8 @@ func start_local():
 	game.begin(false)
 	deadline = game.t+12
 
+var portrait_changed = false
+
 func end_local():
 	playing = false
 	motion = null
@@ -572,6 +575,9 @@ func end_local():
 	game.mode = saved[2]
 	game.humans = saved[3]
 	open()
+	if portrait_changed:
+		portrait_changed = false
+		update_choice(true)
 
 func return_lobby():
 	broadcast(["return"])

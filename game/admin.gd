@@ -2,6 +2,10 @@ extends RefCounted
 
 const ITEMS = preload("res://race.gd").ITEMS
 const Cast = preload("res://cast.gd")
+const Profile = preload("res://profile.gd")
+var face_path = "user://stock_faces.cfg"
+var faces = {}
+var crop
 var drivers = []
 var page = ITEMS
 
@@ -140,3 +144,91 @@ func handle(event,action):
 				replace_all = true
 				buffer = draft[page[row]].to_upper()
 				caret = 0
+
+func load_faces():
+	faces.clear()
+	var cfg = ConfigFile.new()
+	if cfg.load(face_path)!=OK:
+		return
+	for i in Cast.COUNT:
+		var pixels = cfg.get_value("faces",drivers[i],PackedByteArray())
+		if pixels is PackedByteArray and pixels.size()==48*54*4:
+			faces[i] = ImageTexture.create_from_image(Image.create_from_data(48,54,false,Image.FORMAT_RGBA8,pixels))
+
+func on_driver():
+	return active and not editing and page==drivers and row<drivers.size()
+
+func import_face(file):
+	if not on_driver():
+		return
+	var candidate = Profile.new()
+	status = candidate.import_file(file)
+	if status.is_empty():
+		crop = candidate
+
+func save_face(game,texture):
+	var updated = faces.duplicate()
+	if texture:
+		updated[row] = texture
+	else:
+		updated.erase(row)
+	var cfg = ConfigFile.new()
+	for i in updated:
+		cfg.set_value("faces",drivers[i],updated[i].get_image().get_data())
+	var temp = face_path+".tmp"
+	if cfg.save(temp)!=OK or DirAccess.rename_absolute(temp,face_path)!=OK:
+		status = "FACE SAVE FAILED"
+		return
+	crop = null
+	faces = updated
+	status = "FACE SAVED" if texture else "ORIGINAL FACE RESTORED"
+	if is_instance_valid(game.display_kart):
+		game.showcase()
+	if game.lan.playing:
+		if game.stock[0]==row and not game.profiles[0].custom:
+			game.lan.portrait_changed = true
+		status += "   APPLIES NEXT RACE"
+	elif game.lan.joined and game.stock[0]==row and not game.profiles[0].custom:
+		game.lan.update_choice(true)
+	elif is_instance_valid(game.race):
+		for racer in game.race.racers:
+			var kart = racer.model
+			if kart.stock!=row or (racer.slot<game.humans and game.profiles[racer.slot].custom):
+				continue
+			var old = kart.driver
+			kart.driver = Cast.model(kart.shell,row,false,texture)
+			kart.driver.transform = old.transform
+			old.queue_free()
+
+func face_input(game,event,action):
+	if not on_driver():
+		return false
+	var key = event.keycode if event is InputEventKey and event.pressed else KEY_NONE
+	var pad = event.button_index if event is InputEventJoypadButton and event.pressed else -1
+	if not crop:
+		if key==KEY_P or pad==JOY_BUTTON_X:
+			game.creator.picking = true
+			game.creator.picker.popup_centered_ratio(0.78)
+		elif key==KEY_DELETE or pad==JOY_BUTTON_BACK:
+			save_face(game,null)
+		else:
+			return false
+		return true
+	var wheel = event.button_index if event is InputEventMouseButton and event.pressed else 0
+	if key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD] or pad==JOY_BUTTON_RIGHT_SHOULDER or wheel==MOUSE_BUTTON_WHEEL_UP:
+		crop.magnify(0.1)
+	elif key in [KEY_MINUS,KEY_KP_SUBTRACT] or pad==JOY_BUTTON_LEFT_SHOULDER or wheel==MOUSE_BUTTON_WHEEL_DOWN:
+		crop.magnify(-0.1)
+	elif key==KEY_R or pad==JOY_BUTTON_X:
+		crop.rotate(1)
+	elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+		crop.pan(event.relative/Vector2(336,378))
+	else:
+		match action:
+			"left": crop.pan(Vector2.LEFT*0.04)
+			"right": crop.pan(Vector2.RIGHT*0.04)
+			"up": crop.pan(Vector2.UP*0.04)
+			"down": crop.pan(Vector2.DOWN*0.04)
+			"back": crop = null
+			"accept": save_face(game,crop.portrait)
+	return true

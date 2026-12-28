@@ -26,6 +26,8 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 
 Press **Y** to open the Admin Menu. Switch between power-ups and driver names with left/right. Driver names allow 12 characters. Choose a row with **Enter/A** and type a name up to 16 characters. On a controller, use left/right to pick a character, up/down to change it and **X** to delete. Confirm with **Enter/A**. Use **Save**, **Ctrl+S** or **Start** to write the names. **Esc/B** cancels an edit or closes the menu. Local races pause while editing. LAN races continue.
 
+On the **Drivers** page highlight a stock driver and press **P / X** or drop a PNG, JPEG or WebP. Drag or use arrows to position the face, zoom with the wheel, **+ / -** or the shoulder buttons, and rotate with **R / X**. **Enter / A** saves the 48×54 crop locally in `user://stock_faces.cfg` immediately. **Esc / B** cancels. **Delete / Back (View)** restores the original face. LAN players receive the cropped face of your selected driver when you join or change drivers in the lobby.
+
 The Windows build writes `powerups.json` beside the executable. Running from Godot writes `game/powerups.json`. Keep the game in a writable folder. Names apply to this installation and leave power-up behavior and network IDs unchanged.
 
 ## LAN party
@@ -66,7 +68,7 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.
 * **Grand Prix** runs the three-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
-* Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. The six stock characters and custom drivers use the handling of their selected vehicle. Eight-racer fields reuse some characters.
+* Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. The twelve stock characters and custom drivers use the handling of their selected vehicle.
 * Release a charged drift clear of the rail to earn 20% Vril, or 35% for a super drift. Moving obstacles gesture like the spectators and leave a red mark only after impact. Hitting one gives 20% Vril at an 8% speed cost. Targets respawn after six seconds and stay out of time trials. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
 * Press the accelerator on **1** for a launch boost. Hold drift while steering at speed and release after charging. A longer drift gives a stronger boost. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
 * **Evil Eye** follows its lane. **Panzerfaust** homes in on a nearby rival. Hold look behind to fire either backward. A flashing **!** warns of an incoming projectile.
