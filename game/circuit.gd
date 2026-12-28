@@ -5,21 +5,23 @@ const Trees = preload("res://foliage.gd")
 const Prison = preload("res://prison.gd")
 const Fiume = preload("res://fiume.gd")
 const Hyperborea = preload("res://hyperborea.gd")
+const Warsaw = preload("res://warsaw.gd")
 const SKY = preload("res://horizon.gdshader")
 const WALL = [Color("f12b17"),Color("fcf230"),Color("1376f4"),Color("24d834")]
 var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945"]
 const PRISON = 16
 const FIUME = 17
 const HYPERBOREA = 18
+const WARSAW = 19
 # Preserve the original wire IDs and record keys even when courses are archived.
-const ACTIVE = [PRISON,FIUME,HYPERBOREA]
+const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW]
 const CUP = "Aurora"
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -40,7 +42,8 @@ const PALETTE = [
 	["0b092f","49289e","363070","b85fe6","272464","2a285c","61edff"],
 	["327ec6","ffebcc","9bab58","718d39","617f76","726d70","dc482c"],
 	["2876ae","ffe1b6","c4ae91","486d55","668399","716b68","12768b"],
-	["254780","ffccb7","dbe8ff","7edacf","8a87af","7096c6","157692"]]
+	["254780","ffccb7","dbe8ff","7edacf","8a87af","7096c6","157692"],
+	["41444d","ada59a","776e65","443e36","716b67","484547","d57b32"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -148,6 +151,7 @@ func make_sky():
 	sky.set_shader_parameter("ridge",palette[4])
 	sky.set_shader_parameter("night",dark)
 	sky.set_shader_parameter("polar",id==HYPERBOREA)
+	sky.set_shader_parameter("overcast",id==WARSAW)
 	env.sky.sky_material = sky
 	env.fog_enabled = true
 	env.fog_sky_affect = 0
@@ -157,6 +161,10 @@ func make_sky():
 	env.fog_depth_begin = 67
 	env.fog_depth_end = 292
 	env.fog_depth_curve = 1.1
+	if id==WARSAW:
+		env.fog_depth_begin = 12
+		env.fog_depth_end = 145
+		env.fog_depth_curve = 0.88
 	add_child(world)
 	var c = bounds.get_center()
 	var origin = Vector3(c.x,low-4,c.y)
@@ -207,7 +215,7 @@ func build_road():
 		elif theme in ["ice","snow"]:
 			road = Color("b2d8fa")
 			surface = Tiles.ICE
-		elif theme in ["lava","garden","fiume"]:
+		elif theme in ["lava","garden","fiume","warsaw"]:
 			surface = Tiles.BRICK
 		elif theme in ["desert","farm","palm","jungle","arena"]:
 			road = [Color("df9653"),Color("dbad72"),Color("ffde89"),Color("c27b47"),Color("d99d57")][["desert","farm","palm","jungle","arena"].find(theme)]
@@ -247,6 +255,8 @@ func build_road():
 		Prison.new().build(self)
 	elif id == FIUME:
 		Fiume.new().build(self)
+	elif id == WARSAW:
+		Warsaw.new().build(self)
 	elif id == HYPERBOREA:
 		Hyperborea.new().build(self)
 	if not trees.is_empty():
@@ -301,7 +311,7 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
-	if id in [PRISON,HYPERBOREA]:
+	if id in [PRISON,HYPERBOREA,WARSAW]:
 		g.frame = Transform3D.IDENTITY
 		return
 	for side in [-1,1]:

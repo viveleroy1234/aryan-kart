@@ -5,6 +5,7 @@ uniform vec3 haze : source_color;
 uniform vec3 ridge : source_color;
 uniform bool night;
 uniform bool polar;
+uniform bool overcast;
 uniform sampler2D solar : filter_linear, repeat_disable;
 
 float hash(vec2 p) {
@@ -22,7 +23,10 @@ void sky(){
 	float y = floor(EYEDIR.y*166.0)/166.0;
 	float t = clamp(y*3.1,0.0,1.0);
 	vec3 col = mix(haze,zenith,sqrt(t));
-	if (polar) {
+	if (overcast) {
+		vec2 wind = vec2(x*32.0+TIME*0.036,y*8.0);
+		col += (noise(wind)+noise(wind*2.0)*0.45-0.8)*0.13;
+	} else if (polar) {
 		float ribbon = 0.32+0.07*sin(x*37.)+0.035*sin(x*91.);
 		float rays = noise(vec2(x*340.0,TIME*0.15));
 		float curtain = smoothstep(ribbon-0.01,ribbon+0.035,y)*(1.-smoothstep(ribbon+0.04,ribbon+0.3,y));
@@ -43,7 +47,7 @@ void sky(){
 		}
 	}
 	vec3 axis = normalize(vec3(0.0,0.29,-1.0));
-	if (dot(EYEDIR,axis) > 0.97) {
+	if (!overcast && dot(EYEDIR,axis) > 0.97) {
 		vec2 p = vec2(EYEDIR.x, dot(EYEDIR,cross(vec3(1.,0.,0.),axis))) * 6.0;
 		float angle = TIME * 0.09817477;
 		vec2 uv = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * p;

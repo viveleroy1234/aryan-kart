@@ -1,6 +1,6 @@
 # Aryan Kart
 
-An arcade kart racer for Godot 4.8 and Windows x64. The playable roster consists of Prison, Fiume 1919 and Hyperborea. It builds its own roads, scenery, drivers, textures, HUD, engine sounds and effects. No ROM or asset extraction is required.
+An arcade kart racer for Godot 4.8 and Windows x64. The playable roster consists of Prison, Fiume 1919, Hyperborea and Warsaw 1945. It builds its own roads, scenery, drivers, textures, HUD, engine sounds and effects. No ROM or asset extraction is required.
 
 ## Play
 
@@ -66,7 +66,9 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 **Hyperborea** is a 1.80 km snowbound circuit with a single unlettered arch at the start. Follow the mammoth caravan into the opening right, change drift direction through the rising S and look for the outside boost pads after the two hairpins. The high causeway climbs 22 metres before the downhill sweeps. The race loops `Svetovid.mp3`. Every LAN player needs a build with this track for the host to select it.
 
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.
-* **Grand Prix** runs the three-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
+**Warsaw 1945** is a fictional 1.91 km route through the ruins of the city in early 1945. Follow the tram rails, link the first two bends and brake for the turn around the fallen column. The route features drifting smoke, localized flashes and dense distance fog. The [Museum of Warsaw collection](https://muzeumwarszawy.pl/en/the-warsaw-uprising-of-1944/) informed the scenery. Everyone in the LAN lobby needs the Warsaw update to select it.
+
+* **Grand Prix** runs the four-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. The twelve stock characters and custom drivers use the handling of their selected vehicle.
 * Release a charged drift clear of the rail to earn 20% Vril, or 35% for a super drift. Moving obstacles gesture like the spectators and leave a red mark only after impact. Hitting one gives 20% Vril at an 8% speed cost. Targets respawn after six seconds and stay out of time trials. Use a Coin from a red item box for 40% Vril, equal to two obstacle hits. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
@@ -80,7 +82,7 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 
 The game uses a shared 3D world with a chase camera per player. Driving uses distance along the course, lateral position and heading relative to the road. It follows the main route through forks. The geometry is adapted for kart and camera clearance. Original shortcuts, battle arenas, character sprites, music and game physics are outside this build.
 
-The 16 earlier routes are preserved in `archive/circuits.json` outside the game project. The two Python commands below regenerate and check those archived paths only. The three active routes are built in Godot. Run the tests and export commands from the repository root.
+The 16 earlier routes are preserved in `archive/circuits.json` outside the game project. The two Python commands below regenerate and check those archived paths only. The four active routes are built in Godot. Run the tests and export commands from the repository root.
 
 ```powershell
 python tools/courses.py
