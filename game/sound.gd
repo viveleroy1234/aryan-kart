@@ -4,6 +4,7 @@ const RATE := 22050
 # Keep one uninterrupted loop until the selected soundtrack changes.
 const DEFAULT_MUSIC = "res://music.mp3"
 const HYPERBOREA_MUSIC = "res://Svetovid.mp3"
+const WARSAW_MUSIC = "res://warsaw_chopin.mp3"
 const FIUME_MUSIC = "res://fiume.mp3"
 const FUTURISMO = "res://futurismo.mp3"
 var futurismo := false
@@ -53,10 +54,12 @@ func _sync_music():
 	if _narrator:
 		_narrator.stream_paused = _story_paused
 
-func select_music(fiume: bool,hyperborea := false):
+func select_music(fiume: bool,hyperborea := false,warsaw := false):
 	if not _music:
 		return
 	var path = HYPERBOREA_MUSIC if hyperborea else DEFAULT_MUSIC
+	if warsaw:
+		path = WARSAW_MUSIC
 	if fiume:
 		path = FIUME_MUSIC
 	if fiume and futurismo:

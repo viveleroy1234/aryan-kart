@@ -304,7 +304,7 @@ func begin(new_series := false):
 	cameras[0].h_offset = 0
 	cameras[0].v_offset = 0
 	state = "race"
-	sound.select_music(course==Circuit.FIUME,course==Circuit.HYPERBOREA)
+	sound.select_music(course==Circuit.FIUME,course==Circuit.HYPERBOREA,course==Circuit.WARSAW)
 	sound.begin_story()
 	race = Race.new()
 	add_child(race)

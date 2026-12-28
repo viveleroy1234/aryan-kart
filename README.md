@@ -97,6 +97,8 @@ godot --headless --path game --export-release "Windows Desktop" ../build/AryanKa
 
 The smoke test injects keyboard and gamepad events, builds every course, checks both cameras and finishes a two-player cup. The preview tool captures staged screenshots in `build/`. Hardware controller detection and button layout still depend on the device and OS.
 
+Warsaw races loop [8-bit: Chopin, Funeral March by 2e8u](https://www.youtube.com/watch?v=CODmvzK25dI). The menu soundtrack resumes when you leave the course.
+
 ### Fiume audio
 In the LAN lobby, **Sound** shows whether audio is on. When Fiume is selected, **Fiume audio** lets each player choose a mix before the start. In solo play, pausing holds the English narrator’s place until you resume.
 

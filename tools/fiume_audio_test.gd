@@ -88,6 +88,12 @@ func run():
 	sound._music.seek(sound._music.stream.get_length()-0.15)
 	await create_timer(0.65).timeout
 	check(sound._music.playing and sound._music.get_playback_position()<1,"Svetovid loops")
+	sound.select_music(false,false,true)
+	check(sound._current==sound.WARSAW_MUSIC and sound._music.stream.loop,"Warsaw march selected")
+	check(sound._music.stream.get_length()>140 and not sound._narrator.playing,"Warsaw full track without narration")
+	sound._music.seek(sound._music.stream.get_length()-0.15)
+	await create_timer(0.65).timeout
+	check(sound._music.playing and sound._music.get_playback_position()<1,"Warsaw march loops")
 	sound.select_music(false)
 	check(sound._current==sound.DEFAULT_MUSIC,"Menu music restored")
 	sound._music.stop()
