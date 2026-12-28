@@ -125,9 +125,9 @@ func admin_menu():
 	label("< DRIVERS >" if a.page==a.drivers else "< POWER-UP NAMES >",1110,83,24,CYAN,1)
 	for i in a.page.size():
 		var id = a.page[i]
-		var y = 110+i*(41 if a.page==a.drivers else 54)
+		var y = 110+i*(41 if a.page==a.drivers else 49)
 		var focus = i==a.row
-		bevel(160,y,950,38 if a.page==a.drivers else 48,Color("ba361e") if focus else Color("20356c"))
+		bevel(160,y,950,38 if a.page==a.drivers else 46,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
 			draw_texture_rect(stock_icon(i),Rect2(178,y,38,38),false)
 		else:
@@ -460,6 +460,9 @@ func hud(i):
 
 # Palette sprites drawn at four times their native size.
 func item_icon(name,x,y):
+	if name=="COIN":
+		draw_texture_rect(preload("res://coin.png"),Rect2(x+3,y+3,46,46),false)
+		return
 	var icon = name
 	var rows = {
 		"MONSTER":["...sssssss...","...wsskkww...","..swwwwwwws..","..wwkwkwkws..","..wwkkkwkws..","..wwkwkkkws..","..wwkwkwkws..","..wwwwkwkws..","..wswwwwsws..","..wwkkkkkws..","...wwwwwws...","...sssssss..."],

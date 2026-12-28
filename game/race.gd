@@ -2,7 +2,8 @@ extends Node3D
 const Racer = preload("res://racer.gd")
 const Kart = preload("res://kart.gd")
 const Geo = preload("res://geometry.gd")
-const ITEMS = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCOLATE","GAS","FLAMETHROWER"]
+const ITEMS = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCOLATE","GAS","FLAMETHROWER","COIN"]
+const OBSTACLE_VRIL = 20
 const CLOUD = 1
 const FLAME = 2
 var trails = {}
@@ -145,32 +146,15 @@ func set_pickup_visible(box,show_box):
 
 func make_pickups():
 	var g = Geo.new()
-	g.box(Vector3.ZERO,Vector3.ONE*1.38,Color.WHITE)
-	for j in g.vertices.size():
-		var vertex = g.vertices[j]
-		g.colors[j] = Color.from_hsv(fposmod(vertex.x*0.21+vertex.y*0.35+vertex.z*0.61,1.0),0.91,1.0)
-	for s in [-1,1]:
-		for t in [-1,1]:
-			for axis in 3:
-				var p = Vector3(s,t,0)*0.68
-				var size = Vector3(0.106,0.106,1.49)
-				if axis == 1:
-					p = Vector3(0,s,t)*0.68
-					size = Vector3(1.49,0.106,0.106)
-				elif axis == 2:
-					p = Vector3(s,0,t)*0.68
-					size = Vector3(0.106,1.49,0.106)
-				g.box(p,size,Color("bffffb"))
-	for i in 4:
-		g.frame = Transform3D(Basis(Vector3.UP,i*PI/2),Vector3.ZERO)
-		var mark = ["11110","10011","00011","00110","00100","00000","00100"]
-		for row in mark.size():
-			for col in 5:
-				if mark[row][col]=="1":
-					var pos = Vector3((col-2)*0.16,(3-row)*0.16,0.72)
-					g.box(pos,Vector3(0.235,0.23,0.046),Color("171259"))
-					g.box(pos+Vector3(0,0,0.03),Vector3(0.165,0.165,0.048),Color.WHITE)
+	for normal in [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3.UP,Vector3.DOWN]:
+		var up = Vector3.UP if normal.y==0 else Vector3.FORWARD
+		var right = up.cross(normal)
+		for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+			g.vertices.append((normal+right*(2*uv.x-1)+up*(1-2*uv.y))*0.69)
+			g.uv.append(uv)
+			g.colors.append(Color.WHITE.darkened(0.09-0.09*normal.dot(Geo.SUN.normalized())))
 	var proto = g.finish(self,185)
+	proto.material_override.albedo_texture = preload("res://power_box.png")
 	for i in track.boxes.size():
 		var p = track.boxes[i]
 		var mesh = proto if i==0 else proto.duplicate()
@@ -191,7 +175,7 @@ func take(r):
 	if rng.randf()<comeback:
 		r.item = "CHOCOLATE" if rng.randf()<0.55 else "PANZERFAUST"
 	else:
-		var pool = [2,3,0,2,3,1,7,8] if r.place==1 else [0,1,1,2,3,4,7,8]
+		var pool = [2,3,0,2,3,1,7,8,9] if r.place==1 else [0,1,1,2,3,4,7,8,9]
 		r.item = ITEMS[pool[rng.randi_range(0,pool.size()-1)]]
 	r.item_delay = 0.12 if r.human or lan.playing else rng.randf_range(1.1,3.8)
 	r.notice(r.item,0.67)
@@ -206,8 +190,12 @@ func strike(target,owner):
 func fire(r):
 	if r.item == "" or r.item_delay>0 or r.spin>0:
 		return
+	if r.item=="COIN" and r.super_boost>0:
+		return
 	fx(r,"fire")
 	match r.item:
+		"COIN":
+			r.gain_vril(2*OBSTACLE_VRIL)
 		"MONSTER":
 			r.turbo(2.35,"MONSTER")
 		"CHOCOLATE":
@@ -312,7 +300,7 @@ func update_items(dt):
 			if box.has("phase"):
 				if r.finished<0 and r.speed>5 and absf(track.gap(r.distance,box.p.x))<1.36 and absf(r.x-box.p.y)<1.35:
 					r.speed *= 0.92
-					r.gain_vril(20)
+					r.gain_vril(OBSTACLE_VRIL)
 					fx(r,"item")
 					box.cooldown = 6.0
 					set_pickup_visible(box,false)

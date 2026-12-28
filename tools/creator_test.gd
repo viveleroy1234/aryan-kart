@@ -211,6 +211,18 @@ func run():
 	check(game.race.racers[0].model.driver.has_node("Face"),"portrait on race model")
 	await capture("custom-split")
 	var shooter = game.race.racers[1]
+	shooter.item = "COIN"
+	game.race.fire(shooter)
+	check(shooter.vril==40 and shooter.item=="","coin equals two obstacles")
+	shooter.vril = 60
+	shooter.item = "COIN"
+	game.race.fire(shooter)
+	check(shooter.vril==0 and shooter.super_boost==4,"coin triggers boost")
+	shooter.item = "COIN"
+	game.race.fire(shooter)
+	check(shooter.item=="COIN","keep coin while charging is paused")
+	shooter.super_boost = 0
+	shooter.boost = 0
 	shooter.distance = game.race.racers[0].distance-26
 	for r in game.race.racers:
 		if not r.human:

@@ -242,6 +242,7 @@ func run() -> void:
 	game._input(pad_event)
 	check(game.state=="race","start should resume")
 	for name in race.ITEMS:
+		human.super_boost = 0
 		human.item_delay = 0
 		human.item = name
 		race.fire(human)
