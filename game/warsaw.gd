@@ -167,6 +167,55 @@ func tram_poles():
 				g.box(Vector3(-side*4,8.6-sag,-25*t),Vector3(0.075,0.075,3.22),SOOT,Basis(Vector3.RIGHT,0.2*(2*t-1)))
 	g.finish(track,165)
 
+func civilian(i):
+	var coat = [Color("466073"),Color("875342"),Color("66715b"),Color("62475c")][i]
+	var scarf = [Color("cb6b44"),Color("ebc78b"),Color("932f2d"),Color("709d9a")][i]
+	var hair = [SOOT,RUST,Color("946139"),Color("47322d")][i]
+	var skin = [Color("deb097"),Color("eac2aa"),Color("c58b69"),Color("f1c4a0")][i]
+	for side in [-1,1]:
+		g.box(Vector3(side*0.17,0.33,0),Vector3(0.28,0.64,0.32),SOOT)
+		g.box(Vector3(side*0.17,0.11,0.06),Vector3(0.31,0.21,0.45),Color("392823"))
+	g.box(Vector3(0,0.91,0),Vector3(0.72,0.92,0.49),coat)
+	for j in 3:
+		g.box(Vector3(0,0.65+j*0.2,0.26),Vector3(0.06,0.06,0.05),LIMESTONE)
+	track.Prison.arms(g,coat,coat.darkened(0.3),skin)
+	track.Prison.face(g,skin,hair)
+	g.tube(Vector3(0,1.37,0),0.39,0.4,0.18,scarf,10)
+	g.box(Vector3(-0.19,1.07,0.29),Vector3(0.15,0.58,0.09),scarf)
+	if i%2==0:
+		g.tube(Vector3(0,2.11,0.08),0.56,0.56,0.065,coat.darkened(0.4),12)
+		g.ball(Vector3(0,2.21,0),Vector3(0.56,0.22,0.52),coat,10,5)
+	else:
+		g.tube(Vector3(0,2.15,0),0.54,0.53,0.16,scarf,12)
+		g.tube(Vector3(0,2.31,0),0.5,0.29,0.22,coat,10)
+
+func spectators(sites):
+	var material = ShaderMaterial.new()
+	material.shader = preload("res://crowd.gdshader")
+	var groups = [[],[],[],[]]
+	for site in sites:
+		var side = site.y
+		for j in 6:
+			var s = site.x+(j-2.5)*2.65
+			var from_line = track.gap(s,0)
+			if from_line>-80 and from_line<110 and absf(wrapf(from_line,-12.5,12.5))<1.6:
+				continue
+			var pos = track.at(s,side*12.25,-0.15)
+			var facing = Basis.looking_at(track.right(s)*side).rotated(Vector3.UP,side*rng.randf_range(0.25,0.53))
+			var size = rng.randf_range(1.23,1.39)
+			groups[rng.randi_range(0,3)].append(Transform3D(facing.scaled(Vector3.ONE*size),pos))
+	g.frame = Transform3D.IDENTITY
+	for i in groups.size():
+		civilian(i)
+		var model = g.finish(track)
+		var crowd = track.Prison.animated_crowd(model.mesh,material,groups[i].size())
+		model.free()
+		for j in groups[i].size():
+			crowd.multimesh.set_instance_transform(j,groups[i][j])
+			crowd.multimesh.set_instance_color(j,Color.WHITE)
+			crowd.multimesh.set_instance_custom_data(j,Color(rng.randf(),rng.randf(),rng.randf(),1))
+		track.add_child(crowd)
+
 func build(circuit):
 	track = circuit
 	rng.seed = 19450117
@@ -180,6 +229,7 @@ func build(circuit):
 			for x in [-3.6,-2.1,2.1,3.6]:
 				track.band(i,x-0.09,x+0.09,0.016,0.016,Color("9d968c"))
 	track.g.finish(track)
+	var sites = []
 	for side in [-1,1]:
 		for i in int(track.length/22):
 			var s = i*22.0+9
@@ -196,6 +246,10 @@ func build(circuit):
 			var mesh = g.finish(track,165)
 			if i%4==(1 if side==1 else 3):
 				fire(mesh,g.frame*Vector3(0,1.3,4.5))
+			elif i%4==(0 if side==1 else 2) and absf(track.bend(s))<0.018:
+				sites.append(Vector2(s,side))
+	# Generate spectators last so their variation never moves the ruins or fires.
+	spectators(sites)
 	# A battered street gantry marks the line.
 	g.frame = Transform3D.IDENTITY
 	for side in [-1,1]:

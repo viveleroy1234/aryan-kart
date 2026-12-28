@@ -410,17 +410,27 @@ static func person(geo: Geo,i: int):
 	for side in [-1,1]:
 		geo.box(Vector3(side*0.17,0.35,0),Vector3(0.29,0.68,0.34),blue)
 		geo.box(Vector3(side*0.17,0.12,0.05),Vector3(0.31,0.21,0.44),IRON)
-		# UV.x identifies the shoulder for the crowd vertex shader.
-		var first = geo.vertices.size()
-		var shoulder = Vector3(side*0.43,1.23,0)
-		geo.tube(shoulder-Vector3.UP*0.24,0.12,0.135,0.58,blue,6)
-		geo.tube(shoulder-Vector3.UP*0.38,0.13,0.13,0.11,white,6)
-		geo.ball(shoulder-Vector3.UP*0.6,Vector3.ONE*0.14,skin,6,4)
-		for v in range(first,geo.vertices.size()):
-			geo.uv[v] = Vector2(side,0)
+	arms(geo,blue,white,skin)
 	for j in 7:
 		geo.box(Vector3(0,0.99+(j-3)*0.113,0),Vector3(0.7,0.113,0.47),white if j%2 else blue)
 	geo.box(Vector3(0.17,1.18,0.248),Vector3(0.23,0.17,0.02),Color("c3ab65"))
+	face(geo,skin,hair)
+	geo.tube(Vector3(0,2.11,0),0.54,0.55,0.14,blue,12)
+	geo.tube(Vector3(0,2.24,0),0.55,0.49,0.13,white,12)
+	geo.tube(Vector3(0,2.35,0),0.49,0.32,0.1,blue,12)
+
+static func arms(geo: Geo,sleeve,cuff,skin):
+	for side in [-1,1]:
+		# UV.x identifies the shoulder for the crowd vertex shader.
+		var first = geo.vertices.size()
+		var shoulder = Vector3(side*0.43,1.23,0)
+		geo.tube(shoulder-Vector3.UP*0.24,0.12,0.135,0.58,sleeve,6)
+		geo.tube(shoulder-Vector3.UP*0.38,0.13,0.13,0.11,cuff,6)
+		geo.ball(shoulder-Vector3.UP*0.6,Vector3.ONE*0.14,skin,6,4)
+		for v in range(first,geo.vertices.size()):
+			geo.uv[v] = Vector2(side,0)
+
+static func face(geo: Geo,skin,hair):
 	geo.ball(Vector3(0,1.79,0),Vector3(0.51,0.55,0.47),skin,9,6)
 	geo.ball(Vector3(0,1.93,-0.10),Vector3(0.54,0.49,0.45),hair,8,5)
 	for side in [-1,1]:
@@ -428,6 +438,3 @@ static func person(geo: Geo,i: int):
 		geo.ball(Vector3(side*0.18,1.82,0.434),Vector3(0.051,0.09,0.034),IRON,7,4)
 		geo.box(Vector3(side*0.18,1.96,0.418),Vector3(0.16,0.035,0.035),hair)
 	geo.box(Vector3(0,1.59,0.439),Vector3(0.18,0.031,0.026),IRON)
-	geo.tube(Vector3(0,2.11,0),0.54,0.55,0.14,blue,12)
-	geo.tube(Vector3(0,2.24,0),0.55,0.49,0.13,white,12)
-	geo.tube(Vector3(0,2.35,0),0.49,0.32,0.1,blue,12)
