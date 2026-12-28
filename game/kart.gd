@@ -54,7 +54,7 @@ func rider(g,profile,paint,stock_face):
 		driver.position.y += 0.22 # Clear the high bench back.
 	if custom and profile.portrait:
 		Cast.fit_face(driver,profile.portrait)
-	if vehicle_id in [6,7]:
+	if vehicle_id in [6,7,11]:
 		for leg in vehicle.legs:
 			make_foot_sparks(leg)
 	else:
@@ -207,7 +207,7 @@ func animate(dt, r, clock):
 			jets.material_override.set_shader_parameter("surge",1.0 if r.super_boost>0 else 0.0)
 	for i in foot_sparks.size():
 		var spray = foot_sparks[i]
-		var foot = Vector3(0,-1.14,0.05) if vehicle_id==6 else Vector3(0,-1.22,-0.13)
+		var foot = Vector3(0,-1.14,0.05) if vehicle_id!=7 else Vector3(0,-1.22,-0.13)
 		spray.position = vehicle.legs[i].transform*foot
 		spray.emitting = r.boost>0 and spray.position.y<0.38
 	shield.visible = r.guard > 0
