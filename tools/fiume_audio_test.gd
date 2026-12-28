@@ -13,17 +13,32 @@ func run():
 	var sound = load("res://sound.gd").new()
 	root.add_child(sound)
 	sound.enabled = true
-	sound._focused = true
 	sound.select_music(true)
 	check(sound._current==sound.FIUME_MUSIC,"Fiume music selected")
 	check(sound._music.stream!=null and sound._music.stream.get_length()>30.0,"Fiume music loaded")
 	check(sound._music.stream.loop and sound._music.playing,"Fiume music playing and looping")
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not sound._music.stream_paused and sound._music.playing,"Focus loss does not mute music")
+	var capture = AudioEffectCapture.new()
+	var bus = AudioServer.get_bus_index(sound.MUSIC_BUS)
+	AudioServer.add_bus_effect(bus,capture)
+	await create_timer(0.35).timeout
+	var frames = capture.get_buffer(capture.get_frames_available())
+	var energy := 0.0
+	var peak := 0.0
+	for frame in frames:
+		energy += frame.length_squared()*0.5
+		peak = maxf(peak,maxf(absf(frame.x),absf(frame.y)))
+	var rms = sqrt(energy/maxi(1,frames.size()))
+	print("Fiume mixed music frames=",frames.size()," RMS=",rms," peak=",peak)
+	check(frames.size()>2000 and rms>0.06 and peak>0.20,"Audible music PCM on the Music bus")
+	AudioServer.remove_bus_effect(bus,0)
 	sound.begin_story()
 	for chapter in sound.VOICE_COUNT:
 		sound.story_chapter(chapter)
 		check(sound._narrator.stream!=null and sound._narrator.stream.get_length()>1.0,"Voice clip %d loaded"%chapter)
 		check(sound._narrator.playing and sound._story_played.has(chapter),"Voice clip %d playing"%chapter)
-		check(sound._music.volume_db==-21.0,"Music ducked")
+		check(sound._music.volume_db==sound.FIUME_DUCK_DB,"Music ducked")
 		await create_timer(0.06).timeout
 		sound.stop_story()
 		await create_timer(0.06).timeout
@@ -38,7 +53,7 @@ func run():
 	sound.enabled = true
 	check(not sound._music.stream_paused and not sound._narrator.stream_paused,"Unmute resumes both tracks")
 	sound.stop_story()
-	check(sound._music.volume_db==-12.0,"Music volume restored")
+	check(sound._music.volume_db==sound.FIUME_VOLUME_DB,"Music volume restored")
 	sound.select_music(false)
 	check(sound._current==sound.DEFAULT_MUSIC,"Menu music restored")
 	sound._music.stop()

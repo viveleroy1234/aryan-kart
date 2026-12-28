@@ -460,6 +460,7 @@ func rows():
 	if not net or joined:
 		list.append(["Pick driver","","pick"])
 		list.append(["Kart",Kart.Vehicles.title(game.vehicles[0]),"kart"])
+	list.append(["Sound","On" if game.sound.enabled else "Off","sound"])
 	list.append(["Leave lobby" if net else "Back","","exit"])
 	return list
 
@@ -493,6 +494,10 @@ func action(cmd):
 		return
 	if row[2] in ["kart","pick"] and joined and not host and ready_flags.get(self_id,false):
 		message = "Cancel ready to edit your driver or kart"
+		return
+	if row[2]=="sound":
+		game.sound.enabled = not game.sound.enabled
+		game.save_settings()
 		return
 	if row[2]=="kart":
 		game.choose_vehicle(0,-1 if cmd=="left" else 1)

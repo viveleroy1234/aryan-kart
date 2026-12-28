@@ -5,6 +5,10 @@ const RATE := 22050
 const DEFAULT_MUSIC = "res://music.mp3"
 const FIUME_MUSIC = "res://fiume.mp3"
 const VOICE_COUNT = 7
+const MUSIC_BUS = "Music"
+const MENU_VOLUME_DB = -12.0
+const FIUME_VOLUME_DB = -1.0
+const FIUME_DUCK_DB = -8.0
 const FX_POOL := 8
 const FX_DATA := {
 	"move": [440.0, 0.075, 1], "accept": [660.0, 0.12, 2],
@@ -21,7 +25,6 @@ var _voice_clips := {}
 var _story_played := {}
 var _songs := {}
 var _current := ""
-var _focused := false
 var enabled := true:
 	set(value):
 		enabled = value
@@ -32,15 +35,10 @@ var _engines: Array[AudioStreamPlayer] = []
 var _engine_stream: AudioStreamWAV
 var _cache := {}
 
-func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_focused = what==NOTIFICATION_APPLICATION_FOCUS_IN
-		_sync_music()
-
 func _sync_music():
 	if not _music or not _music.stream:
 		return
-	if not enabled or not _focused:
+	if not enabled:
 		_music.stream_paused = true
 		if _narrator:
 			_narrator.stream_paused = true
@@ -69,6 +67,7 @@ func select_music(fiume: bool):
 	_current = path
 	_music.stop()
 	_music.stream = _songs[path]
+	_restore_music_volume()
 	_sync_music()
 
 func _read_song(path: String) -> AudioStreamMP3:
@@ -87,8 +86,13 @@ func _load_music():
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
 	_music.max_polyphony = 1
-	_music.volume_db = -12.0
-	_focused = audio_test or get_window().has_focus()
+	# Keep music independent of window focus. LAN players can alt-tab without
+	# permanently silencing their soundtrack. A dedicated bus makes it testable.
+	if AudioServer.get_bus_index(MUSIC_BUS)<0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count-1,MUSIC_BUS)
+	_music.bus = MUSIC_BUS
+	_music.volume_db = MENU_VOLUME_DB
 	_narrator = AudioStreamPlayer.new()
 	add_child(_narrator)
 	_narrator.volume_db = -3.0
@@ -103,7 +107,7 @@ func begin_story():
 
 func _restore_music_volume():
 	if _music:
-		_music.volume_db = -12.0
+		_music.volume_db = FIUME_VOLUME_DB if _current==FIUME_MUSIC else MENU_VOLUME_DB
 
 func stop_story():
 	if _narrator:
@@ -119,7 +123,7 @@ func _read_voice(index: int) -> AudioStreamOggVorbis:
 	return null
 
 func story_chapter(index: int):
-	if not _narrator or not enabled or not _focused or index<0 or index>=VOICE_COUNT or _story_played.has(index):
+	if not _narrator or not enabled or index<0 or index>=VOICE_COUNT or _story_played.has(index):
 		return
 	if index not in _voice_clips:
 		var clip = _read_voice(index)
@@ -130,7 +134,7 @@ func story_chapter(index: int):
 	_narrator.stop()
 	_narrator.stream = _voice_clips[index]
 	_narrator.stream_paused = false
-	_music.volume_db = -21.0
+	_music.volume_db = FIUME_DUCK_DB
 	_narrator.play()
 
 func _ready() -> void:

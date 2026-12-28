@@ -85,7 +85,7 @@ for block in range(4):
         note(n if block%2==0 else n-2, (block*16+offset)*BEAT,duration*BEAT,.076,-.20,"lead")
         note(n if block%2==0 else n-2, (block*16+offset+.35)*BEAT,duration*BEAT,.026,.55,"lead")
 mix = np.tanh(mix*1.25)
-mix *= .76/max(.76, np.max(np.abs(mix)))
+mix *= .88/max(1e-8, np.max(np.abs(mix)))
 with tempfile.TemporaryDirectory() as tmp:
     source=Path(tmp)/"music.wav"
     with wave.open(str(source),"wb") as w:
