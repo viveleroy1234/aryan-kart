@@ -460,6 +460,7 @@ func hud(i):
 
 # Palette sprites drawn at four times their native size.
 const ITEM_TEXTURES = {
+	"GAS": preload("res://gas_can.png"),
 	"CHOCOLATE": preload("res://chocolate_tin.png"),
 	"COIN": preload("res://coin.png")
 }
@@ -473,7 +474,6 @@ func item_icon(name,x,y):
 		"MONSTER":["...sssssss...","...wsskkww...","..swwwwwwws..","..wwkwkwkws..","..wwkkkwkws..","..wwkwkkkws..","..wwkwkwkws..","..wwwwkwkws..","..wswwwwsws..","..wwkkkkkws..","...wwwwwws...","...sssssss..."],
 		"EVIL EYE":["....bbbbb....","..bbdddddbb..",".bddwwwwwddb.",".bdwwcccwwdb.","bdwwcckccwwdb","bdwccwkkccwdb","bdwcckkkccwdb","bdwwcckccwwdb",".bdwwcccwwdb.",".bddwwwwwddb.","..bbdddddbb..","....bbbbb...."],
 		"PANZERFAUST":[".........aa..","........ayyaa",".......ayyaaa","......kaaaaah","......akaaah.","......aakah..",".....akhaa...","....ahh......","...ahh.......","..ahh........",".ahh.........",".hh.........."],
-		"GAS":[".....ggg.....","....glllg....","..ggllglggg..",".gllgggglllg.","gllggggggglg.","glgglgggggggg","ggggggggggggg",".gggggggg.gg.","...ggg..gg...","..g..ggg..g..",".....gg......"],
 		"FLAMETHROWER":[".......r.....","......ro.....","...r..roy..r.","...orroyy.ro.","..royoyyooyo.",".royyyyyyyor.",".oyyywyyyyor.",".oyywwywyyo.",".roywwwwyo..","..roywwyo...","...royyo....","....rrr....."],
 		"MINE":["......y......",".....oyo.....","....rrrrr....","...rrppprr...","..rrwrrrwrr..",".rrrwwrwwrrr.","rrpprrrrrpprr","rooooooooooor","rrrrrrrrrrrrr",".ppppppppppp."],
 		"SHIELD":[".....ww......","...wwccww....",".wwccccccww..","wwcccwwcccww.","wcccwwwccccw.","wcccwwccbbbw.","wwccwcbbbbww.",".wwccbbbbww..","..wwbbbbww...","...wwbbww....","....wwww.....",".....ww......"],
