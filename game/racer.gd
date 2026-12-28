@@ -19,7 +19,7 @@ var angle := 0.0
 var steer := 0.0
 var slide := 0.0
 var charge := 0.0
-var was_drift := false
+var was_jump := false
 var inward := false
 const TIERS = [0.46,1.10,1.82]
 const BURSTS = [0.0,0.74,1.32,1.90]
@@ -53,9 +53,9 @@ var jump_pressed := false
 # Preserve the existing one-float slot for LAN snapshots and replay.
 var hop: float:
 	get:
-		return air.encode(self,was_drift)
+		return air.encode(self,was_jump)
 	set(value):
-		was_drift = air.decode(self,value)
+		was_jump = air.decode(self,value)
 var push := 0.0
 var boost := 0.0
 var glow_time := 0.0
@@ -119,8 +119,7 @@ func hit(direction: float) -> bool:
 	boost = 0
 	glow_time = 0
 	super_boost = 0
-	charge = 0
-	slide = 0
+	# Spin temporarily blocks charging without spending the held drift.
 	notice("SPIN OUT!")
 	return true
 
@@ -139,7 +138,7 @@ func visual_angle() -> float:
 
 func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	limit *= top_speed
-	steer = move_toward(steer,cmd.steer,dt*5.7*handling)
+	steer = move_toward(steer,cmd.steer,dt*9.0*handling)
 	rear = cmd.look
 	if cmd.reset and not was_reset:
 		air.reset(self)
@@ -154,30 +153,29 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		super_boost = 0
 		notice("RECOVERED")
 	was_reset = cmd.reset
-	jump_pressed = cmd.drift and not was_drift and not cmd.reset
-	was_drift = cmd.drift
+	var jump = cmd.get("jump",false)
+	jump_pressed = jump and not was_jump and not cmd.reset
+	was_jump = jump
 	var can_slide = speed>12 and spin<=0 and not touching_rail and cmd.brake<0.7
-	if jump_pressed and not air.airborne and can_slide and absf(cmd.steer)>0.29:
+	if slide==0 and cmd.drift and not air.airborne and can_slide and absf(cmd.steer)>0.29:
 		slide = signf(cmd.steer)
 	if slide!=0:
-		if not can_slide or charge>=2.65:
-			cancel_slide()
-		elif not cmd.drift:
+		if not cmd.drift:
 			var tier = drift_tier()
 			if tier>0:
 				turbo(BURSTS[tier],"DRIFT BOOST")
 			cancel_slide()
-		else:
-			charge += dt*(0.75+0.25*steer*slide)
+		elif can_slide and not air.airborne:
+			charge = minf(TIERS[2],charge+dt*(0.75+0.25*steer*slide))
 	var max_speed = limit + (3.4 if draft > 0.35 else 0.0)
 	if boost > 0:
 		speed = move_toward(speed,limit*(1.68 if super_boost>0 else 1.41),dt*38)
 	elif cmd.brake > 0.05:
 		speed = move_toward(speed,-10.0,dt*cmd.brake*(34 if speed>0 else 12))
 	elif cmd.gas > 0.04 and spin <= 0:
-		speed = move_toward(speed,max_speed*cmd.gas,dt*acceleration*(21-9*clampf(speed/limit,0,1)))
+		speed = move_toward(speed,max_speed*cmd.gas,dt*acceleration*(28-11*clampf(speed/limit,0,1)))
 	else:
-		speed = move_toward(speed,0,dt*8.4)
+		speed = move_toward(speed,0,dt*11.5)
 	var curvature = track.bend(distance+speed*0.15,10.0)
 	# Track-relative heading. Steering offsets the outward pull of bends.
 	# Damping lets go of the wheel smoothly after a keyboard tap.
@@ -190,13 +188,13 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 			turn *= 1.18
 		else:
 			turn -= slide*0.44*(1.0-smoothstep(0.0,0.37,charge))
-	turn *= handling*(0.43 if air.airborne else 1.0)
+	turn *= handling*(0.70 if air.airborne else 1.0)
 	if speed < 0:
 		turn = -turn
 	var centrifugal = curvature*speed*(0.84 if assist else 1.0)
 	if assist and absf(x)>5.1 and x*steer>=-0.01:
 		turn -= signf(x)*(absf(x)-5.1)*0.054
-	angle += (turn-centrifugal-angle*(3.1 if assist else 2.65))*dt
+	angle += (turn-centrifugal-angle*(3.1 if assist else 2.65))*dt*1.35
 	angle = clampf(angle,-0.69,0.69)
 	if spin > 0:
 		angle = 0
@@ -252,7 +250,6 @@ func update(dt: float,track,place_model := true):
 			bump = 0.55
 			flash = 0.17
 		touching_rail = true
-		cancel_slide()
 	elif absf(x)<rail-0.25:
 		touching_rail = false
 	for j in track.pads.size():

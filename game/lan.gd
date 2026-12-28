@@ -10,7 +10,7 @@ const FIUME_REVISION = 2
 const VERSIONS = ["AKLAN10-11","AKLAN9-11","AKLAN8-11","AKLAN7-11","AKLAN6-11","AKLAN5-11"]
 const Motion = preload("res://lan_motion.gd")
 const MAX_PLAYERS = 8
-const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"look":false,"reset":false,"fire":false}
+const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"jump":false,"look":false,"reset":false,"fire":false}
 var game
 var socket = PacketPeerUDP.new()
 var port := 0
@@ -667,6 +667,8 @@ func command(slot):
 		# Preserve momentum on packet loss without holding a turn into a wall.
 		var coast = EMPTY.duplicate()
 		coast.gas = cmd.gas
+		coast.drift = cmd.drift
+		coast.jump = cmd.jump
 		return coast
 	# Consume a press once even when several steering packets arrive together.
 	cmd.fire = cmd.press!=motion.fired.get(id,0)

@@ -121,7 +121,7 @@ func convert_frame(data: PackedByteArray,count: int,to_old: bool):
 func read_command(data: PackedByteArray,offset:int):
 	return {"gas":data[offset]/255.0,"brake":data[offset+1]/255.0,
 		"steer":clampf(data.decode_s8(offset+2)/127.0,-1,1),"drift":bool(data[offset+3]&1),
-		"reset":bool(data[offset+3]&2),"look":bool(data[offset+3]&4),"fire":false,
+		"jump":bool(data[offset+3]&8),"reset":bool(data[offset+3]&2),"look":bool(data[offset+3]&4),"fire":false,
 		"press":data[offset+4]}
 
 func buffer_inputs(lan,id,seq,data):
@@ -153,7 +153,7 @@ func buffer_inputs(lan,id,seq,data):
 		var prev = lan.inputs.get(id,queue[0])
 		for j in queue.size()-1:
 			var sample = queue[j]
-			if sample.drift==prev.drift and sample.reset==prev.reset and sample.press==prev.press:
+			if sample.jump==prev.jump and sample.drift==prev.drift and sample.reset==prev.reset and sample.press==prev.press:
 				drop = j
 				break
 			prev = sample
@@ -170,7 +170,7 @@ func consume_inputs(lan):
 		if queue.size()>1 and tick-last_gap.get(id,0)>=60:
 			var a = queue[0]
 			var b = queue[1]
-			if a.drift==b.drift and a.press==b.press and a.reset==b.reset and a.look==b.look:
+			if a.jump==b.jump and a.drift==b.drift and a.press==b.press and a.reset==b.reset and a.look==b.look:
 				queue.pop_front()
 				last_gap[id] = tick
 		if not queue.is_empty():
@@ -309,7 +309,7 @@ func advance(lan,dt):
 	data[9] = roundi(cmd.gas*255)
 	data[10] = roundi(cmd.brake*255)
 	data.encode_s8(11,roundi(cmd.steer*127))
-	data[12] = int(cmd.drift) | (int(cmd.reset)<<1) | (int(cmd.look)<<2)
+	data[12] = int(cmd.drift) | (int(cmd.reset)<<1) | (int(cmd.look)<<2) | (int(cmd.get("jump",false))<<3)
 	if cmd.fire and not held:
 		fire_count = (fire_count+1)%256
 	held = cmd.fire

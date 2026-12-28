@@ -90,6 +90,7 @@ func sample(i: int) -> Dictionary:
 		"gas": 0.0,
 		"brake": 0.0,
 		"drift": false,
+		"jump": false,
 		"fire": false,
 		"reset": false,
 		"look": false,
@@ -104,7 +105,8 @@ func sample(i: int) -> Dictionary:
 		steer = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
 		gas = float(Input.is_key_pressed(KEY_W))
 		brake = float(Input.is_key_pressed(KEY_S))
-		result["drift"] = Input.is_key_pressed(KEY_SPACE) or left_drift
+		result.jump = Input.is_key_pressed(KEY_SPACE)
+		result.drift = left_drift
 		result["fire"] = Input.is_key_pressed(KEY_E)
 		result["reset"] = Input.is_key_pressed(KEY_R)
 		result["look"] = Input.is_key_pressed(KEY_Q)

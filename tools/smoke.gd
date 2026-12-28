@@ -57,7 +57,13 @@ func shift(location,pressed):
 
 func duel_checks(game):
 	var controls = game.controls
+	key(KEY_SPACE,true)
+	check(controls.sample(0).jump and not controls.sample(0).drift,"Space only jumps")
+	key(KEY_SPACE,false)
 	shift(KEY_LOCATION_LEFT,true)
+	key(KEY_E,true)
+	check(controls.sample(0).fire and not controls.sample(0).jump,"Shift and E cannot jump")
+	key(KEY_E,false)
 	check(controls.sample(0).drift and not controls.sample(1).drift,"left shift isolation")
 	shift(KEY_LOCATION_RIGHT,true)
 	check(controls.sample(0).drift and controls.sample(1).drift,"simultaneous shift")
@@ -222,12 +228,19 @@ func run() -> void:
 		r.drive(0.1, {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
 	r.drive(0.016, {"steer":0.0,"gas":1.0,"brake":0.0,"drift":false,"fire":false,"reset":false,"look":false}, game.track, true, 37.0)
 	check(r.boost > 0 and r.vril==0, "mini-turbo without Vril")
+	r.boost = 0
 	var held = {"steer":1.0,"gas":1.0,"brake":0.0,"drift":true,"reset":false,"look":false}
 	for j in 35:
 		r.drive(0.1,held,game.track,true,37.0)
 		if j in [5,12,20]:
 			check(r.drift_tier()==[5,12,20].find(j)+1,"drift spark tier")
-	check(r.slide==0 and r.charge==0,"holding drift cannot chain slides")
+	check(r.slide!=0 and r.charge==r.TIERS[2] and r.boost==0,"fully charged drift holds indefinitely")
+	r.hit(1)
+	r.drive(0.016,held,game.track,true,37.0)
+	check(r.drift_tier()==3 and r.slide!=0,"spin preserves held charge")
+	held.drift = false
+	r.drive(0.016,held,game.track,true,37.0)
+	check(r.slide==0 and r.charge==0 and r.boost==r.BURSTS[3],"release spends max drift once")
 
 	# Two human racers, item collection/use path, and split camera.
 	# Keep the collision fixture independent of saved kart choices.

@@ -15,7 +15,8 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Steer | Left stick or D-pad | A / D | Left / Right |
 | Accelerate | RT or A | W | Up |
 | Brake, then reverse | LT or B | S | Down |
-| Hop / Drift / Trick | RB | Left Shift or Space | Right Shift or K |
+| Drift | RB | Left Shift | Right Shift or K |
+| Jump / Trick | — | Space | — |
 | Use item | X | E | Ctrl |
 | Recover to center | Right stick click | R | Backspace |
 | Admin menu | Y | Y | Y |
@@ -73,9 +74,9 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 * **Grand Prix** runs the four-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. The twelve stock characters and custom drivers use the handling of their selected vehicle.
-* At speed, tap Drift to hop over rough ground or take a cyan ramp. Tap again while rising for a spin trick worth 35 Vril on landing. Ground slowdown resumes on touchdown. Drifts no longer charge Vril.
+* At speed, tap Space to hop over rough ground. Tap again while rising for a spin trick worth 35 Vril on landing. Ground slowdown resumes on touchdown. Drifts no longer charge Vril.
 * Moving obstacles gesture like the spectators and leave a red mark only after impact. Hitting one gives 20% Vril at an 8% speed cost. Targets respawn after six seconds and stay out of time trials. Use a Coin from a red item box for 40% Vril, equal to two obstacle hits. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
-* Press the accelerator on **1** for a launch boost. Steer before pressing Drift to commit to a slide. Motorcycle, Horse and Velociraptor turn inward. Other vehicles swing outward first. Release on blue, orange or purple sparks for 0.74, 1.32 or 1.90 seconds of mini-turbo. Stronger steering into the slide builds charge faster. Holding past the release warning, braking hard or scraping a rail cancels the charge. Release and press again to start another slide. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
+* Press the accelerator on **1** for a launch boost. Steer before pressing Drift to commit to a slide. Motorcycle, Horse and Velociraptor turn inward. Other vehicles swing outward first. Release on blue, orange or purple sparks for 0.74, 1.32 or 1.90 seconds of mini-turbo. Stronger steering into the slide builds charge faster. Charge stays at maximum until you release Drift. Braking hard, spinning or scraping a rail pauses charging without losing the stored turbo. Release and press again to start another slide. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
 * **Evil Eye** follows its lane. **Panzerfaust** homes in on a nearby rival. Hold look behind to fire either backward. A flashing **!** warns of an incoming projectile.
 * The white **Monster** can grants 2.35 seconds of boost. **Chocolate** gives four seconds at a higher top speed. Trailing racers get better odds of Chocolate and Panzerfaust.
 * **Gas** drops five green clouds behind you. Each disperses after four seconds. **Flamethrower** sweeps the lane ahead for 2.4 seconds. Both spin out unshielded rivals. Mines, shields and pulse remain available.

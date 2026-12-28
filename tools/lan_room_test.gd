@@ -15,7 +15,7 @@ class Peer:
 	var frames = 0
 	func command(slot):
 		if slot==0:
-			return {"gas":1.0,"brake":0.0,"steer":0.1*sin(motion.tick*0.04),"drift":motion.tick==47,"look":false,"reset":false,"fire":false}
+			return {"gas":1.0,"brake":0.0,"steer":0.1*sin(motion.tick*0.04),"drift":false,"jump":motion.tick==47,"look":false,"reset":false,"fire":false}
 		return super.command(slot)
 	func send_bytes(id,packet,fast):
 		bytes += packet.size()

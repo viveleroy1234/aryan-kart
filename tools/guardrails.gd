@@ -1,7 +1,6 @@
 extends SceneTree
 
 const DT = 1.0/60
-const EDGE = 9.42
 var failed := false
 
 func _initialize():
@@ -28,7 +27,7 @@ func run():
 		for side in [-1,1]:
 			var cmd = {"gas":1.0,"brake":0.0,"steer":float(side),"look":false,"drift":false,"reset":false}
 			r.distance = 1
-			r.x = side*9.39
+			r.x = side*(r.rail-0.03)
 			r.angle = side*0.25
 			r.steer = side
 			r.speed = 22
@@ -40,16 +39,16 @@ func run():
 				r.update(DT,track)
 				if r.flash>prior:
 					hits += 1
-				retreat = maxf(retreat,EDGE-side*r.x)
+				retreat = maxf(retreat,r.rail-side*r.x)
 			print("%dP side %d: %d impacts, %.3f m rebound"%[players,side,hits,retreat])
 			check(hits==1 and retreat<0.01,"continuous wall contact should slide")
 			cmd.steer = -side
 			for i in 30:
 				r.drive(DT,cmd,track,true,37)
 				r.update(DT,track)
-			check(side*r.x<EDGE-0.5,"steering away must release contact")
+			check(side*r.x<r.rail-0.5,"steering away must release contact")
 			# Isolate camera jumps by sampling a fixed lane at constant speed.
-			r.x = side*9.2
+			r.x = side*(r.rail-0.22)
 			r.angle = 0
 			var peak = 0.0
 			for i in int(track.length*2):

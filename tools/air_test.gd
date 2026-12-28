@@ -35,7 +35,7 @@ func run() -> void:
 	var racer = DummyRacer.new()
 	var track = DummyTrack.new()
 	air.step(racer, 1.0/60.0, track, true)
-	check(air.airborne and racer.height > 0.0, "drift edge launches a hop")
+	check(air.airborne and racer.height > 0.0, "jump edge launches a hop")
 	for i in 10:
 		air.step(racer, 1.0/60.0, track, false)
 	air.step(racer, 1.0/60.0, track, true)
@@ -43,7 +43,7 @@ func run() -> void:
 	var clone = Air.new()
 	var clone_racer = DummyRacer.new()
 	var held := clone.decode(clone_racer, air.encode(racer, true))
-	check(held and clone.airborne and clone.tricked, "LAN pack restores air/trick/drift state")
+	check(held and clone.airborne and clone.tricked, "LAN pack restores air/trick/jump state")
 	check(absf(clone_racer.height-racer.height) < 0.02, "LAN pack preserves height")
 	for i in 90:
 		air.step(racer, 1.0/60.0, track, false)
@@ -54,11 +54,11 @@ func run() -> void:
 	ramp_track.ramps = [Vector2(4.0, 0.0)]
 	ramp_racer.distance = 3.8
 	ramp_air.step(ramp_racer, 1.0/60.0, ramp_track, false)
-	check(ramp_air.airborne and ramp_racer.height > 0.0, "track ramp launches at its center lane")
+	check(not ramp_air.airborne and ramp_racer.height == 0.0, "no automatic jump")
 	var driver = preload("res://racer.gd").new(0,true,null)
 	driver.speed = 35
 	driver.x = 8.4
-	var cmd = {"gas":1.0,"brake":0.0,"look":false,"reset":false,"steer":0.0,"drift":true}
+	var cmd = {"gas":1.0,"brake":0.0,"look":false,"reset":false,"steer":0.0,"drift":false,"jump":true}
 	for i in 12:
 		driver.drive(1.0/60,cmd,track,false,35)
 		driver.update(1.0/60,track,false)
