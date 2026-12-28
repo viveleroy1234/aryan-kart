@@ -132,6 +132,10 @@ func scenario(label,latency,spread,loss,blackout=false):
 	for peer in [server,guest]:
 		peer.game.race.dispose()
 		peer.free()
+	var budget = {"steady":22.0,"bursty":65.0,"distance":125.0}[label]
+	if age_ms>budget or age_ms<0 or lateral_errors[k]>0.05 or step_errors[k]>0.1 or worst>0.15 or recovered>6:
+		push_error("Playback regression in "+label)
+		return -1
 	return taps
 
 func _initialize():

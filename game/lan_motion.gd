@@ -24,19 +24,18 @@ const FIELDS = [&"distance",&"x",&"angle",&"speed",&"steer",&"slide",&"charge",
 	&"super_boost",&"guard",&"spin",&"immune",&"vril"]
 # Peer ID, last consumed input, floats, item, then lap/place/pad/flags.
 var stride = 13+4*FIELDS.size()
-const HISTORY = 12
-const INTERVAL = 2
+const Playback = preload("res://net_playback.gd")
+var playback = Playback.new()
 const Racer = preload("res://racer.gd")
 var tick := 0
 var newest := -1
 var ticks_without_frame := 0
 var pending = []
+var ack_lag = []
 var predicted
 var correction := Vector2.ZERO
 var heading_error := 0.0
 var last_host_clock := 0.0
-var samples = []
-var playhead := -1.0
 var jitter := 0.0
 var last_arrival := 0
 const REPLAY_LIMIT = 48
@@ -56,8 +55,7 @@ func packet(kind: int,round_id: int,size: int) -> PackedByteArray:
 func publish(lan):
 	tick += 1
 	var race = lan.game.race
-	if tick%INTERVAL and not race.ended:
-		return
+	var half_tick = tick%2!=0 and not race.ended
 	var count = mini(48,race.weapons.size())
 	var weapon_start = HEADER+stride*race.count
 	var data = packet(FINISH if race.ended else FRAME,lan.round_id,weapon_start+count*WEAPON_BYTES)
@@ -97,6 +95,8 @@ func publish(lan):
 	var old_frame = PackedByteArray()
 	for id in lan.grid:
 		if id!=1:
+			if half_tick and lan.members[id].get("drive_window",0)!=1:
+				continue
 			var legacy = lan.members[id].get("legacy",false)
 			if legacy and old_frame.is_empty():
 				old_frame = convert_frame(data,race.count,true)
@@ -217,7 +217,6 @@ func receive(lan,id,data: PackedByteArray):
 		var offset = offsets[i]
 		var r = race.racers[i]
 		var pose = Vector3(data.decode_float(offset+8),data.decode_float(offset+12),data.decode_float(offset+16))
-		poses.append(pose)
 		var local = i==0 and not done
 		if local and predicted==null:
 			predicted = Racer.new(0,true,r.model)
@@ -228,6 +227,7 @@ func receive(lan,id,data: PackedByteArray):
 			dest.set(FIELDS[j],data.decode_float(offset+8+j*4))
 		dest.touching_rail = bool(data[offset+stride-1]&1)
 		dest.was_reset = bool(data[offset+stride-1]&2)
+		poses.append(playback.sample_pose(dest,pose))
 		r.incoming = bool(data[offset+stride-1]&4)
 		r.glow_time = dest.boost if data[offset+stride-1]&8 else 0.0
 		r.rage_time = (data[offset+stride-1]>>4)*Racer.RAGE_DURATION/15.0
@@ -241,7 +241,7 @@ func receive(lan,id,data: PackedByteArray):
 		r.item = next_item
 		r.finished = dest.finished
 		if local:
-			reconcile(race,r,data.decode_u32(offset+4))
+			reconcile(race,r,data.decode_u32(offset+4),seq)
 		elif done or newest<0:
 			r.model.transform = race.track.pose(r.distance,r.x)
 	var hidden = data.decode_s64(17)
@@ -250,7 +250,7 @@ func receive(lan,id,data: PackedByteArray):
 			race.pickups[i].node.hide()
 		else:
 			race.set_pickup_visible(race.pickups[i],(hidden & (1<<i))==0)
-	sync_weapons(race,data,weapon_start)
+	var weapons = read_weapons(data,weapon_start)
 	if newest>=0:
 		var variance = absf((tick-last_arrival)-(seq-newest))
 		jitter = lerpf(jitter,minf(variance,8),0.18 if variance>jitter else 0.035)
@@ -261,16 +261,26 @@ func receive(lan,id,data: PackedByteArray):
 		race.order.sort_custom(func(a,b):return a.place<b.place)
 		lan.game.results()
 		return
-	samples.append({"tick":seq,"poses":poses})
-	if samples.size()>HISTORY:
-		samples.pop_front()
+	playback.push({"tick":seq,"poses":poses,"weapons":weapons})
 
 func predict(race,cmd,dt):
 	predicted.drive(dt,cmd,race.track,race.assist,race.limit)
 	predicted.update(dt,race.track,false)
 
-func reconcile(race,r,ack):
-	while not pending.is_empty() and pending[0].seq<=ack:
+func reconcile(race,r,ack,host_tick):
+	# A host still simulates held input while uplink packets are missing.
+	# Its ack can stall even as the authoritative pose moves. Replaying all
+	# of that elapsed time again would launch the guest ahead after a blackout.
+	var through = ack
+	if ack>0:
+		ack_lag.append(host_tick-ack)
+		if ack_lag.size()>90:
+			ack_lag.pop_front()
+		if ack_lag.size()>=12:
+			var sorted = ack_lag.duplicate()
+			sorted.sort()
+			through = maxi(ack,host_tick-sorted[floori(sorted.size()*0.8)]-1)
+	while not pending.is_empty() and pending[0].seq<=through:
 		pending.pop_front()
 	if last_host_clock<0 or r.finished>=0:
 		pending.clear()
@@ -326,8 +336,12 @@ func advance(lan,dt):
 		if pending.size()>REPLAY_LIMIT:
 			pending.pop_front()
 		predict(race,cmd,dt)
-	correction.x = move_toward(correction.x,0,minf(absf(correction.x)*(1-exp(-dt*12)),dt*maxf(10,absf(predicted.speed)*0.45)))
-	correction.y *= exp(-dt*10)
+	# Ease small residuals quickly but cap speed changes during burst recovery.
+	# Very large errors converge proportionally instead of trailing for seconds.
+	var rate = maxf(4.0,maxf(absf(predicted.speed)*0.18,absf(correction.x)*3.0))
+	var decay = 1-exp(-dt*12)
+	correction.x = move_toward(correction.x,0,minf(absf(correction.x)*decay,dt*rate))
+	correction.y = move_toward(correction.y,0,minf(absf(correction.y)*decay,dt*maxf(5,absf(correction.y)*4)))
 	heading_error *= exp(-dt*17)
 	if cmd.reset:
 		correction = Vector2.ZERO
@@ -338,10 +352,30 @@ func advance(lan,dt):
 	r.angle = clampf(r.angle+heading_error,-0.69,0.69)
 	r.x = clampf(r.x+correction.y,-r.rail,r.rail)
 	r.model.transform = race.track.pose(r.distance,r.x)
-	interpolate(race,dt)
-	for w in projectiles.values():
-		w.age = minf(w.age+dt,0.08)
-		var distance = w.s+w.velocity*w.age
+	var pair = playback.advance(tick)
+	playback.present(race,pair,dt)
+	draw_weapons(race,pair,dt)
+
+func draw_weapons(race,pair,dt):
+	var old = pair[0].weapons
+	var current = pair[1].weapons
+	var active = current if pair[2]>=1.0 else old
+	for uid in active:
+		var state = active[uid]
+		var flags = state.flags
+		if not projectiles.has(uid):
+			var area = 1+((flags>>2)&1) if flags&8 else 0
+			var rocket = bool(flags&1)
+			var homing = bool(flags&2)
+			var speed = (76 if homing else 70) if rocket else 0
+			projectiles[uid] = {"node":race.weapon_model(rocket,homing,area),"area":area,
+				"velocity":-speed if flags&4 else speed}
+		var w = projectiles[uid]
+		var p = old.get(uid,state)
+		var q = current.get(uid,state)
+		var distance = lerpf(p.s,q.s,pair[2])+w.velocity*minf(0.1,pair[3]*dt)
+		w.x = lerpf(p.x,q.x,pair[2])
+		w.size = (flags>>4)/15.0
 		if w.area==race.FLAME:
 			race.draw_flame(w.node,distance,w.x,w.size)
 			continue
@@ -350,67 +384,16 @@ func advance(lan,dt):
 			w.node.scale = Vector3.ONE*w.size
 		if w.velocity<0:
 			w.node.rotate_object_local(Vector3.UP,PI)
-
-func sync_weapons(race,data: PackedByteArray,offset: int):
-	var active = {}
-	for i in data[25]:
-		var pos = offset+i*WEAPON_BYTES
-		var uid = data.decode_u16(pos)
-		var s = data.decode_float(pos+2)
-		if not is_finite(s):
-			continue
-		var flags = data[pos+8]
-		var rocket = bool(flags&1)
-		var homing = bool(flags&2)
-		if not projectiles.has(uid):
-			var speed = (76 if homing else 70) if rocket else 0
-			var area = 1+((flags>>2)&1) if flags&8 else 0
-			projectiles[uid] = {"node":race.weapon_model(rocket,homing,area),"area":area,
-				"velocity":-speed if flags&4 else speed}
-		var w = projectiles[uid]
-		w.size = (flags>>4)/15.0
-		w.s = s
-		w.x = data.decode_s16(pos+6)*0.01
-		w.age = 0.0
-		active[uid] = true
 	for uid in projectiles.keys():
 		if not active.has(uid):
 			projectiles[uid].node.queue_free()
 			projectiles.erase(uid)
 
-func interpolate(race,dt):
-	# Play remote karts a little behind the host. Slew toward the target
-	# buffer depth instead of resetting the clock whenever a packet arrives.
-	var target = newest-INTERVAL*1.5-minf(jitter*1.5,5)
-	if playhead<0 or absf(target-playhead)>HISTORY:
-		playhead = target
-	else:
-		playhead += clampf(1.0+(target-playhead)*0.04,0.9,1.1)
-	playhead = minf(playhead,newest+1)
-	while samples.size()>2 and samples[1].tick<=playhead:
-		samples.pop_front()
-	var a = samples[0]
-	var b = samples[mini(1,samples.size()-1)]
-	var weight = maxf(0,(playhead-a.tick)/maxi(1,b.tick-a.tick))
-	for i in range(1,race.count):
-		var r = race.racers[i]
-		var from_pose: Vector3 = a.poses[i]
-		var to_pose: Vector3 = b.poses[i]
-		var pose = from_pose.lerp(to_pose,weight)
-		if absf(to_pose.y-from_pose.y)>3:
-			pose = to_pose if weight>=1 else from_pose
-		# Coast along the track during gaps instead of extending a stale steering angle.
-		var travel = r.speed*cos(r.angle)*dt
-		if ticks_without_frame>3 and playhead>=newest:
-			r.distance += travel*exp(-maxf(0,ticks_without_frame-20)*dt*2.5)
-			r.angle = move_toward(r.angle,0,dt*1.4)
-		else:
-			var advanced = r.distance+travel
-			var error = pose.x-advanced
-			if absf(error)>50 or race.clock<0:
-				r.distance = pose.x
-			else:
-				r.distance = advanced+clampf(error*(1-exp(-dt*18)),-dt*16,dt*16)
-			r.x = clampf(move_toward(r.x,pose.y,dt*24),-r.rail,r.rail)
-			r.angle = clampf(pose.z,-0.69,0.69)
-		r.model.transform = race.track.pose(r.distance,r.x)
+func read_weapons(data: PackedByteArray,offset: int):
+	var weapons = {}
+	for i in data[25]:
+		var pos = offset+i*WEAPON_BYTES
+		var s = data.decode_float(pos+2)
+		if is_finite(s):
+			weapons[data.decode_u16(pos)] = {"s":s,"x":data.decode_s16(pos+6)*0.01,"flags":data[pos+8]}
+	return weapons
