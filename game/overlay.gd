@@ -301,38 +301,52 @@ func pause_menu():
 	buttons(454,284,368,51,21)
 
 func results():
-	rect(0,0,1280,720,Color("070e21dc"))
+	rect(0,0,1280,720,Color("070e21a8"))
 	var gp = game.mode==1
-	label(("CUP FINAL" if game.tour_round==Circuit.ACTIVE.size()-1 else "CUP STANDINGS") if gp else "RESULTS",68,104,53,WHITE,0,0.17)
-	label(Circuit.NAMES[game.course].to_upper(),71,151,23,GOLD,0,0.1)
+	bevel(34,28,520,122,Color("091329e8"))
+	label(("CUP FINAL" if game.tour_round==Circuit.ACTIVE.size()-1 else "CUP STANDINGS") if gp else "RACE COMPLETE",58,87,46,WHITE,0,0.17)
+	label(Circuit.NAMES[game.course].to_upper(),61,126,21,GOLD,0,0.1)
 	var winner = game.standings[0]
-	var title = "WINNER"
+	var title = "PODIUM FINISH"
 	if gp:
 		title = "CUP LEADER" if game.tour_round<Circuit.ACTIVE.size()-1 else "CHAMPION"
 	if game.mode==2:
 		title = "NEW RECORD" if game.record else "TIME TRIAL"
-	label(title,845,258,23,GOLD,0,0.14)
-	label(game.display_name(winner),838,320,mini(42,560/maxi(1,game.display_name(winner).length())),WHITE,0,0.18)
+	label(title,1240,91,24,GOLD,1,0.14)
 	var info = "Best lap   "+time_text(winner.best_lap) if winner.best_lap<INF else ""
 	if gp:
-		info = "Race %d of %d     /     %s Cup"%[game.tour_round+1,Circuit.ACTIVE.size(),Circuit.CUP]
-	label(info,844,362,20,PALE,0,0,true)
-	for i in game.standings.size():
+		info = "Race %d of %d   /   %s Cup"%[game.tour_round+1,Circuit.ACTIVE.size(),Circuit.CUP]
+	label(info,1240,126,18,PALE,1,0,true)
+	bevel(34,164,472,mini(game.standings.size(),8)*48+20,Color("091329e8"))
+	for i in mini(game.standings.size(),8):
 		var r = game.standings[i]
-		var y = 182+i*55
-		bevel(65,y,686,47,Color("bc371b") if r.human else Color("233aa0"))
-		label("%02d"%(i+1),92,y+34,24,GOLD if i==0 else WHITE,0,0.15)
-		slash(154,y+9,13,31,Kart.PAINT[r.model.car_id],7)
-		label(game.display_name(r),188,y+34,19 if game.lan.playing else 22)
-		if not game.lan.playing and (not r.human or not game.profiles[r.slot].nickname):
-			label("P%d"%(r.slot+1) if r.human else "CPU",380,y+33,19,CYAN if r.human else PALE)
-		if r.human and not game.lan.playing:
-			portrait(r.slot,435,y+6,35)
+		var y = 174+i*48
+		bevel(44,y,452,41,Color("bc371b") if i==0 else Color("233aa0"))
+		label("%02d"%(i+1),63,y+28,21,GOLD if i==0 else WHITE,0,0.15)
+		slash(113,y+7,11,27,Kart.PAINT[r.model.car_id],6)
+		label(game.display_name(r),136,y+27,18 if game.lan.playing else 20)
 		var result = time_text(r.finished) if r.finished>=0 else "Lap %d"%r.lap
 		if gp:
-			result = "#%d      +%d      %d PTS"%[r.place,game.race.SCORE[r.place-1],game.points[r.slot]]
-		label(result,729,y+33,21,WHITE,1,0,true)
-	buttons(839,431,343,56,21)
+			result = "%d PTS"%game.points[r.slot]
+		label(result,480,y+27,17,WHITE,1,0,true)
+	for i in mini(3,game.standings.size()):
+		var r = game.standings[i]
+		var x = 672+i*190
+		bevel(x,505,174,139,Color("091329e8"))
+		var face: Texture2D
+		if game.lan.playing:
+			face = game.lan.members[game.lan.grid[r.slot]].profile.portrait
+		elif r.human:
+			var profile = game.profiles[r.slot]
+			face = profile.portrait if profile.custom else stock_icon(game.stock[r.slot])
+		else:
+			face = game.admin.faces.get(r.model.stock,game.portraits[r.model.stock])
+		if face:
+			draw_texture_rect(face,Rect2(x+8,514,47,53),false)
+		label(["1ST","2ND","3RD"][i],x+66,537,21,[GOLD,Color("d4eaff"),Color("ff993b")][i])
+		label(game.display_name(r),x+10,598,17,WHITE)
+		label("WINNER" if i==0 else "PODIUM",x+10,628,13,PALE)
+	buttons(852,654,350,48,18)
 	if game.lan.playing:
 		footer("ENTER / A  SELECT","ESC  RETURN TO LOBBY" if game.lan.host else "ESC  LEAVE LOBBY")
 	else:
@@ -407,16 +421,19 @@ func hud(i):
 	for segment in 20:
 		slash(304+segment*9,bottom-37,7,18,CYAN if r.vril>segment*5 else Color("354166"),3)
 	if r.slide!=0 or r.boost>0 or r.guard>0 or r.draft>0.35:
-		var value = r.charge/1.1
+		var value = r.charge/1.82
 		var title = "DRIFT"
+		var meter_color = r.drift_color() if r.slide!=0 else CYAN
 		if r.boost>0:
 			title = "SUPER BOOST" if r.super_boost>0 else "BOOST"
 			value = r.boost/(4.0 if r.super_boost>0 else 1.35)
+			meter_color = RED if value<0.42 else CYAN
 		elif r.slide==0:
 			title = game.admin.display("SHIELD") if r.guard>0 else "SLIPSTREAM"
 			value = r.guard/6.0 if r.guard>0 else r.draft
+			meter_color = RED if value<0.42 else CYAN
 		slash(527,bottom-43,221,30,GLASS,7)
-		slash(534,bottom-38,208*minf(1,value),20,RED if value<0.42 else CYAN,5)
+		slash(534,bottom-38,208*minf(1,value),20,meter_color,5)
 		label(title,640,bottom-21,16,WHITE if value<0.42 else INK,0.5,0.08)
 	var text = ""
 	if game.lan.playing and race.clock<=-3.4:

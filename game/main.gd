@@ -10,6 +10,7 @@ const Race = preload("res://race.gd")
 const Controls = preload("res://controls.gd")
 const Audio = preload("res://sound.gd")
 const Overlay = preload("res://overlay.gd")
+const Podium = preload("res://podium.gd")
 const Profile = preload("res://profile.gd")
 var creator = preload("res://creator.gd").new()
 var profiles = []
@@ -45,6 +46,7 @@ var record := false
 var config = ConfigFile.new()
 var settings_path = "user://settings.cfg"
 var results_time := 0.0
+var podium
 
 func _ready():
 	admin.load_names()
@@ -182,6 +184,7 @@ func home():
 	if race!=null:
 		race.free()
 		race = null
+	clear_podium()
 	sound.silence()
 	layout(false)
 	state = "home"
@@ -288,6 +291,7 @@ func setup(players: int):
 	showcase()
 
 func begin(new_series := false):
+	clear_podium()
 	if new_series:
 		points = [0,0,0,0,0,0,0,0]
 		tour_round = 0
@@ -319,6 +323,7 @@ func record_key():
 
 func results():
 	sound.silence()
+	layout(false)
 	state = "results"
 	results_time = t
 	cursor = 0
@@ -335,6 +340,14 @@ func results():
 			record = true
 			config.set_value("records",record_key(),time)
 			save_settings()
+	podium = Podium.new()
+	add_child(podium)
+	podium.present(self)
+
+func clear_podium():
+	if podium!=null and is_instance_valid(podium):
+		podium.queue_free()
+	podium = null
 
 func pause_game():
 	state = "pause"
