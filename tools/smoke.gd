@@ -143,7 +143,11 @@ func admin_checks(game):
 	game.admin = previous
 
 func moving_target_checks(race):
-	var target = race.pickups.filter(func(box): return box.has("phase"))[0]
+	var targets = race.pickups.filter(func(box): return box.has("phase"))
+	check(not targets.is_empty(),"moving obstacles on "+race.track.NAMES[race.track.id])
+	if targets.is_empty():
+		return
+	var target = targets[0]
 	check(target.node is MultiMeshInstance3D and target.node.material_override.shader==preload("res://crowd.gdshader"),"obstacles use spectator gestures")
 	check(target.mark==null,"no road mark before impact")
 	var driver = race.racers[0]
@@ -226,8 +230,10 @@ func run() -> void:
 	game.mode = 3
 	game.setup(2)
 	game.laps = 1
-	game.begin(false)
-	moving_target_checks(game.race)
+	for course in [game.Circuit.WARSAW,game.Circuit.HYPERBOREA]:
+		game.course = course
+		game.begin(false)
+		moving_target_checks(game.race)
 	game.begin(false)
 	duel_checks(game)
 	game.begin(false)
