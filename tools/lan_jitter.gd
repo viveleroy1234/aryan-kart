@@ -39,7 +39,7 @@ func run():
 	game.set_physics_process(false)
 	game.setup(2)
 	game.mode = 3
-	game.course = 0
+	game.course = game.Circuit.HYPERBOREA
 	game.begin(false)
 	var race = game.race
 	var queue = {}

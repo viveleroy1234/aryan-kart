@@ -82,6 +82,12 @@ func run():
 	sound._music.seek(sound._music.stream.get_length()-0.15)
 	await create_timer(0.65).timeout
 	check(sound._music.playing and sound._music.get_playback_position()<1,"Italian mix loops")
+	sound.select_music(false,true)
+	check(sound._current==sound.HYPERBOREA_MUSIC and sound._music.stream.loop,"Svetovid selected for Hyperborea")
+	check(not sound._narrator.playing and sound._music.playing,"Hyperborea playback without narration")
+	sound._music.seek(sound._music.stream.get_length()-0.15)
+	await create_timer(0.65).timeout
+	check(sound._music.playing and sound._music.get_playback_position()<1,"Svetovid loops")
 	sound.select_music(false)
 	check(sound._current==sound.DEFAULT_MUSIC,"Menu music restored")
 	sound._music.stop()

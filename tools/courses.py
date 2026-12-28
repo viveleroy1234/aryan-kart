@@ -76,4 +76,4 @@ def bake(name):
 
 if __name__ == "__main__":
     data = [bake(name) for name in CIRCUITS]
-    (ROOT / "game" / "circuits.json").write_text(json.dumps(data, separators=(",",":"))+"\n")
+    (ROOT / "archive" / "circuits.json").write_text(json.dumps(data, separators=(",",":"))+"\n")

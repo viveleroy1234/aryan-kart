@@ -1,10 +1,10 @@
 # Aryan Kart
 
-An arcade kart racer for Godot 4.8 and Windows x64. The game adapts the main racing lines from the supplied `mk64-master` source tree. It builds its own roads, scenery, drivers, textures, HUD, engine sounds and effects. No ROM or asset extraction is required.
+An arcade kart racer for Godot 4.8 and Windows x64. The playable roster consists of Prison, Fiume 1919 and Hyperborea. It builds its own roads, scenery, drivers, textures, HUD, engine sounds and effects. No ROM or asset extraction is required.
 
 ## Play
 
-On Windows, double-click `Play.cmd`. It runs `build/AryanKart.exe` when available. Otherwise it uses Godot 4.8 from your Desktop or PATH to import assets and launch the source checkout. You can also import `game/project.godot` in Godot 4.8 and press **F5**. The build directory is ignored by Git.
+On Windows, double-click `Play.cmd`. It prefers a source checkout with Godot 4.8 on your Desktop or PATH and falls back to `build/AryanKart.exe`. You can also import `game/project.godot` in Godot 4.8 and press **F5**. The build directory is ignored by Git.
 
 Use **W/S**, **up/down** or the **D-pad** to select a row, **left/right** to change it and **Enter/A** to confirm. **Esc/B** goes back. **F11** toggles fullscreen. In solo races either keyboard layout below works.
 
@@ -59,10 +59,12 @@ Select **P1 kart** or **P2 kart** in Race setup and use left/right to preview ve
 
 The revised Fiume route climbs 26 metres from the quays to the ridge, then descends diagonally past the palace. It has a separate time-trial record. All LAN racers need the new layout to race here.
 
-**Prison** is the default track for Single race, Duel and Time trial. Pass through the brick gatehouse, link the two yard hairpins and straighten out early for the boost pads. The last two S-bends lead back to the iron finish arch. Select Grand Prix to race the four original cups.
+**Prison** is the default track for Single race, Duel and Time trial. Pass through the brick gatehouse, link the two yard hairpins and straighten out early for the boost pads. The last two S-bends lead back to the iron finish arch.
+
+**Hyperborea** is a 1.80 km snowbound circuit with a single unlettered arch at the start. Follow the mammoth caravan into the opening right, change drift direction through the rising S and look for the outside boost pads after the two hairpins. The high causeway climbs 22 metres before the downhill sweeps. The race loops `Svetovid.mp3`. Every LAN player needs a build with this track for the host to select it.
 
 * **Single race** puts one or two players in a field of eight. **Duel** puts the two players head to head.
-* **Grand Prix** has four cups of four races. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
+* **Grand Prix** runs the three-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist reduces the outward pull in turns. The six stock characters and custom drivers use the handling of their selected vehicle. Eight-racer fields reuse some characters.
 * Release a charged drift clear of the rail to earn 20% Vril, or 35% for a super drift. Moving obstacles gesture like the spectators and leave a red mark only after impact. Hitting one gives 20% Vril at an 8% speed cost. Targets respawn after six seconds and stay out of time trials. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
@@ -76,7 +78,7 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 
 The game uses a shared 3D world with a chase camera per player. Driving uses distance along the course, lateral position and heading relative to the road. It follows the main route through forks. The geometry is adapted for kart and camera clearance. Original shortcuts, battle arenas, character sprites, music and game physics are outside this build.
 
-The baked paths are checked in. Run these commands from the repository root to regenerate them, inspect clearance, test race logic or export with the matching Godot templates installed.
+The 16 earlier routes are preserved in `archive/circuits.json` outside the game project. The two Python commands below regenerate and check those archived paths only. The three active routes are built in Godot. Run the tests and export commands from the repository root.
 
 ```powershell
 python tools/courses.py

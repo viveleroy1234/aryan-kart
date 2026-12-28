@@ -35,6 +35,8 @@ func run():
 	game.paint[0] = 0 if host else 1
 	if host and fiume:
 		game.course = game.Circuit.FIUME
+	elif host and OS.get_cmdline_user_args().has("--hyperborea"):
+		game.course = game.Circuit.HYPERBOREA
 	game.lan.open()
 	began = Time.get_ticks_msec()
 	while Time.get_ticks_msec()-began<24000:
@@ -67,6 +69,10 @@ func run():
 			if host and not l.playing and not l.ready_flags.values().has(false):
 				l.action("accept")
 			if l.playing:
+				if OS.get_cmdline_user_args().has("--hyperborea") and game.race.track.id!=game.Circuit.HYPERBOREA:
+					push_error("Hyperborea not synchronized")
+					quit(1)
+					return
 				if fiume and (game.course!=game.Circuit.FIUME or game.race.track.id!=game.Circuit.FIUME):
 					push_error("Expected Fiume on both clients")
 					quit(1)

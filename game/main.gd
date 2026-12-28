@@ -48,9 +48,8 @@ var results_time := 0.0
 
 func _ready():
 	admin.load_names()
-	courses = JSON.parse_string(FileAccess.get_file_as_string("res://circuits.json"))
-	courses.append(Circuit.Prison.course())
-	courses.append(Circuit.Fiume.course())
+	courses = {Circuit.PRISON:Circuit.Prison.course(),Circuit.FIUME:Circuit.Fiume.course(),
+		Circuit.HYPERBOREA:Circuit.Hyperborea.course()}
 	add_child(controls)
 	config.load(settings_path)
 	sound.enabled = config.get_value("game","audio",true)
@@ -211,7 +210,7 @@ func rows() -> Array:
 		"setup":
 			var is_gp = mode==1
 			var list = [["Start cup" if is_gp else "Start race"],["Mode",MODES[mode]],
-				["Cup" if is_gp else "Track",Circuit.CUPS[course/4] if is_gp else Circuit.NAMES[course]],
+				["Cup" if is_gp else "Track",Circuit.CUP if is_gp else Circuit.NAMES[course]],
 				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",Vehicles.title(vehicles[0])]]
 			if humans==2:
 				list.append(["P2 kart",Vehicles.title(vehicles[1])])
@@ -229,7 +228,7 @@ func rows() -> Array:
 		"results":
 			if lan.playing:
 				return [["Return to lobby"]] if lan.host else [["Leave lobby"]]
-			return [["Next race" if mode==1 and tour_round<3 else "Race again"],["Race setup"],["Main menu"]]
+			return [["Next race" if mode==1 and tour_round<Circuit.ACTIVE.size()-1 else "Race again"],["Race setup"],["Main menu"]]
 	return []
 
 func adjust(delta: int):
@@ -239,13 +238,10 @@ func adjust(delta: int):
 			var choices = [0,1,2] if humans==1 else [0,1,3]
 			mode = choices[wrapi(choices.find(mode)+delta,0,choices.size())]
 			if mode==1:
-				course = 0 if course >= Circuit.PRISON else course/4*4
+				course = Circuit.ACTIVE[0]
 				showcase()
 		"Track":
-			course = wrapi(course+delta,0,courses.size())
-			showcase()
-		"Cup":
-			course = wrapi(course/4+delta,0,4)*4
+			course = Circuit.ACTIVE[wrapi(Circuit.ACTIVE.find(course)+delta,0,Circuit.ACTIVE.size())]
 			showcase()
 		"Engine":
 			speed_class = wrapi(speed_class+delta,0,3)
@@ -283,7 +279,7 @@ func setup(players: int):
 	if (players==1 and mode==3) or (players==2 and mode==2):
 		mode = 0
 	if mode==1:
-		course = course/4*4
+		course = Circuit.ACTIVE[0]
 	layout(false)
 	cursor = 0
 	state = "setup"
@@ -294,7 +290,7 @@ func begin(new_series := false):
 		points = [0,0,0,0,0,0,0,0]
 		tour_round = 0
 		if mode==1:
-			course = course/4*4
+			course = Circuit.ACTIVE[0]
 		save_settings()
 	if display_kart!=null:
 		display_kart.free()
@@ -306,7 +302,7 @@ func begin(new_series := false):
 	cameras[0].h_offset = 0
 	cameras[0].v_offset = 0
 	state = "race"
-	sound.select_music(course==Circuit.FIUME)
+	sound.select_music(course==Circuit.FIUME,course==Circuit.HYPERBOREA)
 	sound.begin_story()
 	race = Race.new()
 	add_child(race)
@@ -478,8 +474,8 @@ func menu_action(action):
 		"Main menu": home()
 		"Race setup": setup(humans)
 		"Next race":
-			course += 1
 			tour_round += 1
+			course = Circuit.ACTIVE[tour_round]
 			begin()
 		_: adjust(1)
 

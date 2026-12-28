@@ -4,7 +4,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[1] / "game" / "circuits.json"
+DATA = Path(__file__).resolve().parents[1] / "archive" / "circuits.json"
 ROAD_HALF_WIDTH = 8.0
 MIN_CROSSING_CLEARANCE = 8.0
 

@@ -4,18 +4,22 @@ const Tiles = preload("res://tiles.gd")
 const Trees = preload("res://foliage.gd")
 const Prison = preload("res://prison.gd")
 const Fiume = preload("res://fiume.gd")
+const Hyperborea = preload("res://hyperborea.gd")
 const SKY = preload("res://horizon.gdshader")
 const WALL = [Color("f12b17"),Color("fcf230"),Color("1376f4"),Color("24d834")]
 var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea"]
 const PRISON = 16
 const FIUME = 17
-const CUPS = ["Sunrise","Alpine","Velocity","Eclipse"]
+const HYPERBOREA = 18
+# Preserve the original wire IDs and record keys even when courses are archived.
+const ACTIVE = [PRISON,FIUME,HYPERBOREA]
+const CUP = "Aurora"
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -35,7 +39,8 @@ const PALETTE = [
 	["18143d","9786c5","564a76","9269a2","48406c","584762","7df7ce"],
 	["0b092f","49289e","363070","b85fe6","272464","2a285c","61edff"],
 	["327ec6","ffebcc","9bab58","718d39","617f76","726d70","dc482c"],
-	["2876ae","ffe1b6","c4ae91","486d55","668399","716b68","12768b"]]
+	["2876ae","ffe1b6","c4ae91","486d55","668399","716b68","12768b"],
+	["254780","ffccb7","dbe8ff","7edacf","8a87af","7096c6","157692"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -86,6 +91,8 @@ func setup(index: int, data):
 	minimap.append(minimap[0])
 	if id == PRISON:
 		Prison.place_items(self)
+	elif id == HYPERBOREA:
+		Hyperborea.place_items(self)
 	else:
 		var count = maxi(3,roundi(length/322))
 		for i in count:
@@ -140,6 +147,7 @@ func make_sky():
 	sky.set_shader_parameter("haze",palette[1])
 	sky.set_shader_parameter("ridge",palette[4])
 	sky.set_shader_parameter("night",dark)
+	sky.set_shader_parameter("polar",id==HYPERBOREA)
 	env.sky.sky_material = sky
 	env.fog_enabled = true
 	env.fog_sky_affect = 0
@@ -188,7 +196,9 @@ func build_road():
 		if id == PRISON and absf(s+step*0.5-Prison.GATEHOUSE_S)<6.0:
 			road = road.darkened(0.4)
 		var surface = Tiles.ROAD
-		if theme == "space":
+		if id==HYPERBOREA:
+			surface = Tiles.ICE
+		elif theme == "space":
 			road = road.lerp(stripe,0.82)
 			surface = Tiles.PRISM
 		elif theme == "ghost":
@@ -214,7 +224,7 @@ func build_road():
 			if not ocean and id < PRISON and not bridges.has(i):
 				band(i,side*10.72,side*20,-0.07,-1.45,palette[2],Tiles.GRASS)
 				band(i,side*20,side*30,-1.45,low-points[i].y-4.1,palette[2].darkened(0.04),Tiles.GRASS)
-			if i%4 == 0 and absf(bend(s)) > 0.019 and bend(s)*side < 0:
+			if i%4 == 0 and absf(bend(s)) > (0.013 if id==HYPERBOREA else 0.019) and bend(s)*side < 0:
 				g.frame = pose(s,side*(10.3 if id==PRISON else 10.8),1.24)
 				g.box(Vector3.ZERO,Vector3(1.45,1.27,0.14),NAVY)
 				for k in [-1,1]:
@@ -237,6 +247,8 @@ func build_road():
 		Prison.new().build(self)
 	elif id == FIUME:
 		Fiume.new().build(self)
+	elif id == HYPERBOREA:
+		Hyperborea.new().build(self)
 	if not trees.is_empty():
 		var foliage = MultiMeshInstance3D.new()
 		foliage.multimesh = MultiMesh.new()
@@ -289,7 +301,7 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
-	if id == PRISON:
+	if id in [PRISON,HYPERBOREA]:
 		g.frame = Transform3D.IDENTITY
 		return
 	for side in [-1,1]:

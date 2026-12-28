@@ -131,7 +131,7 @@ func discover():
 func avatar():
 	var profile = game.profiles[0]
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.courses.size(),"fiume":FIUME_REVISION,
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(profile.portrait.get_image().get_data()) if profile.portrait else ""}
 
@@ -335,7 +335,9 @@ func handle(id,p):
 			var profile = decode_avatar(p[2])
 			if not profile:
 				return
-			if sent[key].protocol!="AKLAN10-11" and not p[2].has("courses") and game.course>=17:
+			if game.course==game.Circuit.HYPERBOREA and p[2].get("hyperborea")!=1:
+				game.course = game.Circuit.PRISON
+			elif sent[key].protocol!="AKLAN10-11" and not p[2].has("courses") and game.course>=17:
 				game.course = game.Circuit.PRISON
 			p[2].legacy = not p[2].get("extended",false) and sent[key].protocol in ["AKLAN5-11","AKLAN6-11"]
 			sent.erase(key)
@@ -384,7 +386,7 @@ func handle(id,p):
 				saved = [game.course,game.laps,game.mode,game.humans]
 			members = roster
 			joined = true
-			if int(p[2])<0 or int(p[2])>=game.courses.size():
+			if not game.courses.has(int(p[2])):
 				leave("Track unavailable - check game versions")
 				return
 			game.course = int(p[2])
@@ -512,7 +514,12 @@ func action(cmd):
 	if row[2] in ["track","laps"]:
 		var delta = -1 if cmd=="left" else 1
 		if row[2]=="track":
-			game.course = wrapi(game.course+delta,0,game.courses.size())
+			var tracks = game.Circuit.ACTIVE.duplicate()
+			for member in members.values():
+				if member.get("hyperborea")!=1:
+					tracks.erase(game.Circuit.HYPERBOREA)
+					break
+			game.course = tracks[wrapi(tracks.find(game.course)+delta,0,tracks.size())]
 		else:
 			game.laps = wrapi(game.laps+delta,1,6)
 		sync_room()

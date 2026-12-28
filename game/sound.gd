@@ -3,6 +3,7 @@ extends Node
 const RATE := 22050
 # Keep one uninterrupted loop until the selected soundtrack changes.
 const DEFAULT_MUSIC = "res://music.mp3"
+const HYPERBOREA_MUSIC = "res://Svetovid.mp3"
 const FIUME_MUSIC = "res://fiume.mp3"
 const FUTURISMO = "res://futurismo.mp3"
 var futurismo := false
@@ -52,10 +53,12 @@ func _sync_music():
 	if _narrator:
 		_narrator.stream_paused = _story_paused
 
-func select_music(fiume: bool):
+func select_music(fiume: bool,hyperborea := false):
 	if not _music:
 		return
-	var path = FIUME_MUSIC if fiume else DEFAULT_MUSIC
+	var path = HYPERBOREA_MUSIC if hyperborea else DEFAULT_MUSIC
+	if fiume:
+		path = FIUME_MUSIC
 	if fiume and futurismo:
 		path = FUTURISMO
 	if path==_current:
@@ -64,7 +67,7 @@ func select_music(fiume: bool):
 	if not _songs.has(path):
 		var song = _read_song(path)
 		if not song:
-			if fiume:
+			if path!=DEFAULT_MUSIC:
 				select_music(false)
 			return
 		song.loop = true

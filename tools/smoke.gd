@@ -164,16 +164,29 @@ func run() -> void:
 	game.set_physics_process(false)
 	await process_frame
 	admin_checks(game)
-	check(game.courses.size() == 18, "expected 18 courses")
+	check(game.courses.keys() == game.Circuit.ACTIVE, "active courses")
 
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
-	for i in game.courses.size():
+	game.cursor = 2
+	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.PRISON]:
+		game.adjust(1)
+		check(game.course==expected,"track selection excludes archived routes")
+	game.adjust(-1)
+	check(game.course==game.Circuit.HYPERBOREA,"reverse track wrap")
+	for i in game.Circuit.ACTIVE:
 		game.course = i
 		game.change_track()
 		game.mode = 0
 		game.laps = 1
 		game.begin(false)
+		if i==game.Circuit.HYPERBOREA:
+			check(game.track.find_children("*","Label3D",true,false).is_empty(),"no text above Hyperborea")
+			for pad in game.track.pads:
+				check(pad.x>=0 and pad.x<game.track.length,"boost pad lies on lap")
+			for j in game.track.points.size():
+				var road = game.track
+				check(absf(road.bend(j*road.step))<0.028,"continuous turns at %d"%j)
 		check(game.race.racers.size() == 8, "course %d did not start solo field" % i)
 		for k in range(0, game.track.points.size(), maxi(1, int(game.track.points.size() / 8))):
 			var s = k * game.track.step
@@ -199,7 +212,7 @@ func run() -> void:
 	# Two human racers, item collection/use path, and split camera.
 	# Keep the collision fixture independent of saved kart choices.
 	game.vehicles = [1,1]
-	game.course = 0
+	game.course = game.Circuit.HYPERBOREA
 	game.mode = 3
 	game.setup(2)
 	game.laps = 1
@@ -245,7 +258,7 @@ func run() -> void:
 	# Simulate one lap to completion with autopilot, then check results transition.
 	game.mode = 2
 	game.humans = 1
-	game.course = 0
+	game.course = game.Circuit.HYPERBOREA
 	game.laps = 1
 	game.begin(false)
 	game.race.racers[0].human = false
@@ -267,14 +280,14 @@ func run() -> void:
 	game.results()
 	check(game.state == "results", "results transition failed")
 
-	# Finish a full four-race cup with two simultaneous throttle inputs.
+	# Finish a full three-race cup with two simultaneous throttle inputs.
 	game.mode = 1
 	game.points = [0,0,0,0,0,0,0,0]
 	game.setup(2)
 	game.begin(false)
 	game.speed_class = 1
-	for round_index in 4:
-		check(game.tour_round==round_index and game.course==round_index,"cup course order")
+	for round_index in game.Circuit.ACTIVE.size():
+		check(game.tour_round==round_index and game.course==game.Circuit.ACTIVE[round_index],"cup course order")
 		key(KEY_W,true)
 		key(KEY_UP,true)
 		game.race.rng.seed = 993+round_index
@@ -289,7 +302,7 @@ func run() -> void:
 		game.results()
 		check(game.points.reduce(func(a,b):return a+b)==43*(round_index+1),"cup points")
 		print("Round %d: %.2fs / %.2fs. Places %d, %d"%[round_index+1,game.race.racers[0].finished,game.race.racers[1].finished,game.race.racers[0].place,game.race.racers[1].place])
-		if round_index<3:
+		if round_index<game.Circuit.ACTIVE.size()-1:
 			game.results_time = game.t-1
 			pad_event.button_index = JOY_BUTTON_A
 			game._input(pad_event)

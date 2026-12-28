@@ -101,7 +101,7 @@ func home():
 	checks(70,301,23,17,WHITE)
 	buttons(83,HOME_Y,396,HOME_STEP,25)
 	var online = game.lan.peers.size()
-	arcade("%d ON LAN  /  %d CIRCUITS  /  %d CUPS"%[online,game.courses.size(),Circuit.CUPS.size()] if online else "%d CIRCUITS  /  %d CUPS"%[game.courses.size(),Circuit.CUPS.size()],80,648,22,GOLD)
+	arcade(("%d ON LAN  /  "%online if online else "")+"%d CIRCUITS  /  %s CUP"%[game.courses.size(),Circuit.CUP.to_upper()],80,648,22,GOLD)
 	footer("ENTER / A  SELECT     C  CREATOR     Y  ADMIN", "ARROWS / WASD / D-PAD  MOVE")
 
 func admin_menu():
@@ -196,7 +196,7 @@ func buttons(x,y,w,pitch,px):
 			var color = GOLD if on else CYAN
 			if txt in ["P1 paint","P2 paint"]:
 				bevel(x+w-211,oy+8,19,17,Kart.PAINT[game.paint[0 if txt=="P1 paint" else 1]])
-			var val = ("< "+value+" >") if on and txt!="Name" else value
+			var val = ("< "+value+" >") if on and txt not in ["Name","Cup"] else value
 			label(val,x+w-11,base+3,px,BLACK,1)
 			label(val,x+w-13,base,px,color,1)
 
@@ -243,15 +243,15 @@ func setup():
 		footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE KART")
 		return
 
-	var series = "SPECIAL CIRCUIT" if game.course >= Circuit.PRISON else Circuit.CUPS[game.course/4].to_upper()+" CUP"
-	label("%02d   /   %s"%[game.course+1,series],714,537,16,GOLD,0,0.1)
+	var series = Circuit.CUP.to_upper()+" CUP"
+	label("%02d   /   %s"%[Circuit.ACTIVE.find(game.course)+1,series],714,537,16,GOLD,0,0.1)
 	label(Circuit.NAMES[game.course],694,581,30,WHITE,0,0.12)
 	var info = "%.2f km    /    %d laps"%[track.length/1000.0,game.laps]
 	if game.mode==2:
 		var best = game.config.get_value("records",game.record_key(),INF)
 		info = "Personal best     "+(time_text(best) if best<INF else "--:--.--")
 	if game.mode==1:
-		info = "4 races    /    %d laps each"%game.laps
+		info = "%d races    /    %d laps each"%[Circuit.ACTIVE.size(),game.laps]
 	label(info,708,619,19,PALE,0,0,true)
 	map_draw(Vector2(1160,573),107,false)
 	footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE    C  CREATOR")
@@ -284,19 +284,19 @@ func pause_menu():
 func results():
 	rect(0,0,1280,720,Color("070e21dc"))
 	var gp = game.mode==1
-	label(("CUP FINAL" if game.tour_round==3 else "CUP STANDINGS") if gp else "RESULTS",68,104,53,WHITE,0,0.17)
+	label(("CUP FINAL" if game.tour_round==Circuit.ACTIVE.size()-1 else "CUP STANDINGS") if gp else "RESULTS",68,104,53,WHITE,0,0.17)
 	label(Circuit.NAMES[game.course].to_upper(),71,151,23,GOLD,0,0.1)
 	var winner = game.standings[0]
 	var title = "WINNER"
 	if gp:
-		title = "CUP LEADER" if game.tour_round<3 else "CHAMPION"
+		title = "CUP LEADER" if game.tour_round<Circuit.ACTIVE.size()-1 else "CHAMPION"
 	if game.mode==2:
 		title = "NEW RECORD" if game.record else "TIME TRIAL"
 	label(title,845,258,23,GOLD,0,0.14)
 	label(game.display_name(winner),838,320,mini(42,560/maxi(1,game.display_name(winner).length())),WHITE,0,0.18)
 	var info = "Best lap   "+time_text(winner.best_lap) if winner.best_lap<INF else ""
 	if gp:
-		info = "Race %d of 4     /     %s Cup"%[game.tour_round+1,Circuit.CUPS[game.course/4]]
+		info = "Race %d of %d     /     %s Cup"%[game.tour_round+1,Circuit.ACTIVE.size(),Circuit.CUP]
 	label(info,844,362,20,PALE,0,0,true)
 	for i in game.standings.size():
 		var r = game.standings[i]
