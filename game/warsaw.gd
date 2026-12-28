@@ -232,7 +232,7 @@ func spectators(sites):
 			var facing = Basis.looking_at(track.right(s)*side).rotated(Vector3.UP,side*rng.randf_range(0.25,0.53))
 			spots.append(Transform3D(facing,pos))
 	# Sample the entire lap evenly, leaving gaps between small groups.
-	var count = mini(213,spots.size())
+	var count = mini(100,spots.size())
 	for i in count:
 		var pose = spots[floori((i+0.5)*spots.size()/count)]
 		var size = rng.randf_range(1.23,1.39)
