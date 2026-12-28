@@ -13,6 +13,7 @@ const MODELS = [
 	preload("res://bell.gd"),
 	preload("res://gustav.gd"),
 	preload("res://chariot.gd"),
+	preload("res://tiger.gd"),
 ]
 const LABELS = ["Speed","Accel","Handling","Weight"]
 
