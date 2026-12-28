@@ -10,6 +10,7 @@ const PIPE = Basis(Vector3.RIGHT,PI/2)
 var shell: Node3D
 var glow: MeshInstance3D
 var glow_alpha := 0.0
+var glow_age := 0.0
 var jets: Node3D
 var shield: Node3D
 var sparks: Node3D
@@ -105,6 +106,7 @@ func custom_driver(g,profile,paint):
 func update_glow(dt,active):
 	glow_alpha = move_toward(glow_alpha,1.0 if active else 0.0,dt*(5.0 if active else 3.2))
 	if glow_alpha<=0:
+		glow_age = 0.0
 		if glow:
 			glow.hide()
 		return
@@ -122,7 +124,12 @@ func update_glow(dt,active):
 		glow.position.y = 0.085
 		add_child(glow)
 	glow.show()
-	glow.rotate_y(dt*2.4)
+	glow_age += dt
+	var pulse = sin(glow_age*11.0)
+	var burst = exp(-glow_age*5.0)
+	glow.scale = Vector3.ONE*(1.0+0.065*pulse+0.18*burst)
+	glow.rotate_y(dt*(2.4+burst*3.0))
+	glow.material_override.set_shader_parameter("age",glow_age)
 	glow.material_override.set_shader_parameter("strength",smoothstep(0.0,1.0,glow_alpha))
 
 func animate(dt, r, clock):

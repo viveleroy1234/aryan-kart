@@ -251,6 +251,22 @@ func run() -> void:
 	check(game.state=="pause","start should pause")
 	game._input(pad_event)
 	check(game.state=="race","start should resume")
+	# The ground effect belongs to boost items and Vril, not pads.
+	human.glow_time = 0
+	human.turbo(1.16,"TURBO STRIP")
+	check(human.glow_time==0,"pad should not trigger rainbow")
+	for source in ["MONSTER","CHOCOLATE","VRIL BOOST"]:
+		human.turbo(2.35,source)
+		human.model.animate(0.1,human,race.clock)
+		check(human.model.glow_alpha>0 and human.model.glow_alpha<1,"boost fade in")
+		var scale_before = human.model.glow.scale.x
+		human.model.animate(0.1,human,race.clock)
+		check(human.model.glow.scale.x!=scale_before,"boost pulse")
+		human.glow_time = 0
+		human.model.animate(0.1,human,race.clock)
+		check(human.model.glow.visible,"boost fades gradually")
+		human.model.animate(0.3,human,race.clock)
+		check(not human.model.glow.visible,"boost fade out")
 	for name in race.ITEMS:
 		human.super_boost = 0
 		human.item_delay = 0
