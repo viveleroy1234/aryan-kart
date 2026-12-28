@@ -273,6 +273,11 @@ func run() -> void:
 		human.item = name
 		race.fire(human)
 		check(human.item=="","failed to use "+name)
+		if name=="PULSE":
+			check(not race.pulses.is_empty(),"pulse starts a visible wave")
+		if name=="SHIELD":
+			human.model.animate(0.016,human,race.clock)
+			check(human.model.shield.visible and human.model.shield.mesh is SphereMesh,"shield surrounds driver")
 	race.tick(0.05)
 	race.take(human)
 	check(human.item != "", "item pickup did not grant an item")
@@ -295,6 +300,10 @@ func run() -> void:
 	target.distance = human.distance+21.9
 	race.update_area(flame)
 	check(target.spin>0,"flame missed extended range")
+
+	race.clock += race.PULSE_DURATION+0.1
+	race.update_pulses()
+	check(race.pulses.is_empty(),"pulse wave expires")
 
 	# Simulate one lap to completion with autopilot, then check results transition.
 	game.mode = 2

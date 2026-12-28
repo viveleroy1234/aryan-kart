@@ -7,6 +7,9 @@ const OBSTACLE_VRIL = 20
 const CLOUD = 1
 const FLAME = 2
 const FLAME_RANGE = 22.0
+const PULSE_RANGE = 25.0
+const PULSE_DURATION = 0.82
+var pulses = []
 var trails = {}
 const SCORE = [12,9,7,5,4,3,2,1]
 const SPEED = [31.0,37.0,43.0]
@@ -206,8 +209,11 @@ func fire(r):
 			r.guard = 6.0
 			r.notice("SHIELD UP")
 		"PULSE":
+			show_pulse(r.distance,r.x)
+			if lan.playing and lan.host:
+				lan.broadcast(["pulse",lan.round_id,r.distance,r.x])
 			for other in racers:
-				if other!=r and absf(track.gap(other.distance,r.distance))<25:
+				if other!=r and absf(track.gap(other.distance,r.distance))<PULSE_RANGE:
 					strike(other,r)
 			r.guard = 1.15
 			r.turbo(0.65,"SHOCKWAVE")
@@ -223,6 +229,35 @@ func fire(r):
 			weapons.append({"uid":weapon_id,"rocket":rocket,"homing":homing,"direction":direction,"node":weapon_model(rocket,homing),"s":r.distance+(2.2*direction if rocket else -2.7),
 				"x":r.x,"owner":r,"ttl":5.0 if rocket else 28.0})
 	r.item = ""
+
+func show_pulse(s,x):
+	# A fixed origin and track-relative UVs keep the wave on banked turns.
+	var mesh = ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in range(-25,26):
+		var offset = PULSE_RANGE*i/25.0
+		for lane in [-10.0,10.0]:
+			mesh.surface_set_uv(Vector2((lane-x)/PULSE_RANGE,offset/PULSE_RANGE))
+			mesh.surface_add_vertex(track.at(s+offset,lane,0.12))
+	mesh.surface_end()
+	var wave = MeshInstance3D.new()
+	wave.mesh = mesh
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://pulse.gdshader")
+	wave.material_override = mat
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(wave)
+	pulses.append({"wave":wave,"start":clock})
+
+func update_pulses():
+	for i in range(pulses.size()-1,-1,-1):
+		var effect = pulses[i]
+		var progress = maxf(0,clock-effect.start)/PULSE_DURATION
+		if progress>=1:
+			effect.wave.queue_free()
+			pulses.remove_at(i)
+		else:
+			effect.wave.material_override.set_shader_parameter("progress",progress)
 
 func emit_area(r,kind,duration):
 	weapon_id = (weapon_id+1)%65536
@@ -552,6 +587,7 @@ func tick(dt: float):
 			ended = true
 
 func view(dt: float,snap := false):
+	update_pulses()
 	for r in racers:
 		r.model.animate(dt,r,clock)
 	for i in pickups.size():
