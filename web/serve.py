@@ -146,7 +146,7 @@ async def websocket(request):
                 target, fast = struct.unpack_from("<IB", message.data)
                 if target not in clients or not linked(p.id, target):
                     continue
-                if (fast and len(message.data) > 1600) or (p.id in guests and len(message.data) > 18000):
+                if (fast and len(message.data) > 1600) or (p.id in guests and len(message.data) > 60000):
                     continue
                 clients[target].send(struct.pack("<I", p.id) + message.data[4:], fast)
     except (ValueError, RecursionError, ConnectionError):

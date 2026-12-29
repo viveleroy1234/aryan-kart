@@ -150,13 +150,82 @@ func discover():
 				sent.erase(id)
 				message = peers[id].name+" declined"
 
-func avatar():
-	var profile = game.profiles[0]
-	var portrait = profile.portrait if profile.custom else game.admin.faces.get(game.stock[0])
-	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"room_delta":1,"capacity":MAX_PLAYERS,"drive_window":1,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"beach":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
+# Physical peer IDs fit in 31 bits. The host gives additional local drivers
+# separate unsigned race IDs. Only the owner may supply their inputs.
+const VIRTUAL = 0x80000000
+var next_virtual = VIRTUAL
+var seat_count = 1
+var local_count = 1
+var seat_drivers = [0,1,2,3]
+var seat_vehicles = [1,1,2,3]
+
+func seat_photo(slot):
+	var stock = seat_drivers[slot]
+	if stock>=Kart.Cast.COUNT and stock-Kart.Cast.COUNT<game.pool.size():
+		return game.pool[stock-Kart.Cast.COUNT]
+	return null
+
+func seat_label(slot):
+	var photo = seat_photo(slot)
+	if photo:
+		return photo.nickname if photo.nickname else "Driver %d"%(photo.pool_index+1)
+	return game.stock_name(seat_drivers[slot]%Kart.Cast.COUNT)
+
+func avatar(slot := 0):
+	var profile = game.profiles[0] if slot==0 else seat_photo(slot)
+	if not profile:
+		profile = Profile.new()
+	var stock = game.stock[0] if slot==0 else seat_drivers[slot]%Kart.Cast.COUNT
+	var portrait = profile.portrait if profile.custom else game.admin.faces.get(stock)
+	var name = public_name() if slot==0 else "%s P%d"%[seat_label(slot).left(14),slot+1]
+	var a = {"name":name,"tag":tag,"paint":(game.paint[0]+slot)%8,"custom":profile.custom,
+		"vehicle":game.vehicles[0] if slot==0 else seat_vehicles[slot],"stock":stock,"extended":true,
+		"room_delta":1,"capacity":MAX_PLAYERS,"drive_window":1,"shared":1,"courses":game.Circuit.ACTIVE.max()+1,
+		"hyperborea":1,"beach":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
+	if slot==0 and seat_count>1:
+		a.crew = []
+		for i in range(1,seat_count):
+			a.crew.append(avatar(i))
+	return a
+
+func owned(id):
+	var ids = [id]
+	for uid in members:
+		if uid>=VIRTUAL and members[uid].get("owner")==id:
+			ids.append(uid)
+	return ids
+
+func install_party(id,a):
+	var crew = a.get("crew",[])
+	if not crew is Array or crew.size()>3 or id>=VIRTUAL:
+		return false
+	var old = owned(id) if members.has(id) else []
+	if members.size()-old.size()+1+crew.size()>room_limit():
+		return false
+	if not crew.is_empty() and (a.get("shared")!=1 or members.values().any(func(m):return m.get("shared")!=1)):
+		return false
+	if a.get("shared")!=1 and members.keys().any(func(uid):return uid>=VIRTUAL):
+		return false
+	for child in crew:
+		if not decode_avatar(child) or child.has("crew") or child.get("tag")!=a.tag:
+			return false
+	for uid in old:
+		if uid!=id:
+			members.erase(uid)
+			ready_flags.erase(uid)
+	a.erase("crew")
+	a.erase("owner")
+	members[id] = a
+	ready_flags[id] = id==1 or members[id].get("owner")==1
+	for child in crew:
+		child.owner = id
+		child.name = clean(child.name)
+		members[next_virtual] = child
+		ready_flags[next_virtual] = id==1
+		next_virtual += 1
+	return true
 
 func decode_avatar(a):
 	if not a is Dictionary:
@@ -188,6 +257,7 @@ func decode_avatar(a):
 	return profile
 
 func open():
+	game.layout(false)
 	game.state = "lan"
 	game.sound.select_music(false)
 	game.cursor = 0
@@ -204,8 +274,7 @@ func begin_host():
 	invites.clear()
 	joined = true
 	self_id = 1
-	members[1] = avatar()
-	ready_flags[1] = true
+	install_party(1,avatar())
 	refresh_grid()
 	if not web:
 		net.peer_connected.connect(configure_link)
@@ -267,7 +336,7 @@ func configure_links(racing: bool):
 	if web:
 		return
 	for id in grid:
-		if id!=self_id and (host or id==1):
+		if id<VIRTUAL and id!=self_id and (host or id==1):
 			configure_link(id,racing)
 
 func connected(id):
@@ -282,18 +351,20 @@ func disconnected(id):
 		deadline = -1
 	elif members.has(id):
 		var who = members[id].name
-		if playing and members.size()-dropped.size()>2:
-			# Never renumber slots or invalidate snapshots mid-race.
-			dropped[id] = true
-			loaded[id] = true
-			inputs.erase(id)
-			members[id].profile.nickname = "CPU "+who.left(12)
-			broadcast(["cpu",id])
+		var seats = owned(id)
+		if playing and members.size()-dropped.size()-seats.size()>=2:
+			for uid in seats:
+				dropped[uid] = true
+				loaded[uid] = true
+				inputs.erase(uid)
+				members[uid].profile.nickname = "CPU "+members[uid].name.left(12)
+				broadcast(["cpu",uid])
 			return
-		members.erase(id)
-		ready_flags.erase(id)
-		inputs.erase(id)
-		loaded.erase(id)
+		for uid in seats:
+			members.erase(uid)
+			ready_flags.erase(uid)
+			inputs.erase(uid)
+			loaded.erase(uid)
 		if playing:
 			return_lobby()
 		else:
@@ -335,7 +406,7 @@ func send(id,packet):
 	send_bytes(id,JSON.stringify(packet).to_utf8_buffer(),false)
 
 func send_bytes(id,packet: PackedByteArray,fast: bool):
-	if dropped.has(id):
+	if id>=VIRTUAL or dropped.has(id):
 		return
 	if web and net:
 		web.send(id,Marshalls.raw_to_base64(packet),fast)
@@ -353,9 +424,11 @@ func broadcast(packet):
 			send(id,packet)
 
 func refresh_grid():
-	grid = [self_id]
+	grid = owned(self_id)
+	local_count = grid.size()
+	seat_count = local_count
 	for id in members:
-		if id!=self_id:
+		if id not in grid:
 			grid.append(id)
 	for id in grid:
 		members[id].profile = decode_avatar(members[id])
@@ -394,14 +467,18 @@ func apply_choice(id,choice):
 		if choice.get("tag")!=members[id].tag or not decode_avatar(choice):
 			return
 		choice.legacy = members[id].get("legacy",false)
-		members[id] = choice
+		if not install_party(id,choice):
+			message = "Not enough seats or incompatible guests"
+			sync_room()
+			return
 		members[id].name = clean(choice.name)
 	elif choice==0 or Kart.Vehicles.valid(choice):
 		choice = maxi(1,int(choice))
 		members[id].vehicle = int(choice)
 	else:
 		return
-	ready_flags[id] = id==1
+	for uid in owned(id):
+		ready_flags[uid] = id==1
 	if choice is Dictionary:
 		sync_room()
 	else:
@@ -434,8 +511,10 @@ func handle(id,p):
 			elif sent[key].protocol!="AKLAN10-11" and not p[2].has("courses") and game.course>=17:
 				game.course = game.Circuit.PRISON
 			p[2].legacy = not p[2].get("extended",false) and sent[key].protocol in ["AKLAN5-11","AKLAN6-11"]
+			if not install_party(id,p[2]):
+				send(id,["full"])
+				return
 			sent.erase(key)
-			members[id] = p[2]
 			members[id].name = profile.nickname
 			ready_flags[id] = false
 			message = profile.nickname+" joined"
@@ -451,13 +530,19 @@ func handle(id,p):
 				ready_flags[id] = not ready_flags[id]
 			else:
 				return
+			for uid in owned(id):
+				ready_flags[uid] = ready_flags[id]
 			sync_room(true)
 		elif p[0]=="loaded" and playing and p.size()==2 and p[1]==round_id:
-			loaded[id] = true
+			for uid in owned(id):
+				loaded[uid] = true
 		return
 	if id!=1:
 		return
 	match p[0]:
+		"full":
+			if not joined:
+				leave("Party too large or incompatible host")
 		"settings":
 			if not playing and joined and p.size()==4 and p[1] is float and p[2] is float and p[3] is Array and game.courses.has(int(p[1])):
 				var changed = game.course!=int(p[1]) or game.laps!=int(p[2])
@@ -480,7 +565,8 @@ func handle(id,p):
 			if not playing and p.size()==3 and typeof(p[1])==TYPE_FLOAT and members.has(int(p[1])) and (p[2]==0 or Kart.Vehicles.valid(p[2])):
 				var who = int(p[1])
 				members[who].vehicle = maxi(1,int(p[2]))
-				ready_flags[who] = who==1
+				for uid in owned(who):
+					ready_flags[uid] = who==1
 		"room":
 			if p.size()!=4 or not p[1] is Array or p[1].size()>MAX_PLAYERS or typeof(p[2])!=TYPE_FLOAT or typeof(p[3])!=TYPE_FLOAT:
 				return
@@ -534,7 +620,7 @@ func sample_stats():
 	last_stats = now
 	var rtt = 0
 	for id in grid:
-		if id!=self_id and (host or id==1):
+		if id<VIRTUAL and id!=self_id and (host or id==1):
 			var peer = net.get_peer(id)
 			if peer:
 				rtt = maxi(rtt,roundi(peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)))
@@ -611,8 +697,14 @@ func rows():
 			if peers[id].free and not invites.has(id):
 				list.append([("Resend " if sent.has(id) else "Invite ")+peers[id].name,id,"invite"])
 	if not net or (joined and not waiting_host):
+		list.append(["Local players",str(seat_count),"seats"])
 		list.append(["Pick driver","","pick"])
 		list.append(["Kart",game.admin.vehicle_name(game.vehicles[0]),"kart"])
+		for i in range(1,seat_count):
+			list.append(["P%d driver"%(i+1),seat_label(i),"driver",i])
+			list.append(["P%d kart"%(i+1),game.admin.vehicle_name(seat_vehicles[i]),"vehicle",i])
+		if not net and seat_count>1:
+			list.append(["Create lobby","","create"])
 	list.append(["Sound","On" if game.sound.enabled else "Off","sound"])
 	if game.course==game.Circuit.FIUME:
 		list.append(["Fiume audio","Futurismo" if game.sound.futurismo else "English","mix"])
@@ -625,7 +717,7 @@ func pointer(pos: Vector2):
 	for i in range(start,mini(start+8,list.size())):
 		if Rect2(65,172+(i-start)*53,540,42).has_point(pos):
 			game.cursor = i
-			if list[i][2] in ["track","laps","kart","mix"]:
+			if list[i][2] in ["track","laps","kart","mix","seats","driver","vehicle"]:
 				var value_width = (list[i][1].length()+4)*6.0*19/9
 				action("left" if pos.x<584-value_width*0.5 else "right")
 			else:
@@ -647,8 +739,26 @@ func action(cmd):
 		return
 	if cmd not in ["accept","left","right","pause"]:
 		return
-	if row[2] in ["kart","pick"] and joined and not host and ready_flags.get(self_id,false):
+	if row[2] in ["kart","pick","seats","driver","vehicle"] and joined and not host and ready_flags.get(self_id,false):
 		message = "Cancel ready to edit your driver or kart"
+		return
+	if row[2] in ["seats","driver","vehicle"]:
+		var step = -1 if cmd=="left" else 1
+		if row[2]=="seats":
+			var maximum = mini(4,room_limit()-members.size()+local_count) if joined else 4
+			seat_count = wrapi(seat_count+step,1,maximum+1)
+			message = "P1 WASD / P2 arrows / connect pads"
+		elif row[2]=="driver":
+			var i = row[3]
+			seat_drivers[i] = wrapi(seat_drivers[i]+step,0,Kart.Cast.COUNT+game.pool.size())
+		else:
+			var i = row[3]
+			seat_vehicles[i] = wrapi(seat_vehicles[i]+step,1,Kart.Vehicles.MODELS.size())
+		update_choice(true)
+		return
+	if row[2]=="create" and cmd=="accept":
+		if begin_host():
+			game.cursor = 0
 		return
 	if row[2]=="sound":
 		game.sound.enabled = not game.sound.enabled
@@ -679,7 +789,7 @@ func action(cmd):
 		else:
 			game.laps = wrapi(game.laps+delta,1,6)
 		for id in members:
-			ready_flags[id] = id==1
+			ready_flags[id] = id==1 or members[id].get("owner")==1
 		message = "Track or laps changed - ready up again"
 		game.showcase()
 		sync_room(true)
@@ -725,7 +835,13 @@ func start_local():
 	loaded.clear()
 	inputs.clear()
 	motion = Motion.new()
-	game.humans = 1
+	motion.configure(local_count)
+	game.humans = local_count
+	game.controls.assign_party(local_count,Input.get_connected_joypads())
+	if host:
+		for uid in owned(1):
+			if uid!=1:
+				loaded[uid] = true
 	game.mode = 3
 	game.controls.single_to_p2 = false
 	game.begin(false)
@@ -742,6 +858,7 @@ func end_local():
 	if game.race:
 		game.race.free()
 		game.race = null
+	game.controls.assign_party(1,[])
 	game.mode = saved[2]
 	game.humans = saved[3]
 	open()
@@ -767,13 +884,13 @@ func return_lobby():
 	refresh_grid()
 	end_local()
 	for id in members:
-		ready_flags[id] = id==1
+		ready_flags[id] = id==1 or members[id].get("owner")==1
 	message = "Choose next track and laps"
 	sync_room()
 
 func command(slot):
-	if slot==0:
-		return game.controls.sample(0)
+	if slot<local_count:
+		return game.controls.sample(slot)
 	var id = grid[slot]
 	if not inputs.has(id) or game.t-inputs[id].time>0.85:
 		return EMPTY

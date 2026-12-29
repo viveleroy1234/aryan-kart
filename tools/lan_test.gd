@@ -40,6 +40,9 @@ func run():
 		game.course = game.Circuit.BEACH
 	elif host and OS.get_cmdline_user_args().has("--hyperborea"):
 		game.course = game.Circuit.HYPERBOREA
+	var shared = OS.get_cmdline_user_args().has("--shared")
+	if shared:
+		game.lan.seat_count = 3 if host else 4
 	game.lan.open()
 	game.lan.diagnostics = true
 	began = Time.get_ticks_msec()
@@ -58,8 +61,8 @@ func run():
 			elif not l.invites.is_empty():
 				l.accept(l.invites.keys()[0])
 				stage = 1
-		elif stage==1 and l.grid.size()==2:
-			var remote = l.members[l.grid[1]].profile
+		elif stage==1 and l.grid.size()==(7 if shared else 2):
+			var remote = l.members[l.grid[l.local_count]].profile
 			if remote.portrait==null or remote.portrait.get_image().get_pixel(0,0)!=(Color.BLUE if host else Color.RED):
 				push_error("Missing remote avatar")
 				quit(1)
@@ -85,7 +88,18 @@ func run():
 					push_error("Expected Fiume on both clients")
 					quit(1)
 					return
-				start_distance = game.race.racers[1].distance
+				start_distance = game.race.racers[l.local_count].distance
+				if shared:
+					if game.humans!=(3 if host else 4):
+						quit(1)
+						return
+					game.controls.assign_party(game.humans,[10,11,12])
+					for i in range(1,game.humans):
+						var press = InputEventJoypadButton.new()
+						press.device = game.controls.pad(i)
+						press.button_index = JOY_BUTTON_B
+						press.pressed = true
+						Input.parse_input_event(press)
 				var key = InputEventKey.new()
 				key.keycode = KEY_W
 				key.pressed = true
@@ -106,8 +120,14 @@ func run():
 				push_error("Missing live LAN stats")
 				quit(1)
 				return
-			print(l.stats_lines," throttle ",l.net.get_peer(l.grid[1]).get_statistic(ENetPacketPeer.PEER_PACKET_THROTTLE), " tick ",l.motion.tick," frames ",l.motion.frames_used)
-			var rival = game.race.racers[1]
+			print(l.stats_lines," throttle ",l.net.get_peer(l.grid[l.local_count]).get_statistic(ENetPacketPeer.PEER_PACKET_THROTTLE), " tick ",l.motion.tick," frames ",l.motion.frames_used)
+			var rival = game.race.racers[l.local_count]
+			if shared:
+				for racer in game.race.racers:
+					if racer.speed<1.0:
+						push_error("Missing seat input %d"%racer.slot)
+						quit(1)
+						return
 			if rival.distance<=start_distance+3 or not rival.model.driver.has_node("Face"):
 				push_error("Missing remote input or face")
 				quit(1)
@@ -137,6 +157,10 @@ func run():
 				stage = 6
 		elif stage==6:
 			if game.state=="lan":
+				if host and shared and (l.ready_flags[1]!=true or l.owned(1).any(func(id):return not l.ready_flags[id])):
+					push_error("Shared host seats not ready for rematch")
+					quit(1)
+					return
 				print("FIUME LAN PASS" if fiume else "LAN PASS")
 				if game.sound._music:
 					game.sound._music.stop()

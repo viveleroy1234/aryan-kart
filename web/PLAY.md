@@ -8,6 +8,8 @@
 4. The host chooses the track and laps. Each guest selects **Ready**, then the host selects **Start race**. Changing track or laps clears readiness.
 5. Choose **Return to lobby** after the podium. Guests who return before the host stay connected. The host picks the next race. Use **Leave lobby** to disconnect.
 
+For a shared PC, set **Local players** to 2–4 and choose the extra drivers and karts in the party list. Press a button on each controller to let the browser detect it before starting. The room holds ten drivers total. The touchscreen controls P1 only.
+
 Use a current WebGL 2 browser. Keep the host tab in the foreground. The browser room is separate from the desktop ENet lobby. The PC serving the page and the player hosting the race can be different. The game doesn't migrate the race to a new host if the host leaves. Stop the server with Ctrl+C.
 
 ## Touch driving

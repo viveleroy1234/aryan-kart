@@ -44,6 +44,17 @@ const REPLAY_LIMIT = 48
 var fire_count := 0
 var held := false
 var fired = {}
+# Independent prediction/ack history per local kart. Only seat zero owns
+# the connection clock, remote interpolation and projectile playback.
+var passengers = []
+
+func configure(count):
+	for j in range(1,count):
+		passengers.append(get_script().new())
+
+func seat(index):
+	return self if index==0 else passengers[index-1]
+
 var projectiles = {}
 
 func packet(kind: int,round_id: int,size: int) -> PackedByteArray:
@@ -187,8 +198,16 @@ func receive(lan,id,data: PackedByteArray):
 		return
 	var seq = data.decode_u32(5)
 	if lan.host:
-		if data[0]==DRIVE:
-			buffer_inputs(lan,id,seq,data)
+		if data[0]==DRIVE and lan.loaded.has(id):
+			var unit = 9+WINDOW*SAMPLE_BYTES
+			if data.size()<=unit:
+				buffer_inputs(lan,id,seq,data)
+			elif data.size()<=unit*4:
+				# The host chooses the seat IDs, never the sender.
+				var ids = lan.owned(id)
+				if data.size()==unit*ids.size():
+					for j in ids.size():
+						buffer_inputs(lan,ids[j],seq,data.slice(j*unit,(j+1)*unit))
 		return
 	if id!=1 or seq<=newest or data[0] not in [FRAME,FINISH] or data.size()<HEADER:
 		return
@@ -224,10 +243,11 @@ func receive(lan,id,data: PackedByteArray):
 		var offset = offsets[i]
 		var r = race.racers[i]
 		var pose = Vector3(data.decode_float(offset+8),data.decode_float(offset+12),data.decode_float(offset+16))
-		var local = i==0 and not done
-		if local and predicted==null:
-			predicted = Racer.new(0,true,r.model)
-		var dest = predicted if local else r
+		var local = i<=passengers.size() and not done
+		var driver = seat(i) if local else null
+		if local and driver.predicted==null:
+			driver.predicted = Racer.new(i,true,r.model)
+		var dest = driver.predicted if local else r
 		for j in FIELDS.size():
 			if not local and j<3 and newest>=0 and not done:
 				continue
@@ -248,7 +268,9 @@ func receive(lan,id,data: PackedByteArray):
 		r.item = next_item
 		r.finished = dest.finished
 		if local:
-			reconcile(race,r,data.decode_u32(offset+4),seq)
+			driver.last_host_clock = clock
+			driver.newest = newest
+			driver.reconcile(race,r,data.decode_u32(offset+4),seq)
 		elif done or newest<0:
 			r.model.transform = race.track.pose(r.distance,r.x)
 	var hidden = data.decode_s64(17)
@@ -304,11 +326,7 @@ func reconcile(race,r,ack,host_tick):
 		correction = Vector2.ZERO
 		heading_error = 0
 
-func advance(lan,dt):
-	tick += 1
-	var race = lan.game.race
-	var r = race.racers[0]
-	var cmd = lan.command(0)
+func encode_input(lan,cmd):
 	var windowed = lan.get("members")!=null and lan.members.get(1,{}).get("drive_window",0)==1
 	var data = packet(DRIVE,lan.round_id,9+WINDOW*SAMPLE_BYTES if windowed else INPUT_BYTES)
 	data[9] = roundi(cmd.gas*255)
@@ -323,10 +341,23 @@ func advance(lan,dt):
 		for i in recent.size():
 			data[INPUT_BYTES+i] = recent[i]
 		recent = data.slice(9,9+(WINDOW-1)*SAMPLE_BYTES)
-	# Replay exactly the same quantized steering and pedals as the host.
-	cmd = read_command(data,9)
-	lan.send_bytes(1,data,true)
-	r.rear = cmd.look
+	return data
+
+func advance(lan,dt):
+	tick += 1
+	var race = lan.game.race
+	var batch = PackedByteArray()
+	for i in passengers.size()+1:
+		var driver = seat(i)
+		driver.tick = tick
+		var data = driver.encode_input(lan,lan.command(i))
+		batch.append_array(data)
+		var cmd = read_command(data,9)
+		var r = race.racers[i]
+		r.rear = cmd.look
+		if driver.predicted!=null:
+			driver.advance_local(race,r,cmd,dt)
+	lan.send_bytes(1,batch,true)
 	if predicted==null:
 		return
 	# Bound replay cost independently of prediction. Keep driving during packet gaps.
@@ -339,6 +370,11 @@ func advance(lan,dt):
 	race.clock = target_time if error>0.5 else before+dt*(1.0+clampf(error*5.0,-0.12,0.12))
 	if before<0 and ceili(-before)!=ceili(-race.clock):
 		lan.game.sound.fx("go" if race.clock>=0 else "tick")
+	var pair = playback.advance(tick)
+	playback.present(race,pair,dt,passengers.size()+1)
+	draw_weapons(race,pair,dt)
+
+func advance_local(race,r,cmd,dt):
 	if last_host_clock>=0 and r.finished<0:
 		pending.append({"seq":tick,"cmd":cmd,"dt":dt})
 		if pending.size()>REPLAY_LIMIT:
@@ -360,9 +396,6 @@ func advance(lan,dt):
 	r.angle = clampf(r.angle+heading_error,-0.69,0.69)
 	r.x = clampf(r.x+correction.y,-r.boundary(race.track,r.distance,-1),r.boundary(race.track,r.distance,1))
 	r.model.transform = race.track.pose(r.distance,r.x)
-	var pair = playback.advance(tick)
-	playback.present(race,pair,dt)
-	draw_weapons(race,pair,dt)
 
 func draw_weapons(race,pair,dt):
 	var old = pair[0].weapons

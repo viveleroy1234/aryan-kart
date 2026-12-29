@@ -633,7 +633,7 @@ func lobby():
 		var hot = i==game.cursor
 		bevel(65,y,540,42,Color("be331e") if hot else Color("203b97"))
 		label(row[0],83,y+30,22,GOLD if hot else WHITE)
-		if row[2] in ["track","laps","kart","sound","mix"]:
+		if row[2] in ["track","laps","kart","sound","mix","seats","driver","vehicle"]:
 			label("< "+row[1]+" >",584,y+30,19,CYAN,1)
 		if hot:
 			arcade(">",32,y+31,24,GOLD)
@@ -661,7 +661,7 @@ func lobby():
 					draw_texture_rect(game.portraits[profile.stock],Rect2(x+3,y+2,30,30),false)
 				else:
 					draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[profile.kart_color])
-				status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAIT")
+				status = "LOCAL" if id in lan.grid.slice(1,lan.local_count) else "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAIT")
 				label(game.admin.vehicle_name(member.vehicle),x+38,y+29,13,PALE)
 			else:
 				status = "FREE" if member.free else "BUSY"
@@ -672,7 +672,18 @@ func lobby():
 			label("Looking for drivers...",657,554,22,CYAN)
 			label("Open this game URL on another device." if lan.web else "Use the same network and game version.",657,596,18,PALE)
 			label("Invite a driver here to host a race.",657,630,18,PALE)
-	label(lan.message.left(43),63,641,18,CYAN)
+	if list[game.cursor][2]=="seats":
+		var devices = Input.get_connected_joypads()
+		var assigned = []
+		var start_pad = clampi(lan.seat_count-devices.size(),0,2)
+		for index in lan.seat_count:
+			if index<start_pad:
+				assigned.append("WASD" if index==0 else "ARROWS")
+			else:
+				assigned.append("PAD %d"%(index-start_pad+1) if index-start_pad<devices.size() else "NO PAD")
+		label(" / ".join(assigned),63,641,18,RED if assigned.has("NO PAD") else CYAN)
+	else:
+		label(lan.message.left(43),63,641,18,CYAN)
 	if lan.web:
 		footer(("CHOOSE TRACK AND LAPS" if lan.host else "READY UP TO RACE") if lan.joined else "INVITE A DRIVER TO HOST","")
 	else:

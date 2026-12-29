@@ -17,7 +17,7 @@
     host = 0;
   }
   function packet(id, bytes, fast) {
-    if (!links.has(id) || !bytes.length || bytes.length > (host ? 160000 : 18000)) return;
+    if (!links.has(id) || !bytes.length || bytes.length > (host ? 160000 : 60000)) return;
     if (fast && (bytes.length > 1600 || bytes[0] !== (host ? 2 : 1))) return;
     // The host and guests both discard stale packets after a render stall.
     // Each drive message carries a rolling five-sample window.

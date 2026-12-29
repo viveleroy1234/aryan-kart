@@ -35,11 +35,17 @@ The Windows build writes `powerups.json` beside the executable. Running from God
 
 See [Browser Party](web/PLAY.md) for Wi-Fi hosting, player names, touch controls and rematches. Browser rooms support up to ten racers and are separate from native LAN rooms.
 
+## Shared PC in a party
+
+Open **LAN party** or **Browser party** and set **Local players** to 1–4 before accepting or sending an invitation. Each extra seat has a driver and kart row. Use left/right to cycle stock drivers and saved characters. One Ready action covers everyone on this PC. Choose **Create lobby** to host with just local seats or invite another machine. Use matching builds for shared play.
+
+Connect controllers before starting. The Local players row shows inputs in seat order. Four pads can drive four karts. With fewer pads, the first keyboard seat uses WASD and a second keyboard seat uses arrows if needed. Connect another pad if a seat shows NO PAD. Three drivers get a wide upper view and two lower views. Four drivers get a 2×2 grid.
+
 ## LAN party
 
 1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Hosts and guests can use **Pick driver** and **Kart** in the lobby. If already ready, cancel ready before changing either selection.
 2. Select **Invite** next to an available player. On the other PC, open **LAN party**, choose **Join**, then **Ready**.
-3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–10 human drivers, one per PC. Drive through a box and press **E** or **LB/LT** to use an item. If a guest leaves with at least two players remaining, a CPU takes their place until the next lobby. If only the host remains, the race ends. After a finish, choose **Return to lobby** to stay together. The host chooses the next track and laps. Guests ready up again after settings change.
+3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–10 human drivers, up to four per PC. Drive through a box and press **E** or **LB/LT** to use an item. If a guest leaves with at least two players remaining, a CPU takes their place until the next lobby. If only the host remains, the race ends. After a finish, choose **Return to lobby** to stay together. The host chooses the next track and laps. Guests ready up again after settings change.
 
 Update both PCs for 60 Hz race snapshots and recovery of missed steering and button inputs. Compatible older peers can still connect at 30 Hz. The host decides collisions, item pickups and results. Guests simulate their own steering immediately, correct it against host updates and interpolate other karts between updates.
 

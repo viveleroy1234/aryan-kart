@@ -63,12 +63,12 @@ func advance(tick):
 		ahead_ticks += 1
 	return [a,b,alpha,ahead]
 
-func present(race,pair,dt):
+func present(race,pair,dt,locals := 1):
 	var a = pair[0]
 	var b = pair[1]
 	var t = pair[2]
 	var ahead = pair[3]
-	for i in range(1,race.count):
+	for i in range(locals,race.count):
 		var r = race.racers[i]
 		var start = a.poses[i]
 		var end = b.poses[i]
