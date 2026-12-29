@@ -308,7 +308,16 @@ func pause_menu():
 
 func results():
 	rect(0,0,1280,720,Color("070e21"))
-	draw_texture_rect(game.podium.get_texture(),Rect2(505,114,770,400),false)
+	var center = Vector2(890,356)
+	for i in 28:
+		var angle = TAU*i/28+game.podium.elapsed*0.054
+		draw_colored_polygon(PackedVector2Array([center,center+Vector2.from_angle(angle)*1100,center+Vector2.from_angle(angle+0.114)*1100]),Color("101c40"))
+	for i in 58:
+		var t = game.podium.elapsed
+		var x = 533+posmod(i*293,710)+sin(t*2+i)*18
+		var y = 72+fposmod(i*163+t*(40+i%5*11),411.0)
+		slash(x,y,4,4+absf(sin(i+t*4))*6,[GOLD,RED,CYAN,WHITE][i%4],4*cos(t*3+i))
+	draw_texture_rect(game.podium.get_texture(),Rect2(510,0,760,510),false)
 	var gp = game.mode==1
 	bevel(34,28,520,122,Color("091329e8"))
 	label(("CUP FINAL" if game.tour_round==Circuit.ACTIVE.size()-1 else "CUP STANDINGS") if gp else "RACE COMPLETE",58,87,46,WHITE,0,0.17)
@@ -319,11 +328,11 @@ func results():
 		title = "CUP LEADER" if game.tour_round<Circuit.ACTIVE.size()-1 else "CHAMPION"
 	if game.mode==2:
 		title = "NEW RECORD" if game.record else "TIME TRIAL"
-	label(title,1240,91,24,GOLD,1,0.14)
+	arcade(title,890,41,29,GOLD,0.5,0.12)
 	var info = "Best lap   "+time_text(winner.best_lap) if winner.best_lap<INF else ""
 	if gp:
 		info = "Race %d of %d   /   %s Cup"%[game.tour_round+1,Circuit.ACTIVE.size(),Circuit.CUP]
-	label(info,1240,126,18,PALE,1,0,true)
+	label(info,890,67,16,PALE,0.5,0,true)
 	bevel(34,164,472,mini(game.standings.size(),8)*48+20,Color("091329e8"))
 	for i in mini(game.standings.size(),8):
 		var r = game.standings[i]
@@ -338,20 +347,13 @@ func results():
 		label(result,480,y+27,17,WHITE,1,0,true)
 	for i in mini(3,game.standings.size()):
 		var r = game.standings[i]
-		var x = [792,561,1023][i]
-		bevel(x,486,206,102,Color("091329e8"))
-		var face: Texture2D
-		if game.lan.playing:
-			face = game.lan.members[game.lan.grid[r.slot]].profile.portrait
-		elif r.human:
-			var profile = game.profiles[r.slot]
-			face = profile.portrait if profile.custom else stock_icon(game.stock[r.slot])
-		else:
-			face = game.admin.faces.get(r.model.stock,game.portraits[r.model.stock])
-		if face:
-			draw_texture_rect(face,Rect2(x+8,493,38,43),false)
-		label(["1ST","2ND","3RD"][i],x+66,523,21,[GOLD,Color("d4eaff"),Color("ff993b")][i])
-		label(game.display_name(r),x+10,570,16,WHITE)
+		var x = roundi(890+game.podium.X[i]*63.75)
+		var metal = game.podium.METAL[i]
+		var y = roundi(486-game.podium.HEIGHT[i]*31.7)
+		arcade(str(i+1),x,y+13,42 if i==0 else 32,metal,0.5,0.1)
+		bevel(x-109,500,218,67,Color("132451"))
+		rect(x-106,501,212,4,metal)
+		label(game.display_name(r),x,542,minf(21,299.0/maxi(1,game.display_name(r).length())),WHITE,0.5,0.06)
 	for i in game.rows().size():
 		var left = 44+i*405
 		bevel(left,610,389,45,Color("d82c16") if i==game.cursor else Color("233aa0"))

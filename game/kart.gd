@@ -46,7 +46,9 @@ func rider(g,profile,paint,stock_face):
 	if custom:
 		var skin = Cast.edge_tone(profile.portrait,-1,profile.SKIN[profile.skin])
 		g.ball(Vector3(0,0.93,0.07),Vector3(0.446,0.51,0.4),paint)
-		custom_driver(g,profile,paint,skin)
+		g.tube(Vector3(0,1.23,0),0.29,0.27,0.35,skin)
+		g.ball(Vector3(0,1.15,0),Vector3(0.44,0.13,0.42),paint)
+		custom_head(g,profile,paint,skin)
 		driver = g.finish(shell)
 		if profile.portrait:
 			Cast.fit_face(driver,profile.portrait,skin)
@@ -130,10 +132,8 @@ func make_exhaust():
 	shell.add_child(jets)
 	jets.hide()
 
-func custom_driver(g,profile,paint,skin):
+static func custom_head(g,profile,paint,skin):
 	var hair = profile.HAIR_COLORS[profile.tint]
-	g.tube(Vector3(0,1.23,0),0.29,0.27,0.35,skin)
-	g.ball(Vector3(0,1.15,0),Vector3(0.44,0.13,0.42),paint)
 	if not profile.portrait:
 		g.ball(Vector3(0,1.84,0),Vector3(0.66,0.755,0.652),skin,24,16)
 	for side in [-1,1]:

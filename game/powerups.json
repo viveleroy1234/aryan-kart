@@ -7,8 +7,8 @@
 	"PANZERFAUST": "PANZERFAUST",
 	"CHOCOLATE": "METH CHOCOLATE",
 	"GAS": "ZYCLON B",
-	"FLAMETHROWER": "FLEMMENWEHRER",
-	"COIN": "COIN",
+	"FLAMETHROWER": "FLEMMENWERFER",
+	"COIN": "REICHSMARK",
 	"Character-1": "HITLER",
 	"Character-2": "MUSSOLINI",
 	"Character-3": "MUSHIMA",
@@ -21,5 +21,16 @@
 	"Character-10": "RABBI",
 	"Character-11": "RYAN GOSLING",
 	"Character-12": "CHUD",
-	"Character-13": "Character-13"
+	"Character-13": "BARON EVOLA",
+	"Kubelwagen": "Kubelwagen",
+	"Panzer IV": "Panzer IV",
+	"Six Wheel Mercedes": "MERCEDES",
+	"Motorcycle": "ZUNDAPP",
+	"Motorcycle + Basket": "BMW R75",
+	"Horse": "Horse",
+	"Velociraptor": "RAPTOR",
+	"Glocke": "DIE GLOCKE",
+	"Schwerer Gustav": "Schwerer Gustav",
+	"Motorcycle Chariot": "MOTO CHARIOT",
+	"Tiger": "Tiger"
 }

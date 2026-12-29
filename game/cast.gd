@@ -32,7 +32,7 @@ static func portrait_view(parent,i,texture=null):
 	camera.look_at(Vector3(0,1.99,0))
 	return vp
 
-static func model(parent,i,standing=false,portrait_texture=null):
+static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0):
 	var g = Geo.new()
 	var coat = Color(COAT[i])
 	var texture = portrait_texture if portrait_texture else FACES
@@ -91,11 +91,24 @@ static func model(parent,i,standing=false,portrait_texture=null):
 	for s in [-1,1]:
 		for j in (3 if i==2 else (1 if i<6 else 0)):
 			g.ball(Vector3(s*0.218,1.157-j*0.132,-0.365),Vector3.ONE*0.041,metal,6,4)
-	head(g,i,skin)
+	if tilt==0:
+		head(g,i,skin)
 	var mesh = g.finish(parent)
 	mesh.material_override.albedo_texture = null
-	fit_face(mesh,texture,skin,i,standing)
+	if tilt==0:
+		fit_face(mesh,texture,skin,i,standing)
+	else:
+		head(g,i,skin)
+		var upper = g.finish(mesh)
+		upper.material_override.albedo_texture = null
+		fit_face(upper,texture,skin,i,standing)
+		tilt_head(upper,tilt,1.68+g.frame.origin.y)
 	return mesh
+
+static func tilt_head(upper,angle,height):
+	var pivot = Vector3.UP*height
+	upper.rotation.z = angle
+	upper.position = pivot-upper.basis*pivot
 
 const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643,0.601]
 const PORTRAIT = preload("res://portrait.gdshader")
