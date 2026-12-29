@@ -88,6 +88,9 @@ func start(game):
 	view(0.0,true)
 
 func make_targets():
+	if track.beach:
+		track.beach.deploy(self)
+		return
 	# Share the 64-bit LAN visibility mask with item boxes.
 	var total = mini(64-pickups.size(),clampi(roundi(track.length/145),6,16))
 	if total<=0:
@@ -127,6 +130,9 @@ func target_model(i):
 	return mesh
 
 func move_target(target):
+	if track.beach:
+		track.beach.march(target,clock)
+		return
 	# Derive both hit position and rendering from the shared race clock.
 	var offset = 8.0*sin(clock*target.rate+target.phase)
 	target.p.y = offset
@@ -390,7 +396,7 @@ func update_items(dt):
 					r.speed *= 0.92
 					r.gain_vril(OBSTACLE_VRIL)
 					fx(r,"item")
-					box.cooldown = 6.0
+					box.cooldown = track.beach.until_wave(box,clock) if track.beach else 6.0
 					set_pickup_visible(box,false)
 					break
 				continue

@@ -5,6 +5,7 @@ const Trees = preload("res://foliage.gd")
 const Prison = preload("res://prison.gd")
 const Fiume = preload("res://fiume.gd")
 const Hyperborea = preload("res://hyperborea.gd")
+const Beach = preload("res://beach.gd")
 const Mall = preload("res://mall.gd")
 const Warsaw = preload("res://warsaw.gd")
 const SKY = preload("res://horizon.gdshader")
@@ -13,17 +14,18 @@ var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall","Beach"]
 const PRISON = 16
 const FIUME = 17
 const HYPERBOREA = 18
 const WARSAW = 19
 const MALL = 20
+const BEACH = 21
 # Preserve the original wire IDs and record keys even when courses are archived.
-const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL]
+const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL,BEACH]
 const CUP = "Aurora"
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall","beach"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -46,7 +48,8 @@ const PALETTE = [
 	["2876ae","ffe1b6","c4ae91","486d55","668399","716b68","12768b"],
 	["254780","ffccb7","dbe8ff","7edacf","8a87af","7096c6","157692"],
 	["41444d","ada59a","776e65","443e36","716b67","484547","d57b32"],
-	["53b3ef","ffe9d5","ffbe9d","50d2ce","8971ad","fff1d2","ed4176"]]
+	["53b3ef","ffe9d5","ffbe9d","50d2ce","8971ad","fff1d2","ed4176"],
+	["508197","c0d8d2","b9a17c","8f966a","6e8d90","e7c696","bc4935"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -59,6 +62,7 @@ var bounds: Rect2
 var minimap := PackedVector2Array()
 var pads = []
 var mall
+var beach
 var spectator_groups = []
 var mammoth_mesh: Mesh
 var boxes = []
@@ -98,7 +102,10 @@ func setup(index: int, data):
 	for i in range(0,points.size(),4):
 		minimap.append(map_at(i*step))
 	minimap.append(minimap[0])
-	if id == MALL:
+	if id == BEACH:
+		beach = Beach.new()
+		beach.setup(self,data)
+	elif id == MALL:
 		mall = Mall.new()
 		add_child(mall)
 		mall.setup(self,data)
@@ -161,7 +168,7 @@ func make_sky():
 	sky.set_shader_parameter("ridge",palette[4])
 	sky.set_shader_parameter("night",dark)
 	sky.set_shader_parameter("polar",id==HYPERBOREA)
-	sky.set_shader_parameter("overcast",id==WARSAW)
+	sky.set_shader_parameter("overcast",id in [WARSAW,BEACH])
 	env.sky.sky_material = sky
 	env.fog_enabled = true
 	env.fog_sky_affect = 0
@@ -171,7 +178,10 @@ func make_sky():
 	env.fog_depth_begin = 67
 	env.fog_depth_end = 292
 	env.fog_depth_curve = 1.1
-	if id==WARSAW:
+	if id==BEACH:
+		env.fog_depth_begin = 33
+		env.fog_depth_end = 212
+	elif id==WARSAW:
 		env.fog_depth_begin = 12
 		env.fog_depth_end = 145
 		env.fog_depth_curve = 0.88
@@ -237,8 +247,10 @@ func build_road():
 				band(i,0,side*7.9,0,0,road,surface)
 			band(i,side*7.22,side*7.5,0.018,0.018,MILK)
 			band(i,side*7.5,side*8.46,0.027,0.027,stripe if i%2 else MILK,Tiles.BLOCK,1)
-			band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall else Tiles.GRASS,2)
-			if id!=PRISON:
+			band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall or beach else Tiles.GRASS,2)
+			if beach:
+				beach.shore(i,side)
+			elif id!=PRISON:
 				var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
 				band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
 				band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
@@ -264,7 +276,9 @@ func build_road():
 			for side in [-1,1]:
 				var x = pad.y+side*2.35
 				g.quad(at(a,x,0.08),at(a+0.9,pad.y,0.08),at(b+0.9,pad.y,0.08),at(b,x,0.08),Color("ff7226") if j%2 else Color("fff44a"))
-	if mall:
+	if beach:
+		beach.build()
+	elif mall:
 		mall.build()
 	elif id == PRISON:
 		Prison.new().build(self)
@@ -326,7 +340,7 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
-	if id in [PRISON,HYPERBOREA,WARSAW,MALL]:
+	if id in [PRISON,HYPERBOREA,WARSAW,MALL,BEACH]:
 		g.frame = Transform3D.IDENTITY
 		return
 	for side in [-1,1]:

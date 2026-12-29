@@ -36,6 +36,8 @@ func run():
 	game.paint[0] = 0 if host else 1
 	if host and fiume:
 		game.course = game.Circuit.FIUME
+	elif host and OS.get_cmdline_user_args().has("--beach"):
+		game.course = game.Circuit.BEACH
 	elif host and OS.get_cmdline_user_args().has("--hyperborea"):
 		game.course = game.Circuit.HYPERBOREA
 	game.lan.open()
@@ -71,6 +73,10 @@ func run():
 			if host and not l.playing and not l.ready_flags.values().has(false):
 				l.action("accept")
 			if l.playing:
+				if OS.get_cmdline_user_args().has("--beach") and (game.race.track.id!=game.Circuit.BEACH or game.race.pickups.size()!=62):
+					push_error("Beach landing waves not synchronized")
+					quit(1)
+					return
 				if OS.get_cmdline_user_args().has("--hyperborea") and game.race.track.id!=game.Circuit.HYPERBOREA:
 					push_error("Hyperborea not synchronized")
 					quit(1)

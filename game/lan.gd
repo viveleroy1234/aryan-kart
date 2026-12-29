@@ -138,7 +138,7 @@ func avatar():
 	var profile = game.profiles[0]
 	var portrait = profile.portrait if profile.custom else game.admin.faces.get(game.stock[0])
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"drive_window":1,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"drive_window":1,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"beach":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
 
@@ -358,7 +358,9 @@ func handle(id,p):
 			var profile = decode_avatar(p[2])
 			if not profile:
 				return
-			if game.course==game.Circuit.MALL and p[2].get("mall")!=1:
+			if game.course==game.Circuit.BEACH and p[2].get("beach")!=1:
+				game.course = game.Circuit.PRISON
+			elif game.course==game.Circuit.MALL and p[2].get("mall")!=1:
 				game.course = game.Circuit.PRISON
 			elif game.course==game.Circuit.WARSAW and p[2].get("warsaw")!=1:
 				game.course = game.Circuit.PRISON
@@ -580,6 +582,8 @@ func action(cmd):
 			for member in members.values():
 				if member.get("hyperborea")!=1:
 					tracks.erase(game.Circuit.HYPERBOREA)
+				if member.get("beach")!=1:
+					tracks.erase(game.Circuit.BEACH)
 				if member.get("mall")!=1:
 					tracks.erase(game.Circuit.MALL)
 				if member.get("warsaw")!=1:

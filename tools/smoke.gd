@@ -148,6 +148,27 @@ func admin_checks(game):
 	DirAccess.remove_absolute(admin.path)
 	game.admin = previous
 
+func beach_checks(race):
+	var beach = race.track.beach
+	var soldiers = race.pickups.filter(func(box): return box.has("phase"))
+	check(soldiers.size()==30 and race.pickups.size()<=64,"six landing waves fit LAN mask")
+	if soldiers.is_empty():
+		return
+	var unit = soldiers[0]
+	var clock = beach.PERIOD*31.0/60.0-unit.phase
+	beach.march(unit,clock)
+	check(absf(unit.p.y)<0.001 and unit.node.position.distance_to(race.track.center(unit.p.x))<0.01,"soldier crosses racing line")
+	beach.march(unit,clock+4)
+	check(unit.p.y>14,"soldier approaches bunker")
+	beach.march(unit,clock+beach.until_wave(unit,clock)+0.1)
+	check(unit.p.y< -29,"next wave starts at landing craft")
+	for lip in beach.lips:
+		var r = preload("res://racer.gd").new(0,true,null)
+		r.distance = lip
+		r.speed = 35
+		r.air.step(r,1.0/60,race.track,true)
+		check(r.air.tricked,"crest supports trick")
+
 func moving_target_checks(race):
 	var targets = race.pickups.filter(func(box): return box.has("phase"))
 	check(not targets.is_empty(),"moving obstacles on "+race.track.NAMES[race.track.id])
@@ -196,17 +217,19 @@ func run() -> void:
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
 	game.cursor = 2
-	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.PRISON]:
+	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.BEACH,game.Circuit.PRISON]:
 		game.adjust(1)
 		check(game.course==expected,"track selection excludes archived routes")
 	game.adjust(-1)
-	check(game.course==game.Circuit.MALL,"reverse track wrap")
+	check(game.course==game.Circuit.BEACH,"reverse track wrap")
 	for i in game.Circuit.ACTIVE:
 		game.course = i
 		game.change_track()
 		game.mode = 0
 		game.laps = 1
 		game.begin(false)
+		if i==game.Circuit.BEACH:
+			beach_checks(game.race)
 		if i==game.Circuit.FIUME:
 			check(game.race.pickups.size()==game.track.boxes.size(),"Fiume has no obstacles")
 		if i==game.Circuit.HYPERBOREA:

@@ -45,7 +45,9 @@ func step(racer, dt: float, track, pressed: bool) -> void:
 		return
 	if not airborne:
 		racer.height = 0.0
-		if track.get("mall"):
+		if track.get("beach"):
+			track.beach.crest(racer,dt,pressed)
+		elif track.get("mall"):
 			track.mall.ride(racer,dt,pressed)
 		if pressed and not airborne and racer.speed > 12.0:
 			launch(racer, 6.4)
