@@ -229,7 +229,7 @@ func run():
 		if not r.human:
 			r.distance = game.race.racers[0].distance+8+r.slot*4
 		r.model.transform = game.track.pose(r.distance,r.x)
-	shooter.item = "PANZERFAUST"
+	shooter.item = "EVIL EYE"
 	game.race.fire(shooter)
 	game.race.update_items(0.05)
 	check(game.race.racers[0].incoming,"player warning")

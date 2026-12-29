@@ -200,7 +200,7 @@ func take(r):
 	var rank = float(r.place-1)/maxi(1,count-1)
 	var comeback = 0.07+0.20*rank+0.45*smoothstep(12,105,behind)
 	if rng.randf()<comeback:
-		r.item = "CHOCOLATE" if rng.randf()<0.55 else "PANZERFAUST"
+		r.item = "CHOCOLATE" if rng.randf()<0.55 else "EVIL EYE"
 	else:
 		var pool = [2,3,0,2,3,1,7,8,9] if r.place==1 else [0,1,1,2,3,4,7,8,9]
 		r.item = ITEMS[pool[rng.randi_range(0,pool.size()-1)]]
@@ -246,7 +246,7 @@ func fire(r):
 			emit_area(r,FLAME,2.4)
 		"EVIL EYE","PANZERFAUST","MINE":
 			var rocket = r.item!="MINE"
-			var homing = r.item=="PANZERFAUST"
+			var homing = r.item=="EVIL EYE"
 			var direction = -1 if r.rear else 1
 			weapon_id = (weapon_id+1)%65536
 			weapons.append({"uid":weapon_id,"rocket":rocket,"homing":homing,"direction":direction,"node":weapon_model(rocket,homing),"s":r.distance+(2.2*direction if rocket else -2.7),

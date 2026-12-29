@@ -78,7 +78,7 @@ func duel_checks(game):
 	b.distance = race.track.length-25
 	a.x = -4
 	b.x = 4
-	a.item = "PANZERFAUST"
+	a.item = "EVIL EYE"
 	key(KEY_Q,true)
 	key(KEY_E,true)
 	race.tick(1.0/60)
@@ -89,6 +89,9 @@ func duel_checks(game):
 	for i in 35:
 		race.tick(1.0/60)
 	check(b.spin>0 and not b.incoming,"reverse seeker hits across finish line then clears")
+	a.item = "PANZERFAUST"
+	race.fire(a)
+	check(race.weapons.size()==1 and not race.weapons[0].homing,"Panzerfaust holds lane")
 	a.item = "CHOCOLATE"
 	race.fire(a)
 	check(a.super_boost>3.9,"super turbo duration")
