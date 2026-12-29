@@ -192,7 +192,9 @@ func adjust_face(game):
 			status = "IMAGE UNAVAILABLE"
 			return
 		candidate.photo = sheet.get_region(Rect2i(row%4*144,row/4*162,144,162))
-		candidate.zoom = 1.5
+		candidate.zoom = 1.33 if row==12 else 1.5
+		if row==12:
+			candidate.center = Vector2(0.5,0.485)
 	candidate.render()
 	begin_crop(game,candidate)
 

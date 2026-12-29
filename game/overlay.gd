@@ -130,11 +130,11 @@ func admin_menu():
 	label("< DRIVERS >" if a.page==a.drivers else ("< VEHICLES >" if a.page==a.vehicles else "< POWER-UP NAMES >"),1110,83,24,CYAN,1)
 	for i in a.page.size():
 		var id = a.page[i]
-		var y = 110+i*(41 if a.page==a.drivers else 49)
+		var y = 106+i*(38 if a.page==a.drivers else 49)
 		var focus = i==a.row
-		bevel(160,y,950,38 if a.page==a.drivers else 46,Color("ba361e") if focus else Color("20356c"))
+		bevel(160,y,950,36 if a.page==a.drivers else 46,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
-			draw_texture_rect(stock_icon(i),Rect2(178,y,38,38),false)
+			draw_texture_rect(stock_icon(i),Rect2(178,y,36,36),false)
 		elif a.page==a.vehicles:
 			label("%02d"%(i+1),183,y+31,21,CYAN)
 		else:
