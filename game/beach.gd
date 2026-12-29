@@ -14,6 +14,7 @@ const CONCRETE = Color("85877a")
 var track
 var g = Geo.new()
 var effects = Effects.new()
+var sky = preload("res://beach_sky.gd").new()
 var lips = []
 var ridge
 var cuts = []
@@ -252,6 +253,7 @@ func build():
 		var fort = g.finish(track,195)
 		if i%2:
 			effects.fire(fort,track.at(s,-17,1.2))
+	sky.build(track)
 	for point in [lips[0]-28,lips[1]+52,ridge+80]:
 		g.frame = track.pose(point,24,2.4)
 		watchtower()
@@ -330,6 +332,7 @@ func craft(i):
 		g.box(Vector3(0,0.86-j*0.13,-7.7-j*0.68),Vector3(6.4,0.12,0.2),DARK)
 
 func bunker():
+	sky.gun(g.frame)
 	g.box(Vector3(0,1.36,0),Vector3(15,4.2,9),CONCRETE)
 	g.box(Vector3(0,3.85,0),Vector3(14,1.3,8.35),DARK)
 	for x in [-6,-2,2,6]:

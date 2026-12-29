@@ -613,6 +613,8 @@ func tick(dt: float):
 			ended = true
 
 func view(dt: float,snap := false):
+	if track.beach:
+		track.beach.sky.update(clock)
 	update_pulses()
 	for r in racers:
 		r.model.animate(dt,r,clock)
