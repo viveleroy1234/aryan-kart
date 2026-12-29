@@ -17,14 +17,30 @@ func test_controllers():
 		Input.parse_input_event(axis)
 		var button = InputEventJoypadButton.new()
 		button.device = id
-		button.button_index = JOY_BUTTON_A if id==10 else JOY_BUTTON_RIGHT_SHOULDER
+		button.button_index = JOY_BUTTON_B if id==10 else JOY_BUTTON_RIGHT_SHOULDER
 		button.pressed = true
 		Input.parse_input_event(button)
 	Input.flush_buffered_events()
 	var one = pads.sample(0)
 	var two = pads.sample(1)
 	check(one.gas==1 and not one.drift and one.steer<0,"gamepad one")
-	check(two.gas==0 and two.drift and two.steer>0,"gamepad two")
+	check(two.gas==0 and two.drift and two.jump and two.steer>0,"gamepad two")
+	pads.assign_party(4,[10,11,12,13])
+	for id in [12,13]:
+		var button = InputEventJoypadButton.new()
+		button.device = id
+		button.button_index = JOY_BUTTON_Y if id==12 else JOY_BUTTON_A
+		button.pressed = true
+		Input.parse_input_event(button)
+	var trigger = InputEventJoypadMotion.new()
+	trigger.device = 12
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	trigger.axis_value = 0.9
+	Input.parse_input_event(trigger)
+	Input.flush_buffered_events()
+	check(pads.sample(2).look and pads.sample(2).fire and not pads.sample(2).brake,"P3 rear item")
+	check(pads.sample(3).brake==1 and not pads.sample(3).fire,"P4 brakes independently")
+	pads.assign_party(1,[])
 	pads.ids.erase(10)
 	pads.single_to_p2 = true
 	check(pads.pad(1)==11 and pads.pad(0)==-1,"single pad on P2")
@@ -118,7 +134,7 @@ func admin_checks(game):
 	game.admin = admin
 	var pad = InputEventJoypadButton.new()
 	pad.pressed = true
-	pad.button_index = JOY_BUTTON_Y
+	pad.button_index = JOY_BUTTON_BACK
 	game._input(pad)
 	check(admin.active and game.controls.blocked,"controller opens admin")
 	admin.save()

@@ -77,7 +77,7 @@ func _ready():
 	lan.game = self
 	lan.enabled = not OS.get_cmdline_user_args().has("--test") or OS.get_cmdline_user_args().has("--lan-test")
 	add_child(lan)
-	for i in 2:
+	for i in 4:
 		var frame = SubViewportContainer.new()
 		add_child(frame)
 		frame.stretch = true
@@ -112,11 +112,14 @@ func save_settings():
 	config.save(settings_path)
 
 func layout(split: bool):
-	screens[1].visible = split
-	for i in 2:
-		screens[i].size = Vector2(1280,360 if split else 720)
-		screens[i].position.y = i*360.0
-		screens[i].get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if split or i==0 else SubViewport.UPDATE_DISABLED
+	var count = humans if split else 1
+	for i in screens.size():
+		var frame = screens[i]
+		var narrow = count==4 or (count==3 and i>0)
+		frame.visible = i<count
+		frame.size = Vector2(640 if narrow else 1280,360 if split else 720)
+		frame.position = Vector2((i%2 if count==4 else i-1)*640 if narrow else 0,360 if i>=(2 if count==4 else 1) else 0)
+		frame.get_child(0).render_target_update_mode = SubViewport.UPDATE_ALWAYS if i<count else SubViewport.UPDATE_DISABLED
 
 func change_track():
 	if track!=null and track.id==course:
@@ -309,7 +312,7 @@ func begin(new_series := false):
 	if race!=null:
 		race.free()
 	change_track()
-	layout(humans==2)
+	layout(humans>=2)
 	cameras[0].h_offset = 0
 	cameras[0].v_offset = 0
 	state = "race"
@@ -375,7 +378,7 @@ func _input(event):
 			admin.handle(event,action)
 		controls.blocked = admin.active
 		return
-	if (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Y) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y):
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Y) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_BACK):
 		admin.open()
 		controls.blocked = true
 		if state=="race" and not lan.playing:

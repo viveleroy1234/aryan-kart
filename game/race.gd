@@ -28,7 +28,7 @@ var pickups = []
 var weapons = []
 var weapon_id := 0
 var cameras = []
-var lifts = [0.0,0.0]
+var lifts = [0.0,0.0,0.0,0.0]
 var clock := -3.4
 var first_finish := -1.0
 var ended := false
@@ -51,13 +51,13 @@ func start(game):
 		count = lan.grid.size()
 	cameras = game.cameras
 	var ids = []
-	for j in humans:
+	for j in (0 if lan.playing else humans):
 		ids.append(game.paint[j])
 	for id in 8:
 		if id not in ids:
 			ids.append(id)
 	var cast = range(Kart.Cast.COUNT)
-	for j in humans:
+	for j in (0 if lan.playing else humans):
 		if not game.profiles[j].custom:
 			cast.erase(game.stock[j])
 	for i in count:
@@ -637,7 +637,7 @@ func view(dt: float,snap := false):
 				var weight = smoothstep(0.5,3.0,behind)*(1.0-smoothstep(7.0,10.0,behind))
 				lift = maxf(lift,weight*(1.0-smoothstep(0.4,2.4,absf(other.x-r.x))))
 		lifts[i] = lift if snap else move_toward(lifts[i],lift,dt*3.5)
-		var split = humans==2
+		var split = humans==2 or (humans==3 and i==0)
 		var back = 1.0 if not r.rear else -1.0
 		# Frame the iron arch during the countdown, easing into chase view at GO.
 		var intro = 1.0-smoothstep(-2.2,0.0,clock) if track.theme=="prison" else 0.0

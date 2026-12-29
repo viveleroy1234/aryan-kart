@@ -68,6 +68,8 @@ func _refresh_pads() -> void:
 
 
 func pad(i: int) -> int:
+	if not party_pads.is_empty():
+		return party_pads[i] if i>=0 and i<party_pads.size() else -1
 	if i < 0 or i > 1:
 		return -1
 	_refresh_pads()
@@ -81,6 +83,20 @@ func device_name(i: int) -> String:
 	var name := Input.get_joy_name(device).strip_edges()
 	return name if not name.is_empty() else "Gamepad %d" % (device + 1)
 
+
+# Pin controllers for a shared-PC race. A missing pad must not silently
+# transfer its seat to another player halfway through the race.
+var party_pads = []
+
+func assign_party(seats,devices):
+	party_pads.clear()
+	if seats<2:
+		return
+	party_pads.resize(seats)
+	party_pads.fill(-1)
+	var start = clampi(seats-devices.size(),0,2)
+	for j in mini(devices.size(),seats-start):
+		party_pads[start+j] = devices[j]
 
 var blocked = false
 var touch = []
@@ -97,7 +113,7 @@ func sample(i: int) -> Dictionary:
 		"reset": false,
 		"look": false,
 	}
-	if blocked or i < 0 or i > 1:
+	if blocked or i < 0 or i >= maxi(2,party_pads.size()):
 		return result
 
 	var steer := 0.0
@@ -120,7 +136,7 @@ func sample(i: int) -> Dictionary:
 			result.fire = result.fire or Input.is_key_pressed(KEY_CTRL)
 			result.reset = result.reset or Input.is_key_pressed(KEY_BACKSPACE)
 			result.look = result.look or Input.is_key_pressed(KEY_SLASH)
-	else:
+	elif i==1:
 		# Arrows steer and accelerate/brake; right modifiers handle drift and fire.
 		steer = float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
 		gas = float(Input.is_key_pressed(KEY_UP))
@@ -129,6 +145,7 @@ func sample(i: int) -> Dictionary:
 		result["fire"] = Input.is_key_pressed(KEY_CTRL)
 		result["reset"] = Input.is_key_pressed(KEY_BACKSPACE)
 		result["look"] = Input.is_key_pressed(KEY_SLASH)
+		result.jump = Input.is_key_pressed(KEY_J)
 
 	var device := pad(i)
 	if device >= 0:
@@ -139,14 +156,17 @@ func sample(i: int) -> Dictionary:
 			steer = minf(steer, -1.0)
 		if Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_RIGHT):
 			steer = maxf(steer, 1.0)
-		gas = maxf(gas, _trigger_value(Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT)))
-		brake = maxf(brake, _trigger_value(Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT)))
-		gas = maxf(gas, float(Input.is_joy_button_pressed(device, JOY_BUTTON_A)))
-		brake = maxf(brake, float(Input.is_joy_button_pressed(device, JOY_BUTTON_B)))
-		result["drift"] = bool(result["drift"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_SHOULDER)
-		result["fire"] = bool(result["fire"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_X)
-		result["reset"] = bool(result["reset"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_STICK)
-		result["look"] = bool(result["look"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_LEFT_SHOULDER)
+		# Match the physical positions on a Switch controller, using Xbox labels.
+		if Input.is_joy_button_pressed(device,JOY_BUTTON_B) or Input.is_joy_button_pressed(device,JOY_BUTTON_X):
+			gas = 1.0
+		if Input.is_joy_button_pressed(device,JOY_BUTTON_A):
+			brake = 1.0
+		var hop = Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_RIGHT)>0.42
+		result.drift = result.drift or hop
+		result.jump = result.jump or hop
+		result.fire = result.fire or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>0.42
+		result.reset = result.reset or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_STICK)
+		result.look = result.look or Input.is_joy_button_pressed(device,JOY_BUTTON_Y)
 
 	if i==0 and not touch.is_empty():
 		if touch[2]!=0:

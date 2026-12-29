@@ -13,14 +13,14 @@ Choose **2P split screen** to race on the same PC. The upper view is P1. Two pad
 | Action | Controller | P1 keyboard | P2 keyboard |
 | --- | --- | --- | --- |
 | Steer | Left stick or D-pad | A / D | Left / Right |
-| Accelerate | RT or A | W | Up |
-| Brake, then reverse | LT or B | S | Down |
-| Drift | RB | Left Shift | Right Shift or K |
-| Jump / Trick | — | Space | — |
-| Use item | X | E | Ctrl |
+| Accelerate | B or X | W | Up |
+| Brake, then reverse | A | S | Down |
+| Drift | Hold RB or RT while steering | Left Shift | Right Shift or K |
+| Jump / Trick | RB or RT | Space | J |
+| Use item | LB or LT | E | Ctrl |
 | Recover to center | Right stick click | R | Backspace |
-| Admin menu | Y | Y | Y |
-| Look behind | LB | Q | Slash |
+| Admin menu | View | Y | Y |
+| Look behind | Y | Q | Slash |
 | Pause | Start | Esc or P | Esc or P |
 
 ## Renaming drivers and power-ups
@@ -39,7 +39,7 @@ See [Browser Party](web/PLAY.md) for Wi-Fi hosting, player names, touch controls
 
 1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Hosts and guests can use **Pick driver** and **Kart** in the lobby. If already ready, cancel ready before changing either selection.
 2. Select **Invite** next to an available player. On the other PC, open **LAN party**, choose **Join**, then **Ready**.
-3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–10 human drivers, one per PC. Drive through a box and press **E** or **X** to use an item. If a guest leaves with at least two players remaining, a CPU takes their place until the next lobby. If only the host remains, the race ends. After a finish, choose **Return to lobby** to stay together. The host chooses the next track and laps. Guests ready up again after settings change.
+3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–10 human drivers, one per PC. Drive through a box and press **E** or **LB/LT** to use an item. If a guest leaves with at least two players remaining, a CPU takes their place until the next lobby. If only the host remains, the race ends. After a finish, choose **Return to lobby** to stay together. The host chooses the next track and laps. Guests ready up again after settings change.
 
 Update both PCs for 60 Hz race snapshots and recovery of missed steering and button inputs. Compatible older peers can still connect at 30 Hz. The host decides collisions, item pickups and results. Guests simulate their own steering immediately, correct it against host updates and interpolate other karts between updates.
 

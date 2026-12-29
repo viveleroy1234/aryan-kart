@@ -68,14 +68,19 @@ func _draw():
 		"results": results()
 		"race","pause":
 			for i in game.humans:
-				hud(i)
+				if game.lan.playing and game.humans>1:
+					party_hud(i)
+				else:
+					hud(i)
 			if game.state=="race" and game.lan.playing and game.lan.diagnostics:
 				var lines = game.lan.stats_lines
 				rect(891,78,361,18+lines.size()*23,GLASS)
 				for j in lines.size():
 					label(lines[j],906,103+j*23,16,CYAN if j==0 else WHITE)
-			if game.humans==2:
+			if game.humans>=2:
 				rect(0,358,1280,4,NIGHT)
+			if game.humans>2:
+				rect(638,360 if game.humans==3 else 0,4,720,NIGHT)
 			if game.state=="pause":
 				pause_menu()
 
@@ -287,18 +292,21 @@ func guide():
 	rect(0,0,1280,720,Color("09132af8"))
 	checks(88,56,8,11,RED)
 	label("HOW TO PLAY",82,135,56,WHITE,0,0.16)
-	label("SOLO CAN USE EITHER KEY SET",1178,119,20,GOLD,1)
-	var rows = [["ACTION","GAMEPAD","P1 KEYS","P2 KEYS"],["Steer","Left stick / D-pad","A  /  D","Left  /  Right"],
-		["Accelerate","RT  /  A","W","Up"],["Brake / Reverse","LT  /  B","S","Down"],["Drift","RB","L Shift","R Shift/K"],
-		["Use item","X","E","Ctrl"],["Recover","R stick click","R","Backspace"],["Look behind","LB","Q","Slash"],["Pause","Start","Esc  /  P","Esc  /  P"]]
+	label("XBOX BUTTON POSITIONS",1178,119,20,GOLD,1)
+	var rows = [["ACTION","XBOX","P1 KEYS","P2 KEYS"],["Steer","Left stick / D-pad","A / D","Left / Right"],
+		["Accelerate","B or X","W","Up"],["Brake / Reverse","A","S","Down"],
+		["Hop / Trick","RB or RT","Space","J"],["Drift while turning","Hold RB or RT","L Shift","R Shift / K"],
+		["Use item","LB or LT","E","Ctrl"],["Look behind","Y","Q","Slash"],
+		["Recover","R stick click","R","Backspace"],["Pause","Menu","Esc / P","Esc / P"],
+		["Admin menu","View","Y","Y"]]
 	for i in rows.size():
-		var y = 158+i*40
-		rect(86,y,1094,39,Color("223452") if i%2 else Color("192742"))
+		var y = 151+i*34
+		rect(86,y,1094,33,Color("223452") if i%2 else Color("192742"))
 		for j in 4:
-			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
-	label("Steer and hold to drift. Release on blue, orange or purple sparks for a turbo.",88,564,20,CYAN,0,0,true)
-	label("Space hops. Tap at a ramp edge or during a big jump to trick for 35 Vril on landing.",88,601,18,WHITE,0,0,true)
-	label("Hold look behind to fire %s or %s backwards."%[game.admin.display("EVIL EYE"),game.admin.display("PANZERFAUST")],88,636,18,WHITE,0,0,true)
+			label(rows[i][j],[107,435,779,991][j],y+24,20,GOLD if i==0 else WHITE,0,0,true)
+	label("Release drift on blue, orange or purple sparks for a turbo. Hold rear view to fire back.",88,555,18,CYAN)
+	label("Tap hop at a ramp edge or during a big jump to trick for 35 Vril on landing.",88,588,18,WHITE)
+	label("Touch: drag left pad to steer. AUTO toggles gas. Tap Item, Brake, Drift or Jump.",88,621,18,WHITE)
 	footer("ESC   /   B     Back","F11     Toggle fullscreen")
 
 func pause_menu():
@@ -381,9 +389,37 @@ func map_draw(mid,extent,live=true):
 			var r = game.race.racers[i]
 			var p = mid+game.track.map_at(r.distance)*extent
 			draw_circle(p,8 if r.human else 4.5,INK)
-			draw_circle(p,6 if r.human else 3.0,[GOLD,CYAN][i] if r.human else RED)
+			draw_circle(p,6 if r.human else 3.0,[GOLD,CYAN,Color("fc95ff"),Color("98ff74")][i] if r.human else RED)
 	else:
 		draw_circle(poly[0],6,RED)
+
+func party_hud(i):
+	var r = game.race.racers[i]
+	var frame = game.screens[i]
+	var x = frame.position.x
+	var y = frame.position.y
+	var right = x+frame.size.x
+	var color = [GOLD,CYAN,RED,Color("98ff74")][i]
+	arcade("P%d  %s"%[i+1,game.display_name(r)],x+14,y+29,20,color)
+	arcade("LAP %d/%d"%[r.lap,game.laps],x+14,y+56,18)
+	arcade("#%d"%r.place,x+14,y+335,42,color)
+	arcade("%d KM/H"%roundi(abs(r.speed)*3.6),right-16,y+335,20,WHITE,1)
+	map_draw(Vector2(right-69,y+235),87)
+	if r.item:
+		bevel(right-80,y+8,68,61,INK)
+		item_icon(r.item,right-72,y+12)
+	var mid = (x+right)/2
+	rect(mid-88,y+322,176,12,GLASS)
+	rect(mid-88,y+322,176*r.vril/100.0,12,CYAN)
+	if r.slide!=0 or r.boost>0:
+		rect(mid-88,y+306,176*minf(1.0,r.charge/r.TIERS[2] if r.slide else r.boost),9,r.drift_color() if r.slide else GOLD)
+	var clock = game.race.clock
+	if r.finished>=0:
+		arcade("FINISH #%d"%r.place,mid,y+120,38,GOLD,0.5)
+	elif clock<0.7:
+		arcade(str(ceili(-clock)) if clock<0 else "GO!",mid,y+120,42,GOLD,0.5)
+	elif r.incoming:
+		arcade("!",mid,y+100,42,RED,0.5)
 
 func hud(i):
 	var r = game.race.racers[i]
@@ -420,7 +456,7 @@ func hud(i):
 		arcade(str(r.place),34,bottom-34,80 if split else 111,color,0,0.14)
 		arcade(suffix,182 if r.place==10 else (95 if split else 116),bottom-35,36 if split else 44,color,0,0.1)
 		if r.item:
-			var key = "X" if game.controls.pad(i)>=0 else ("E" if i==0 else "CTRL")
+			var key = "LB/LT" if game.controls.pad(i)>=0 else ("E" if i==0 else "CTRL")
 			bevel(253,y+18,66,59,Color("1c2474"))
 			item_icon(r.item,260,y+22)
 			arcade(game.admin.display(r.item),333,y+45,21,GOLD)
@@ -640,4 +676,4 @@ func lobby():
 	if lan.web:
 		footer(("CHOOSE TRACK AND LAPS" if lan.host else "READY UP TO RACE") if lan.joined else "INVITE A DRIVER TO HOST","")
 	else:
-		footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   E OR X  USE ITEM")
+		footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   E OR LB  USE ITEM")

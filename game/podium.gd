@@ -74,7 +74,7 @@ func present(game):
 		add_child(actor)
 		actors.append(actor)
 		var r = game.standings[i]
-		var profile = game.profiles[r.slot] if r.human and r.slot<game.humans else null
+		var profile = game.profiles[r.slot] if not game.lan.playing and r.human and r.slot<game.humans else null
 		var face = game.admin.faces.get(r.model.stock)
 		if game.lan.playing:
 			profile = game.lan.members[game.lan.grid[r.slot]].profile
