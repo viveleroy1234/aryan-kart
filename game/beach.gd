@@ -128,9 +128,14 @@ func shore(i,side):
 	var edge = 10.74*side
 	var e = edge+side*width(s,side)
 	var f = edge+side*width(end,side)
+	# UVs measure metres along and across the road, including the shortcut lanes.
+	g.quad(t.at(s,0),t.at(s,e),t.at(end,f),t.at(end,0),SAND)
+	var coords = [Vector2(0,s),Vector2(e,s),Vector2(f,s+t.step),Vector2(0,s+t.step)]
+	var offset = g.uv.size()-6
+	for j in [0,1,2,0,2,3]:
+		g.uv[offset] = coords[j]
+		offset += 1
 	if e!=edge or f!=edge:
-		var color = Color("cda874") if i%2 else Color("d7b27c")
-		t.g.quad(t.at(s,side*7.9,0.04),t.at(s,e,0.04),t.at(end,f,0.04),t.at(end,side*7.9,0.04),color)
 		if absf(e)>18 and i%5==0:
 			for dir in [-1,1]:
 				var p = t.at(s+2,side*15.6,0.09)
@@ -169,6 +174,9 @@ func bank(s,side):
 	return [track.at(s,side*(10.74+extra),-0.04),a,b,c]
 
 func build():
+	var sand = g.finish(track)
+	sand.material_override = ShaderMaterial.new()
+	sand.material_override.shader = preload("res://sand.gdshader")
 	var sea = MeshInstance3D.new()
 	sea.mesh = PlaneMesh.new()
 	sea.mesh.size = Vector2(700,1500)
@@ -253,7 +261,7 @@ func build():
 			g.frame = track.pose(lip,side*11)
 			g.tube(Vector3(0,2.5,0),0.15,0.11,5.1,DARK,6)
 			for j in 3:
-				g.box(Vector3(side*1.1,4.84-0.48*j,0),Vector3(2.2,0.48,0.12),WHITE if j==1 else Color("da4427"))
+				g.box(Vector3(side*1.1,4.84-0.48*j,0),Vector3(2.2,0.48,0.12),DARK if j==1 else Color("ffc44c"))
 		g.finish(track,200)
 	g.frame = Transform3D.IDENTITY
 	for ramp in ramps:

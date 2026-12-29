@@ -241,13 +241,14 @@ func build_road():
 			road = [Color("df9653"),Color("dbad72"),Color("ffde89"),Color("c27b47"),Color("d99d57")][["desert","farm","palm","jungle","arena"].find(theme)]
 		band(i,-10.65,10.65,-0.43,-0.43,NAVY)
 		for side in [-1,1]:
-			if mall:
-				mall.section(i,side)
-			else:
-				band(i,0,side*7.9,0,0,road,surface)
-			band(i,side*7.22,side*7.5,0.018,0.018,MILK)
-			band(i,side*7.5,side*8.46,0.027,0.027,stripe if i%2 else MILK,Tiles.BLOCK,1)
-			band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall or beach else Tiles.GRASS,2)
+			if not beach:
+				if mall:
+					mall.section(i,side)
+				else:
+					band(i,0,side*7.9,0,0,road,surface)
+				band(i,side*7.22,side*7.5,0.018,0.018,MILK)
+				band(i,side*7.5,side*8.46,0.027,0.027,stripe if i%2 else MILK,Tiles.BLOCK,1)
+				band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall else Tiles.GRASS,2)
 			if beach:
 				beach.shore(i,side)
 			elif id!=PRISON:
