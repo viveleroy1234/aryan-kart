@@ -434,8 +434,9 @@ func run() -> void:
 	game.mode = 0 # Avoid time-trial record persistence in results().
 	game.results()
 	check(game.state == "results", "results transition failed")
+	check(game.podium.actors.size()==1 and game.podium.cables.is_empty(),"solo podium")
 
-	# Finish a full three-race cup with two simultaneous throttle inputs.
+	# Finish a full cup with two simultaneous throttle inputs.
 	game.mode = 1
 	game.points = [0,0,0,0,0,0,0,0]
 	game.setup(2)
@@ -455,6 +456,15 @@ func run() -> void:
 		check(game.race.ended,"race timeout on %d"%round_index)
 		check(game.race.racers[0].finished>0 and game.race.racers[1].finished>0,"two finishes expected")
 		game.results()
+		var stage = game.podium
+		check(stage.actors.size()==3 and stage.cables.size()==4,"top three and suspension ropes")
+		var feet = stage.actors[0].position.y
+		stage._process(stage.jump_at+0.465)
+		check(stage.actors[0].position.y>feet+1.0,"podium trick clears platform")
+		stage._process(0.465)
+		check(is_equal_approx(stage.actors[0].position.y,feet),"podium winner lands")
+		for rope in stage.cables:
+			check((rope.transform*(Vector3.UP*0.5)).y>8,"ropes reach above podium")
 		check(game.points.reduce(func(a,b):return a+b)==43*(round_index+1),"cup points")
 		print("Round %d: %.2fs / %.2fs. Places %d, %d"%[round_index+1,game.race.racers[0].finished,game.race.racers[1].finished,game.race.racers[0].place,game.race.racers[1].place])
 		if round_index<game.Circuit.ACTIVE.size()-1:

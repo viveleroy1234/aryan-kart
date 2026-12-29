@@ -65,7 +65,8 @@ func _draw():
 		"select": select_driver()
 		"creator": creator()
 		"guide","paused_guide": guide()
-		"race","pause","results":
+		"results": results()
+		"race","pause":
 			for i in game.humans:
 				hud(i)
 			if game.state=="race" and game.lan.playing and game.lan.diagnostics:
@@ -77,8 +78,6 @@ func _draw():
 				rect(0,358,1280,4,NIGHT)
 			if game.state=="pause":
 				pause_menu()
-			elif game.state=="results":
-				results()
 
 	if game.lan.available() and not game.lan.invites.is_empty() and game.state!="lan":
 		bevel(680,19,558,55,Color("be331e"))
