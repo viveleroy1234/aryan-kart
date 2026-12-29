@@ -7,12 +7,11 @@ const FINISH = 3
 const INPUT_BYTES = 14
 const SAMPLE_BYTES = 5
 const WINDOW = 5
-# A few samples behind the newest command absorb bursts. Never run more
-# than one driver step per host tick or let an old queue grow without bound.
+# Bound consecutive action transitions during a burst. Continuous controls
+# use the latest state instead of permanently buffering the slowest packet.
 const BACKLOG = 4
 var recent = PackedByteArray()
 var inbox = {}
-var last_gap = {}
 var received = {}
 var recovered_inputs = 0
 var skipped_inputs = 0
@@ -140,6 +139,9 @@ func read_command(data: PackedByteArray,offset:int):
 		"jump":bool(data[offset+3]&8),"reset":bool(data[offset+3]&2),"look":bool(data[offset+3]&4),"fire":false,
 		"press":data[offset+4]}
 
+func same_actions(a,b):
+	return a.jump==b.jump and a.drift==b.drift and a.reset==b.reset and a.press==b.press and a.look==b.look and (a.brake>0)==(b.brake>0)
+
 func buffer_inputs(lan,id,seq,data):
 	if not lan.loaded.has(id) or seq<=received.get(id,0):
 		return
@@ -149,8 +151,6 @@ func buffer_inputs(lan,id,seq,data):
 			return
 		slots = WINDOW
 	var last = received.get(id,0)
-	if seq-last>1:
-		last_gap[id] = tick
 	received[id] = seq
 	if not inbox.has(id):
 		inbox[id] = []
@@ -169,7 +169,7 @@ func buffer_inputs(lan,id,seq,data):
 		var prev = lan.inputs.get(id,queue[0])
 		for j in queue.size()-1:
 			var sample = queue[j]
-			if sample.jump==prev.jump and sample.drift==prev.drift and sample.reset==prev.reset and sample.press==prev.press:
+			if same_actions(sample,prev):
 				drop = j
 				break
 			prev = sample
@@ -179,16 +179,13 @@ func buffer_inputs(lan,id,seq,data):
 func consume_inputs(lan):
 	for id in inbox:
 		var queue = inbox[id]
-		if queue.is_empty():
-			last_gap[id] = tick
-			continue
-		# Shed one redundant tick after a quiet second, without eating an edge.
-		if queue.size()>1 and tick-last_gap.get(id,0)>=60:
-			var a = queue[0]
-			var b = queue[1]
-			if a.jump==b.jump and a.drift==b.drift and a.press==b.press and a.reset==b.reset and a.look==b.look:
-				queue.pop_front()
-				last_gap[id] = tick
+		# A lost packet should not add a tick of steering latency to every
+		# subsequent input. Preserve distinct action edges in their original order.
+		while queue.size()>1:
+			if not same_actions(queue[0],queue[1]) and (not lan.inputs.has(id) or not same_actions(queue[0],lan.inputs[id])):
+				break
+			queue.pop_front()
+			skipped_inputs += 1
 		if not queue.is_empty():
 			# publish() acknowledges this exact sample, never the latest arrival.
 			lan.inputs[id] = queue.pop_front()

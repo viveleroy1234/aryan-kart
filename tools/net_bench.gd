@@ -83,6 +83,7 @@ func scenario(label,latency,spread,loss,blackout=false):
 	var taps = 0
 	var was_down = false
 	var age = 0.0
+	var input_age = []
 	var step_errors = []
 	var lateral_errors = []
 	var previous_v = 0.5
@@ -117,6 +118,7 @@ func scenario(label,latency,spread,loss,blackout=false):
 		flush_wire(guest,up,t,latency+rng.randi_range(0,spread),rng.randf()<loss or stall)
 		var v = remote.distance-last_s
 		if t>90:
+			input_age.append(t-server.inputs[2].seq)
 			age += (lead.distance-remote.distance)/30.0
 			step_errors.append(absf(v-.5))
 			lateral_errors.append(absf(remote.x-last_x-previous_v))
@@ -124,6 +126,10 @@ func scenario(label,latency,spread,loss,blackout=false):
 			if t==510:
 				recovered = absf(lead.distance-remote.distance)
 		previous_v = remote.x-last_x
+	input_age.sort()
+	var mean_ticks = float(input_age.reduce(func(a,b):return a+b))/input_age.size()
+	print(label," host input age (ticks) mean %.2f p95 %d"%[mean_ticks,input_age[int(input_age.size()*0.95)]])
+	var input_budget = {"steady":1.0,"bursty":2.25,"distance":4.8}[label]
 	step_errors.sort()
 	lateral_errors.sort()
 	var k = floori(.99*step_errors.size())
@@ -133,7 +139,7 @@ func scenario(label,latency,spread,loss,blackout=false):
 		peer.game.race.dispose()
 		peer.free()
 	var budget = {"steady":22.0,"bursty":65.0,"distance":125.0}[label]
-	if age_ms>budget or age_ms<0 or lateral_errors[k]>0.05 or step_errors[k]>0.1 or worst>0.15 or recovered>6:
+	if mean_ticks>input_budget or age_ms>budget or age_ms<0 or lateral_errors[k]>0.05 or step_errors[k]>0.1 or worst>0.15 or recovered>6:
 		push_error("Playback regression in "+label)
 		return -1
 	return taps
