@@ -139,9 +139,18 @@ func visual_angle() -> float:
 func boundary(track,s,side):
 	return rail+track.beach.width(s,side) if track.get("beach") else rail
 
+# Take up the first part of the steering rack immediately, then build to
+# full lock. A reversal must never spend a tick yawing in the old direction.
+# Use the same state on the host and when replaying unacknowledged inputs.
+func steer_toward(target: float,dt: float) -> void:
+	if steer*target<=0:
+		steer = target*0.22
+	var rate := 22.0 if absf(target)<absf(steer) else 12.5
+	steer = move_toward(steer,target,dt*rate*handling)
+
 func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	limit *= top_speed
-	steer = move_toward(steer,cmd.steer,dt*9.0*handling)
+	steer_toward(cmd.steer,dt)
 	rear = cmd.look
 	if cmd.reset and not was_reset:
 		air.reset(self)
@@ -181,7 +190,8 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		speed = move_toward(speed,max_speed*cmd.gas,dt*acceleration*(28-11*clampf(speed/limit,0,1)))
 	else:
 		speed = move_toward(speed,0,dt*11.5)
-	var turn = steer*1.63
+	# Extra low-speed lock for hairpins, gentler corrections under turbo.
+	var turn = steer*lerpf(1.94,1.58,smoothstep(12.0,44.0,absf(speed)))
 	if slide != 0:
 		# A committed slide always arcs into the locked direction.
 		var input = clampf(steer*slide,-1,1)
@@ -189,7 +199,7 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		if inward:
 			turn *= 1.18
 		else:
-			turn -= slide*0.44*(1.0-smoothstep(0.0,0.37,charge))
+			turn *= lerpf(0.77,1.0,smoothstep(0.0,0.31,charge))
 	turn *= handling*(0.70 if air.airborne and slide==0 else 1.0)
 	if speed < 0:
 		turn = -turn
@@ -208,8 +218,6 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 
 	# Manual heading is relative to the moving road frame. Subtract the
 	# rotation traversed this tick, without pulling the nose toward the lane.
-	if cmd.steer==0 and slide==0:
-		turn = 0
 	var yaw = turn*dt*minf(1.0,absf(speed)/9.0)
 	var travel = speed*dt
 	if spin>0:

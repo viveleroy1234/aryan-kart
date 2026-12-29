@@ -109,7 +109,7 @@
       if (down.get(e.pointerId)!==stick) return;
       const travel = Math.max(34,stick.clientWidth*.34);
       const v = Math.max(-1,Math.min(1,(e.clientX-anchor)/travel));
-      steer = Math.sign(v)*Math.pow(Math.max(0,(Math.abs(v)-.08)/.92),1.25);
+      steer = Math.sign(v)*Math.pow(Math.max(0,(Math.abs(v)-.06)/.94),1.10);
       stick.firstChild.style.transform = "translateX("+(v*travel)+"px)";
     };
     stick.onlostpointercapture = stick.onpointerup = stick.onpointercancel = release;

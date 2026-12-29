@@ -669,7 +669,7 @@ func view(dt: float,snap := false):
 			camera.fov = target_fov
 		else:
 			camera.position = origin
-			camera.basis = camera.basis.slerp(target.basis,1.0-exp(-dt*12.0))
+			camera.basis = camera.basis.slerp(target.basis,1.0-exp(-dt*18.0))
 			camera.fov = lerpf(camera.fov,target_fov,1-exp(-dt*6))
 		if not snap:
 			sound.engine(i,r.speed,r.slide!=0,r.boost>0,split)

@@ -5,7 +5,7 @@ extends Node
 @export var single_to_p2: bool = false
 var solo := true
 
-const STICK_DEADZONE := 0.18
+const STICK_DEADZONE := 0.12
 const TRIGGER_DEADZONE := 0.08
 const MENU_ENTER := 0.55
 const MENU_EXIT := 0.35
@@ -151,7 +151,7 @@ func sample(i: int) -> Dictionary:
 	if device >= 0:
 		var stick := Input.get_joy_axis(device, JOY_AXIS_LEFT_X)
 		if absf(stick) > STICK_DEADZONE:
-			steer = _clamp_signed(stick)
+			steer = stick_turn(stick)
 		if Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_LEFT):
 			steer = minf(steer, -1.0)
 		if Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_RIGHT):
@@ -186,8 +186,11 @@ func sample(i: int) -> Dictionary:
 	return result
 
 
-func _clamp_signed(value: float) -> float:
-	return clampf(value, -1.0, 1.0)
+# Continuous through the dead zone. Reserve a little travel at full lock
+# for sticks that never report the exact endpoint.
+static func stick_turn(value: float) -> float:
+	var travel := clampf((absf(value)-STICK_DEADZONE)/(0.96-STICK_DEADZONE),0,1)
+	return signf(value)*travel*lerpf(0.82,1.0,travel)
 
 
 func _trigger_value(value: float) -> float:

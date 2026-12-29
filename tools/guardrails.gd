@@ -39,7 +39,33 @@ func manual_steering():
 			r.update(DT,road,false)
 		check(r.touching_rail,"unsteered kart reaches outside rail")
 
+func steering_response():
+	var controls = preload("res://controls.gd")
+	check(controls.stick_turn(0.11)==0,"stick drift stays inside dead zone")
+	check(controls.stick_turn(0.13)>0 and controls.stick_turn(0.13)<0.02,"fine stick correction")
+	check(controls.stick_turn(-0.96)==-1,"full stick lock")
+	var road = Bend.new()
+	var cmd = {"gas":1.0,"brake":0.0,"steer":1.0,"look":false,"drift":false,"reset":false}
+	for side in [-1,1]:
+		var r = preload("res://racer.gd").new(0,true,null)
+		r.speed = 35
+		cmd.steer = side
+		r.drive(DT,cmd,road,false,35)
+		check(r.steer*side>0.35 and r.steer*side<0.6,"immediate but progressive turn-in")
+		for tick in 3:
+			r.drive(DT,cmd,road,false,35)
+		check(r.steer==side,"full lock within four ticks")
+		var before = r.angle
+		cmd.steer = -side
+		r.drive(DT,cmd,road,false,35)
+		check((r.angle-before)*side<0,"countersteer on the very next tick")
+		before = r.angle
+		cmd.steer = 0
+		r.drive(DT,cmd,road,false,35)
+		check(r.angle==before and r.steer==0,"no residual yaw after release")
+
 func run():
+	steering_response()
 	manual_steering()
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
