@@ -8,6 +8,12 @@ const MINT = Color("35e2c6")
 const ROSE = Color("ff4074")
 const SIGNS = ["SODA POP","PIXEL","GELATO","KICKS","STAR TOYS","BLOOM"]
 const TINT = [ROSE,Color("7953ca"),Color("ff8360"),Color("168bb9"),Color("e95087"),Color("009589")]
+# First bay, wall side, paint atlas row. Prefer the outside of turns.
+const MURALS = {
+	12:[1,0],104:[-1,1],180:[1,3],228:[-1,2],320:[1,1],
+	452:[1,2],552:[-1,0],644:[1,3],764:[-1,1],820:[-1,2]
+}
+var paint_rng = RandomNumberGenerator.new()
 var track
 var g = Geo.new()
 var lifts = []
@@ -116,6 +122,7 @@ func section(i,side):
 		t.band(i,side*10,side*13,13.94,13.94,Color.WHITE)
 
 func build():
+	paint_rng.randomize()
 	for i in range(0,track.points.size(),4):
 		var s = i*track.step
 		if crossing(s):
@@ -123,7 +130,7 @@ func build():
 		g.frame = track.pose(s)
 		for side in [-1,1]:
 			bay(i,side)
-			if i%12==0:
+			if i%12==0 and not (is_mural(i,side) or is_mural(i-4,side) or is_mural(i-8,side)):
 				planter(side*12.7)
 			if i%8==0:
 				var p = Vector3(5.5*side,15.92,0)
@@ -158,14 +165,49 @@ func build():
 	g.finish(self,160)
 	Walker.populate(self)
 
+func is_mural(i,side):
+	return MURALS.has(i) and MURALS[i][0]==side
+
+func shutter(i,side):
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://mall_paint.gdshader")
+	mat.set_shader_parameter("paint",preload("res://mall_paint.png"))
+	mat.set_shader_parameter("design",float(MURALS[i][1]))
+	var hue = paint_rng.randf()
+	mat.set_shader_parameter("ink",Color.from_hsv(hue,0.72,1.0))
+	mat.set_shader_parameter("shade",Color.from_hsv(fposmod(hue+0.14,1.0),0.98,0.95))
+	mat.set_shader_parameter("outline",Color.from_hsv(fposmod(hue+0.56,1.0),0.87,1.0))
+	var scale_factor = paint_rng.randf_range(0.86,1.0)
+	mat.set_shader_parameter("size",Vector2(scale_factor,scale_factor))
+	# Follow the eight wall sections between pillars, including elevation.
+	var mesh = ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,mat)
+	for j in 8:
+		for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+			var step = j+corner.x
+			var u = step/8.0
+			mesh.surface_set_uv(Vector2(1.0-u if side>0 else u,corner.y))
+			mesh.surface_add_vertex(track.at((i+step)*track.step,side*16.8,5.25-5.22*corner.y))
+	mesh.surface_end()
+	var panel = MeshInstance3D.new()
+	panel.mesh = mesh
+	panel.visibility_range_end = 105
+	add_child(panel)
+
 func bay(i,side):
 	var x = 16.8*side
-	g.box(Vector3(x,4,0),Vector3(0.65,8.1,0.68),CREAM)
-	g.box(Vector3(x,4.87,0),Vector3(1.3,0.31,0.96),GOLD)
+	if not is_mural(i-4,side):
+		g.box(Vector3(x,4,0),Vector3(0.65,8.1,0.68),CREAM)
+		g.box(Vector3(x,4.87,0),Vector3(1.3,0.31,0.96),GOLD)
 	g.box(Vector3(14*side,9,0),Vector3(0.16,1.48,0.16),INK)
 	g.box(Vector3(14*side,9.67,0),Vector3(0.18,0.16,12),INK)
 	g.box(Vector3(16*side,11,0),Vector3(0.4,6,0.45),CREAM)
 	g.box(Vector3(16*side,12,0),Vector3(0.5,0.29,12),GOLD)
+	if is_mural(i,side):
+		shutter(i,side)
+		return
+	if is_mural(i-4,side):
+		return
 	var accent = TINT[(i/8)%6]
 	# Striped awnings with scalloped fronts, display plinths and merchandise.
 	for j in 6:
