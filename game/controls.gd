@@ -1,8 +1,11 @@
 extends Node
-"""Local keyboard and gamepad input for one or two players."""
+"""Keyboard and gamepad input for local and shared-party seats."""
 
 ## When exactly one gamepad is connected, assign it to player two instead of one.
-@export var single_to_p2: bool = false
+@export var single_to_p2: bool = false:
+	set(value):
+		single_to_p2 = value
+		_refresh_pads()
 var solo := true
 
 const STICK_DEADZONE := 0.12
@@ -12,6 +15,37 @@ const MENU_EXIT := 0.35
 
 var _assigned_pads: Array[int] = [-1, -1]
 var _menu_axis_state: Dictionary = {}
+var pads_ready := false
+const HOP := 1
+const FIRE := 2
+var taps := {}
+var triggers := {}
+
+# A Bluetooth report burst can contain both press and release between ticks.
+# Keep the edge for one sample, but always read continuous steering live.
+func capture_pad(event: InputEvent) -> void:
+	var bit := 0
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index==JOY_BUTTON_RIGHT_SHOULDER:
+			bit = HOP
+		elif event.button_index==JOY_BUTTON_LEFT_SHOULDER:
+			bit = FIRE
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+		bit = FIRE if event.axis==JOY_AXIS_TRIGGER_LEFT else HOP
+		var held := int(triggers.get(event.device,0))
+		if event.axis_value<=0.42:
+			triggers[event.device] = held & ~bit
+			return
+		if held & bit:
+			return
+		triggers[event.device] = held | bit
+	if bit:
+		taps[event.device] = int(taps.get(event.device,0)) | bit
+
+# This child runs after the main simulation, including on paused/menu ticks.
+func _physics_process(_dt):
+	taps.clear()
+
 var left_drift := false
 var right_drift := false
 
@@ -26,6 +60,8 @@ func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		left_drift = false
 		right_drift = false
+		taps.clear()
+		triggers.clear()
 
 
 func _ready() -> void:
@@ -33,14 +69,23 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
 
-func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	taps.erase(device)
+	triggers.erase(device)
 	_refresh_pads()
+	if connected and not party_pads.is_empty() and not party_pads.has(device):
+		var live = _connected()
+		for i in party_pads.size():
+			if party_pads[i]>=0 and not live.has(party_pads[i]):
+				party_pads[i] = device
+				break
 
 
 func _connected() -> Array[int]:
 	return Input.get_connected_joypads()
 
 func _refresh_pads() -> void:
+	pads_ready = true
 	var connected: Array[int] = _connected()
 	connected.sort()
 	if connected.size() == 1:
@@ -72,7 +117,8 @@ func pad(i: int) -> int:
 		return party_pads[i] if i>=0 and i<party_pads.size() else -1
 	if i < 0 or i > 1:
 		return -1
-	_refresh_pads()
+	if not pads_ready:
+		_refresh_pads()
 	return _assigned_pads[i]
 
 
@@ -161,10 +207,12 @@ func sample(i: int) -> Dictionary:
 			gas = 1.0
 		if Input.is_joy_button_pressed(device,JOY_BUTTON_A):
 			brake = 1.0
-		var hop = Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_RIGHT)>0.42
+		var edges := int(taps.get(device,0))
+		taps.erase(device)
+		var hop = bool(edges & HOP) or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_RIGHT)>0.42
 		result.drift = result.drift or hop
 		result.jump = result.jump or hop
-		result.fire = result.fire or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>0.42
+		result.fire = result.fire or bool(edges & FIRE) or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>0.42
 		result.reset = result.reset or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_STICK)
 		result.look = result.look or Input.is_joy_button_pressed(device,JOY_BUTTON_Y)
 

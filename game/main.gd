@@ -429,6 +429,8 @@ func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_L and lan.available() and state!="lan":
 		lan.open()
 		return
+	if state=="race" and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		controls.capture_pad(event)
 	var action = controls.menu_event(event)
 	if state=="lan":
 		if action:

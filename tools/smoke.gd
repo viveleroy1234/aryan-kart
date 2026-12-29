@@ -40,6 +40,23 @@ func test_controllers():
 	Input.flush_buffered_events()
 	check(pads.sample(2).look and pads.sample(2).fire and not pads.sample(2).brake,"P3 rear item")
 	check(pads.sample(3).brake==1 and not pads.sample(3).fire,"P4 brakes independently")
+	var tap = InputEventJoypadButton.new()
+	tap.device = 13
+	tap.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	tap.pressed = true
+	pads.capture_pad(tap)
+	tap.pressed = false
+	pads.capture_pad(tap)
+	trigger.device = 13
+	pads.capture_pad(trigger)
+	trigger.axis_value = 0
+	pads.capture_pad(trigger)
+	var quick = pads.sample(3)
+	check(quick.jump and quick.fire and not pads.sample(3).jump and not pads.sample(3).fire,"short reports captured once")
+	pads.ids.assign([10,11,12,14])
+	pads._on_joy_connection_changed(14,true)
+	check(pads.pad(3)==14 and pads.pad(2)==12,"reconnect replaces missing device only")
+	pads.ids.assign([10,11])
 	pads.assign_party(1,[])
 	pads.ids.erase(10)
 	pads.single_to_p2 = true
