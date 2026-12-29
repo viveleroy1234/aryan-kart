@@ -5,6 +5,9 @@ const STATS = Vector4i(5,3,5,2)
 const SIZE = Vector2(2.42,2.42)
 
 func body():
+	for j in 4:
+		var yaw = Basis(Vector3.UP,j*PI/2)
+		pickup_mark(yaw*Vector3(0,0.94,0.947),yaw*Basis(Vector3.RIGHT,-0.52),0.66)
 	lean = 0.12
 	seat = Vector3(0,0.81,0)
 	var metal = Color("70777a")

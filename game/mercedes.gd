@@ -5,6 +5,10 @@ const STATS = Vector4i(4,3,2,4)
 const SIZE = Vector2(2.52,4.30)
 
 func body():
+	pickup_mark(Vector3(0,1.356,-1.23),Basis(Vector3.RIGHT,-PI/2),0.84)
+	for side in [-1,1]:
+		pickup_mark(Vector3(side*0.891,1.08,0.12),Basis(Vector3.UP,side*PI/2),0.47)
+		pickup_mark(Vector3(side*0.52,1.08,2.052),Basis.IDENTITY,0.4)
 	var body_color = Color("46554b")
 	var enamel = Color("252f30")
 	var leather = Color("815238")

@@ -22,6 +22,31 @@ func build(owner,colour):
 	if g.vertices.size():
 		g.finish(kart.shell)
 
+# White edging follows the arms only. Leave the corner paint exposed.
+func plus_mark(center,normal,width):
+	var right = Vector3.UP.cross(normal)*width
+	var up = Vector3.UP*width
+	for layer in 2:
+		var p = center+normal*layer*0.004
+		var tint = Color.WHITE if layer==0 else Color.BLACK
+		var half = 0.217 if layer==0 else 0.142
+		for axis in [right,up]:
+			var a = axis*0.5
+			var b = (up if axis==right else right)*half
+			g.quad(p-a-b,p+a-b,p+a+b,p-a+b,tint)
+
+func pickup_mark(center,orientation,width):
+	var badge = MeshInstance3D.new()
+	badge.mesh = QuadMesh.new()
+	badge.mesh.size = Vector2.ONE*width
+	var mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = preload("res://power_box.png")
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	badge.material_override = mat
+	badge.transform = Transform3D(orientation,center)
+	kart.shell.add_child(badge)
+
 func body():
 	pass
 

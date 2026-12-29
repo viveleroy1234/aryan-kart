@@ -5,6 +5,9 @@ const STATS = Vector4i(2,2,2,5)
 const SIZE = Vector2(2.82,4.14)
 
 func body():
+	plus_mark(Vector3(0,1.6,1.12),Vector3.BACK,0.36)
+	for side in [-1,1]:
+		plus_mark(Vector3(side*0.704,1.64,0.55),Vector3.RIGHT*side,0.38)
 	var armor = Color("a89a72")
 	var trim = Color("756c50")
 	seat = Vector3(0,0.93,0.35)
