@@ -162,6 +162,25 @@ func beach_checks(race):
 	check(unit.p.y>14,"soldier approaches bunker")
 	beach.march(unit,clock+beach.until_wave(unit,clock)+0.1)
 	check(unit.p.y< -29,"next wave starts at landing craft")
+	# Meet the front soldier on the road, clear him in the air, then hit him.
+	var driver = race.racers[0]
+	race.clock = clock
+	driver.distance = unit.p.x
+	driver.x = 0.0
+	driver.speed = 35.0
+	driver.height = 2.0
+	race.update_items(0.0)
+	check(unit.node.visible and driver.vril==0,"jump clears a marching soldier")
+	driver.height = 0.0
+	race.update_items(0.0)
+	check(not unit.node.visible and driver.vril==race.OBSTACLE_VRIL and is_equal_approx(driver.speed,32.2),"Beach crossing applies normal obstacle penalty and Vril")
+	check(unit.mark!=null and unit.mark.get_aabb().get_center().distance_to(unit.node.position)<0.6,"Beach impact mark at crossing")
+	race.update_items(0.0)
+	check(driver.vril==race.OBSTACLE_VRIL,"no repeated reward")
+	var wait = beach.until_wave(unit,clock)+0.01
+	race.clock += wait
+	race.update_items(wait)
+	check(unit.node.visible and unit.mark==null and unit.p.y< -29,"destroyed soldier returns with next wave")
 	for ramp in beach.ramps:
 		var r = preload("res://racer.gd").new(0,true,null)
 		r.x = ramp.y
