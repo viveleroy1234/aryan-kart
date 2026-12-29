@@ -459,16 +459,9 @@ func hud(i):
 		if race.clock<0 and race.track.id==Circuit.PRISON:
 			cy = y+h*0.18
 		arcade(text,640,cy,px,accent,0.5,0.10)
-	if race.track.id==Circuit.FIUME and race.clock>=0 and r.finished<0:
-		var story = Circuit.Fiume.chapter(maxf(0,r.distance),race.track.length)
-		rect(234,bottom-101,760,51,Color("152738e8"))
-		rect(234,bottom-101,5,51,GOLD)
-		label(story[0],250,bottom-81,15,GOLD)
-		label("F6  /  FUTURISMO" if game.sound.futurismo else "F6  /  ENGLISH",980,bottom-81,14,WHITE,1)
-		label(story[1],250,bottom-58,18,WHITE)
 	if r.rage_time>0 and r.finished<0:
 		var age = r.RAGE_DURATION-r.rage_time
-		var baseline = bottom-(113 if race.track.id==Circuit.FIUME else 55)-8*smoothstep(0.0,0.22,age)
+		var baseline = bottom-55-8*smoothstep(0.0,0.22,age)
 		var alpha = smoothstep(0.0,0.32,r.rage_time)
 		var word = "CHUD RAGE"
 		for j in word.length():
