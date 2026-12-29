@@ -457,13 +457,15 @@ func run() -> void:
 		check(game.race.racers[0].finished>0 and game.race.racers[1].finished>0,"two finishes expected")
 		game.results()
 		var stage = game.podium
-		check(stage.actors.size()==3 and stage.cables.size()==4,"top three and suspension ropes")
+		check(stage.actors.size()==3 and stage.cables.size()==2,"top three and suspension ropes")
 		var feet = stage.actors[0].position.y
 		stage._process(stage.jump_at+0.465)
 		check(stage.actors[0].position.y>feet+1.0,"podium trick clears platform")
 		stage._process(0.465)
 		check(is_equal_approx(stage.actors[0].position.y,feet),"podium winner lands")
-		for rope in stage.cables:
+		for j in stage.cables.size():
+			var rope = stage.cables[j]
+			check(rope.position.x==stage.actors[j+1].position.x and rope.basis.y.normalized().is_equal_approx(Vector3.UP),"centered vertical rope")
 			check((rope.transform*(Vector3.UP*0.5)).y>8,"ropes reach above podium")
 		check(game.points.reduce(func(a,b):return a+b)==43*(round_index+1),"cup points")
 		print("Round %d: %.2fs / %.2fs. Places %d, %d"%[round_index+1,game.race.racers[0].finished,game.race.racers[1].finished,game.race.racers[0].place,game.race.racers[1].place])

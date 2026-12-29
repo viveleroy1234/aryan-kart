@@ -55,15 +55,14 @@ func harness(actor):
 	var g = Geo.new()
 	for side in [-1,1]:
 		g.box(Vector3(side*0.25,1.47,-0.41),Vector3(0.11,0.74,0.065),DARK,Basis(Vector3.BACK,-side*0.32))
-		g.box(Vector3(side*0.64,1.64,0.15),Vector3(0.65,0.12,0.2),METAL[0])
+		g.box(Vector3(side*0.34,1.64,0.15),Vector3(0.23,0.12,0.2),METAL[0])
 	g.box(Vector3(0,1.22,-0.44),Vector3(0.84,0.16,0.09),DARK)
 	g.box(Vector3(0,1.22,-0.5),Vector3(0.22,0.18,0.05),METAL[0])
 	g.finish(actor)
-	for side in [-1,1]:
-		g.tube(Vector3.ZERO,0.039,0.039,1.0,Color("ffca72"),7)
-		for j in 35:
-			g.tube(Vector3(0,j/35.0-0.49,0),0.041,0.041,0.009,Color("a25b28"),7)
-		cables.append(g.finish(self))
+	g.tube(Vector3.ZERO,0.039,0.039,1.0,Color("ffca72"),7)
+	for j in 35:
+		g.tube(Vector3(0,j/35.0-0.49,0),0.041,0.041,0.009,Color("a25b28"),7)
+	cables.append(g.finish(self))
 
 func present(game):
 	size = Vector2i(760,510)
@@ -123,10 +122,8 @@ func _process(delta):
 		var pos = Vector3(X[i]+0.24*wave,HEIGHT[i]+0.69+0.09*sin(2.5*elapsed+i),0)
 		var actor = actors[i]
 		actor.transform = Transform3D(Basis(Vector3.UP,PI).scaled(Vector3.ONE*0.92),pos)
-		for j in 2:
-			var side = j*2-1
-			var start = actor.transform*Vector3(side*0.92,1.64,0.15)
-			var end = Vector3(X[i]-side*1.38,8.3,-0.36)
-			var cable = cables[(i-1)*2+j]
-			cable.position = (start+end)*0.5
-			cable.basis = Basis(Quaternion(Vector3.UP,(end-start).normalized())).scaled_local(Vector3(1,start.distance_to(end),1))
+		# A single vertical line from the rear harness, behind the tilted head.
+		var cable = cables[i-1]
+		var anchor = actor.transform*Vector3(0,1.55,0.49)
+		cable.scale.y = 8.3-anchor.y
+		cable.position = anchor+Vector3.UP*cable.scale.y*0.5
