@@ -35,7 +35,7 @@ The Windows build writes `powerups.json` beside the executable. Running from God
 
 1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Hosts and guests can use **Pick driver** and **Kart** in the lobby. If already ready, cancel ready before changing either selection.
 2. Select **Invite** next to an available player. On the other PC, open **LAN party**, choose **Join**, then **Ready**.
-3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–10 human drivers, one per PC. Drive through a box and press **E** or **X** to use an item. If a driver leaves mid-race, the race ends for everyone. After a finish, choose **Return to lobby** to stay together. The host chooses the next track and laps. Guests ready up again after settings change.
+3. The host chooses the track and laps and selects **Start race** when everyone is ready. LAN Sprint supports 2–10 human drivers, one per PC. Drive through a box and press **E** or **X** to use an item. If a guest leaves with at least two players remaining, a CPU takes their place until the next lobby. If only the host remains, the race ends. After a finish, choose **Return to lobby** to stay together. The host chooses the next track and laps. Guests ready up again after settings change.
 
 Update both PCs for 60 Hz race snapshots and recovery of missed steering and button inputs. Compatible older peers can still connect at 30 Hz. The host decides collisions, item pickups and results. Guests simulate their own steering immediately, correct it against host updates and interpolate other karts between updates.
 

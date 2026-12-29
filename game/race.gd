@@ -562,7 +562,7 @@ func tick(dt: float):
 		var boost_before = r.boost
 		var charge_before = r.charge
 		var flash_before = r.flash
-		if (r.human or lan.playing) and r.finished<0:
+		if (r.human or (lan.playing and not lan.dropped.has(lan.grid[r.slot]))) and r.finished<0:
 			var cmd = command(r.slot)
 			r.drive(dt,cmd,track,assist,limit)
 			if cmd.fire and not r.was_fire:

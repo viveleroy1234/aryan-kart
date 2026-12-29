@@ -123,12 +123,17 @@ func run():
 			if game.state=="results":
 				print("RESULTS ",game.display_name(game.standings[0]))
 				await capture("results")
+				if not host:
+					l.return_lobby()
+					if not l.joined or not l.waiting_host:
+						quit(1)
+						return
 				stage = 5
 		elif stage==5:
 			if host and game.t-game.results_time>1.2:
 				l.return_lobby()
 				stage = 6
-			if not host and game.state=="lan":
+			if not host and game.state=="lan" and not l.waiting_host:
 				stage = 6
 		elif stage==6:
 			if game.state=="lan":

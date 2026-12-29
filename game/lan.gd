@@ -18,7 +18,11 @@ var tag = "%08x"%randi()
 var peers = {}
 var invites = {}
 var sent = {}
-var net: ENetMultiplayerPeer
+var net
+var web
+var browser_id = 0
+var browser_name = ""
+var advertised = []
 var host := false
 var joined := false
 var waiting_host := false
@@ -29,6 +33,7 @@ var members = {}
 var grid = []
 var inputs = {}
 var loaded = {}
+var dropped = {}
 var ready_flags = {}
 var message = ""
 var next_beacon := 0.0
@@ -49,6 +54,13 @@ var last_count := 0
 func _ready():
 	if not enabled:
 		return
+	if OS.has_feature("web"):
+		web = JavaScriptBridge.get_interface("Party")
+		if web:
+			web.connectServer()
+		else:
+			message = "Browser lobby service unavailable"
+		return
 	for p in range(PORT,PORT+4):
 		if socket.bind(p,"0.0.0.0")==OK:
 			port = p
@@ -58,12 +70,12 @@ func _ready():
 		message = "LAN port unavailable"
 
 func _exit_tree():
-	if net:
+	if net and not web:
 		net.close()
 	socket.close()
 
 func public_name():
-	var nick = game.seat_name(0)
+	var nick = browser_name if browser_name else game.seat_name(0)
 	return (nick if nick else Kart.NAMES[game.paint[0]])+" "+tag.right(4).to_upper()
 
 func clean(value):
@@ -78,6 +90,9 @@ func send_udp(ip,p,kind,data,protocol):
 	socket.put_packet(("|".join([protocol,tag,kind,public_name(),str(game.paint[0]),data])).to_utf8_buffer())
 
 func contact(peer,kind,data):
+	if web:
+		web.command(kind,peer.id,data)
+		return
 	send_udp(peer.ip,peer.port,kind,data,peer.protocol)
 
 func available():
@@ -139,7 +154,7 @@ func avatar():
 	var profile = game.profiles[0]
 	var portrait = profile.portrait if profile.custom else game.admin.faces.get(game.stock[0])
 	return {"name":public_name(),"tag":tag,"paint":game.paint[0],"custom":profile.custom,
-		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"drive_window":1,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"beach":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
+		"vehicle":game.vehicles[0],"stock":game.stock[0],"extended":true,"room_delta":1,"capacity":MAX_PLAYERS,"drive_window":1,"courses":game.Circuit.ACTIVE.max()+1,"hyperborea":1,"beach":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
 
@@ -179,8 +194,8 @@ func open():
 	game.showcase()
 
 func begin_host():
-	net = ENetMultiplayerPeer.new()
-	if net.create_server(port+10,MAX_PLAYERS-1)!=OK:
+	net = web if web else ENetMultiplayerPeer.new()
+	if not web and net.create_server(port+10,MAX_PLAYERS-1)!=OK:
 		net = null
 		message = "Cannot open lobby port"
 		return false
@@ -192,8 +207,9 @@ func begin_host():
 	members[1] = avatar()
 	ready_flags[1] = true
 	refresh_grid()
-	net.peer_connected.connect(configure_link)
-	net.peer_disconnected.connect(disconnected)
+	if not web:
+		net.peer_connected.connect(configure_link)
+		net.peer_disconnected.connect(disconnected)
 	return true
 
 func invite(id):
@@ -214,6 +230,14 @@ func accept(id):
 	var peer = peers[id]
 	join_key = invites[id].key
 	invites.clear()
+	if web:
+		net = web
+		self_id = browser_id
+		web.command("accept",peer.id,join_key)
+		deadline = game.t+12
+		message = "Joining..."
+		game.cursor = 0
+		return
 	net = ENetMultiplayerPeer.new()
 	if net.create_client(peer.ip,peer.port+10)!=OK:
 		net = null
@@ -234,6 +258,8 @@ func configure_link(id, racing := false):
 		peer.ping_interval(250 if racing else 500)
 
 func configure_links(racing: bool):
+	if web:
+		return
 	for id in grid:
 		if id!=self_id and (host or id==1):
 			configure_link(id,racing)
@@ -250,6 +276,14 @@ func disconnected(id):
 		deadline = -1
 	elif members.has(id):
 		var who = members[id].name
+		if playing and members.size()-dropped.size()>2:
+			# Never renumber slots or invalidate snapshots mid-race.
+			dropped[id] = true
+			loaded[id] = true
+			inputs.erase(id)
+			members[id].profile.nickname = "CPU "+who.left(12)
+			broadcast(["cpu",id])
+			return
 		members.erase(id)
 		ready_flags.erase(id)
 		inputs.erase(id)
@@ -262,13 +296,17 @@ func disconnected(id):
 
 func leave(reason := ""):
 	if net:
-		net.close()
+		if web:
+			web.leave()
+		else:
+			net.close()
 	net = null
 	host = false
 	joined = false
 	waiting_host = false
 	deadline = 0
 	members.clear()
+	dropped.clear()
 	inputs.clear()
 	loaded.clear()
 	ready_flags.clear()
@@ -291,6 +329,11 @@ func send(id,packet):
 	send_bytes(id,JSON.stringify(packet).to_utf8_buffer(),false)
 
 func send_bytes(id,packet: PackedByteArray,fast: bool):
+	if dropped.has(id):
+		return
+	if web and net:
+		web.send(id,Marshalls.raw_to_base64(packet),fast)
+		return
 	if not net or net.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	net.set_target_peer(id)
@@ -313,7 +356,16 @@ func refresh_grid():
 	if game.state=="lan":
 		game.showcase()
 
-func sync_room():
+func sync_room(settings_only := false):
+	# A ready toggle or a lap change should cost a few bytes, not a full
+	# set of 48x54 portraits multiplied by the number of guests.
+	if settings_only and members.values().all(func(a):return a.get("room_delta")==1):
+		var ready = []
+		for id in members:
+			if ready_flags.get(id,false):
+				ready.append(id)
+		broadcast(["settings",game.course,game.laps,ready])
+		return
 	refresh_grid()
 	var rows = []
 	for id in members:
@@ -358,6 +410,8 @@ func handle(id,p):
 			if playing or members.size()>=MAX_PLAYERS or p.size()!=3 or p[0]!="join" or not p[2] is Dictionary:
 				return
 			var key = p[2].get("tag")
+			if web and key!=str(id):
+				return
 			if not key is String or not sent.has(key) or sent[key].key!=p[1] or sent[key].until<game.t:
 				return
 			var profile = decode_avatar(p[2])
@@ -391,13 +445,28 @@ func handle(id,p):
 				ready_flags[id] = not ready_flags[id]
 			else:
 				return
-			sync_room()
+			sync_room(true)
 		elif p[0]=="loaded" and playing and p.size()==2 and p[1]==round_id:
 			loaded[id] = true
 		return
 	if id!=1:
 		return
 	match p[0]:
+		"settings":
+			if not playing and joined and p.size()==4 and p[1] is float and p[2] is float and p[3] is Array and game.courses.has(int(p[1])):
+				var changed = game.course!=int(p[1]) or game.laps!=int(p[2])
+				game.course = int(p[1])
+				game.laps = clampi(int(p[2]),1,5)
+				for uid in members:
+					ready_flags[uid] = p[3].has(float(uid))
+				if changed:
+					message = "New race settings - ready up again"
+					if game.state=="lan":
+						game.showcase()
+		"cpu":
+			if playing and p.size()==2 and p[1] is float and members.has(int(p[1])):
+				var member = members[int(p[1])]
+				member.profile.nickname = "CPU "+member.name.left(12)
 		"pulse":
 			if playing and p.size()==4 and p[1]==round_id and typeof(p[2])==TYPE_FLOAT and typeof(p[3])==TYPE_FLOAT and is_finite(p[2]) and absf(p[3])<=10:
 				game.race.show_pulse(p[2],p[3])
@@ -475,7 +544,7 @@ func sample_stats():
 		stats_lines.append("COAST %d   CORRECTION %.2f M"%[motion.playback.ahead_ticks,motion.correction.length()])
 
 func _process(_dt):
-	if playing and diagnostics and net and motion and game.state=="race":
+	if not web and playing and diagnostics and net and motion and game.state=="race":
 		sample_stats()
 	if not port or not game:
 		return
@@ -483,6 +552,9 @@ func _process(_dt):
 
 # Drain ENet before the simulation samples input, even on a slow render frame.
 func poll():
+	if web:
+		poll_browser()
+		return
 	if not net:
 		return
 	net.poll()
@@ -603,7 +675,8 @@ func action(cmd):
 		for id in members:
 			ready_flags[id] = id==1
 		message = "Track or laps changed - ready up again"
-		sync_room()
+		game.showcase()
+		sync_room(true)
 		return
 	if cmd not in ["accept","pause"]:
 		return
@@ -630,7 +703,8 @@ func action(cmd):
 				sent.clear()
 				round_id += 1
 				broadcast(["start",round_id,game.Race.SPEED[game.speed_class],game.assist])
-				net.host.flush()
+				if not web:
+					net.host.flush()
 				start_local()
 
 func start_local():
@@ -677,11 +751,16 @@ func return_lobby():
 		waiting_host = true
 		return
 	broadcast(["return"])
+	for uid in dropped:
+		members.erase(uid)
+		ready_flags.erase(uid)
+	dropped.clear()
 	# A departing guest may have been the lobby's preview driver.
 	refresh_grid()
 	end_local()
 	for id in members:
 		ready_flags[id] = id==1
+	message = "Choose next track and laps"
 	sync_room()
 
 func command(slot):
@@ -721,4 +800,69 @@ func physics(dt):
 	if motion.tick==90:
 		configure_links(true)
 	# Submit this tick now instead of waiting for the next poll.
-	net.host.flush()
+	if not web:
+		net.host.flush()
+
+# Browser peer IDs are assigned by the relay. The race protocol always
+# numbers its host 1, regardless of which browser created the room.
+func poll_browser():
+	var raw = web.drain()
+	if raw:
+		for event in JSON.parse_string(raw):
+			var id = int(event[1]) if event.size()>1 and event[1] is float else 0
+			var key = str(id)
+			match event[0]:
+				"id":
+					browser_id = id
+					tag = key
+					advertised = []
+					message = ""
+				"offline":
+					browser_id = 0
+					peers.clear()
+					leave("Reconnecting to lobby...")
+				"peers":
+					peers.clear()
+					for row in event[1]:
+						var uid = int(row[0])
+						if uid!=browser_id:
+							peers[str(uid)] = {"id":uid,"name":clean(row[1]),"paint":int(row[2]),"free":row[3],"protocol":VERSIONS[0]}
+				"invite":
+					if available():
+						invites[key] = {"key":event[2],"until":game.t+25}
+						game.sound.fx("item")
+						if game.state=="lan":
+							game.cursor = 0
+				"decline":
+					sent.erase(key)
+					message = "Invite declined"
+				"joined":
+					if net and not host:
+						send(1,["join",join_key,avatar()])
+				"rejected":
+					leave("Lobby full or invitation expired")
+				"left":
+					if net:
+						disconnected(id)
+				"data":
+					if not net:
+						continue
+					var bytes = Marshalls.base64_to_raw(event[2])
+					if bytes.is_empty():
+						continue
+					if bytes[0]==91:
+						handle(id,JSON.parse_string(bytes.get_string_from_utf8()))
+					elif playing and game.state=="race":
+						motion.receive(self,id,bytes)
+	if net and not host and (deadline<0 or (not joined and game.t>deadline)):
+		leave("Host disconnected")
+	if browser_id==0:
+		return
+	var current = [public_name(),game.paint[0],not available()]
+	if current!=advertised:
+		web.hello(current[0],current[1],current[2])
+		advertised = current
+	for pending in [invites,sent]:
+		for id in pending.keys():
+			if pending[id].until<game.t or (not peers.has(id) and not joined):
+				pending.erase(id)

@@ -212,6 +212,8 @@ func display_name(racer):
 func rows() -> Array:
 	match state:
 		"home":
+			if OS.has_feature("web"):
+				return [["Single player"],["Browser party"],["How to play"]]
 			return [["Single player"],["2P split screen"],["LAN party"],["Character creator"],["How to play"],["Quit"]]
 		"creator":
 			return creator.rows()
@@ -397,6 +399,11 @@ func _input(event):
 			if Rect2(83,Overlay.HOME_Y,396,rows().size()*Overlay.HOME_STEP).has_point(event.position):
 				cursor = int((event.position.y-Overlay.HOME_Y)/Overlay.HOME_STEP)
 				menu_action("accept")
+		elif state=="setup" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			var pitch = mini(42,455/rows().size())
+			if Rect2(50,139,496,rows().size()*pitch).has_point(event.position):
+				cursor = int((event.position.y-139)/pitch)
+				menu_action("left" if rows()[cursor].size()>1 and event.position.x<300 else "accept")
 		elif state=="lan" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			lan.pointer(event.position)
 		return
@@ -496,7 +503,7 @@ func menu_action(action):
 		return
 	sound.fx("accept")
 	match list[cursor][0]:
-		"LAN party": lan.open()
+		"LAN party","Browser party": lan.open()
 		"Single player": selector.open(1)
 		"2P split screen": selector.open(2)
 		"Choose drivers": selector.open(humans)
@@ -514,7 +521,27 @@ func menu_action(action):
 			begin()
 		_: adjust(1)
 
+const WEB_KEYS = {"left":KEY_LEFT,"right":KEY_RIGHT,"up":KEY_UP,"down":KEY_DOWN,
+	"accept":KEY_ENTER,"back":KEY_ESCAPE,"pause":KEY_P}
+
+func browser_controls():
+	var raw = lan.web.controls(state,lan.playing)
+	if not raw:
+		return
+	var touch = JSON.parse_string(raw)
+	if state=="home" and touch[0]:
+		lan.browser_name = touch[0]
+	controls.touch = touch
+	controls.mobile = touch[10]
+	if WEB_KEYS.has(touch[1]):
+		var event = InputEventKey.new()
+		event.keycode = WEB_KEYS[touch[1]]
+		event.pressed = true
+		_input(event)
+
 func _physics_process(dt):
+	if lan.web:
+		browser_controls()
 	lan.poll()
 	if admin.active and not lan.playing:
 		return

@@ -83,6 +83,8 @@ func device_name(i: int) -> String:
 
 
 var blocked = false
+var touch = []
+var mobile = false
 
 func sample(i: int) -> Dictionary:
 	var result := {
@@ -146,6 +148,18 @@ func sample(i: int) -> Dictionary:
 		result["reset"] = bool(result["reset"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_STICK)
 		result["look"] = bool(result["look"]) or Input.is_joy_button_pressed(device, JOY_BUTTON_LEFT_SHOULDER)
 
+	if i==0 and not touch.is_empty():
+		if touch[2]!=0:
+			steer = touch[2]
+		if touch[3] and brake==0:
+			gas = 1.0
+		if touch[4]:
+			brake = 1.0
+			gas = 0.0
+		var buttons = ["drift","fire","jump","look","reset"]
+		for j in buttons.size():
+			if touch[j+5]:
+				result[buttons[j]] = true
 	result["steer"] = clampf(steer, -1.0, 1.0)
 	result["gas"] = clampf(gas, 0.0, 1.0)
 	result["brake"] = clampf(brake, 0.0, 1.0)

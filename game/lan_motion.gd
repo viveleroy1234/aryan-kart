@@ -93,7 +93,12 @@ func publish(lan):
 		data[offset+stride-1] = int(r.touching_rail) | (int(r.was_reset)<<1) | (int(r.incoming)<<2) | (int(r.glow_time>0)<<3)
 		# Pack the Vril popup's remaining time into the unused upper nibble.
 		data[offset+stride-1] |= roundi(15*r.rage_time/Racer.RAGE_DURATION)<<4
-	# Encode once, including for eight-player rooms. Only the result needs retries.
+	# All browser guests negotiate the current format. Cross the JS bridge
+	# once per snapshot rather than serializing nine identical buffers.
+	if lan.get("web") and not race.ended:
+		lan.web.fanout(Marshalls.raw_to_base64(data),half_tick)
+		return
+	# Legacy native guests still negotiate packet layout and cadence.
 	var old_frame = PackedByteArray()
 	for id in lan.grid:
 		if id!=1:
