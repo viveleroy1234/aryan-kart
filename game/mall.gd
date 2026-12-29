@@ -58,7 +58,7 @@ func lift_at(s):
 			return 1 if i==0 else -1
 	return 0
 
-func ride(r,dt):
+func ride(r,dt,pressed):
 	if r.air.airborne or r.speed<=0 or r.spin>0:
 		return
 	var s = fposmod(r.distance,track.length)
@@ -75,6 +75,9 @@ func ride(r,dt):
 			continue
 		if d>=-9 and d<0:
 			r.height = 1.15*(1.0+d/9.0)
+			# A tap in the last tenth of a second takes off from the ramp.
+			if pressed and r.speed>10 and -d<=minf(2.5,r.speed*cos(r.angle)*0.1):
+				r.air.launch(r,9.3)
 		elif d>=0 and d<r.speed*cos(r.angle)*dt+0.001 and r.speed>10:
 			r.height = 1.15
 			r.air.launch(r,9.3)

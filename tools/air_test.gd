@@ -14,7 +14,7 @@ class DummyRacer:
 		vril += amount
 
 class DummyTrack:
-	var ramps = []
+	var mall
 	var pads = []
 	func bend(_s,_span):
 		return 0.0
@@ -39,6 +39,15 @@ func run() -> void:
 	for i in 10:
 		air.step(racer, 1.0/60.0, track, false)
 	air.step(racer, 1.0/60.0, track, true)
+	check(not air.tricked,"second Space tap cannot trick from a hop")
+	for i in 45:
+		air.step(racer,1.0/60,track,false)
+	check(racer.vril==0,"small hop never earns Vril")
+	air.launch(racer,9.3)
+	for i in 24:
+		air.step(racer,1.0/60,track,false)
+	air.decode(racer,air.encode(racer,false))
+	air.step(racer,1.0/60,track,true)
 	check(air.tricked and racer.vril == 0.0, "midair edge starts trick without paying Vril")
 	var clone = Air.new()
 	var clone_racer = DummyRacer.new()
@@ -48,21 +57,28 @@ func run() -> void:
 	for i in 90:
 		air.step(racer, 1.0/60.0, track, false)
 	check(not air.airborne and racer.height == 0.0 and racer.vril == 35.0, "trick Vril is paid once on landing")
-	var ramp_air = Air.new()
-	var ramp_racer = DummyRacer.new()
-	var ramp_track = DummyTrack.new()
-	ramp_track.ramps = [Vector2(4.0, 0.0)]
-	ramp_racer.distance = 3.8
-	ramp_air.step(ramp_racer, 1.0/60.0, ramp_track, false)
-	check(not ramp_air.airborne and ramp_racer.height == 0.0, "no automatic jump")
+	var mall = preload("res://mall.gd").new()
+	mall.track = track
+	mall.jumps = [Vector3(100,0,3)]
+	track.mall = mall
+	for d in [98.5,100.0]:
+		var kart = preload("res://racer.gd").new(0,true,null)
+		kart.distance = d
+		kart.speed = 30
+		kart.air.step(kart,1.0/60,track,true)
+		check(kart.air.tricked and kart.air.vertical_velocity>8,"ramp lip trick")
+	track.mall = null
+	mall.free()
 	var slider = preload("res://racer.gd").new(0,true,null)
 	slider.speed = 35
 	var steer = {"gas":1.0,"brake":0.0,"look":false,"reset":false,"steer":1.0,"drift":true}
 	var peak = 0.0
 	for frame in 24:
+		steer.jump = frame==2
 		slider.drive(1.0/60,steer,track,false,35)
 		slider.update(1.0/60,track,false)
 		peak = maxf(peak,slider.height)
+	check(slider.vril==0,"drift hop cannot trick")
 	check(peak>0.1 and peak<0.22 and not slider.air.airborne and slider.slide!=0,"one small drift hop")
 	var driver = preload("res://racer.gd").new(0,true,null)
 	driver.speed = 35

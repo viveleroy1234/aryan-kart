@@ -295,7 +295,7 @@ func guide():
 		for j in 4:
 			label(rows[i][j],[107,435,779,991][j],y+27,20,GOLD if i==0 else WHITE,0,0,true)
 	label("Steer and hold to drift. Release on blue, orange or purple sparks for a turbo.",88,564,20,CYAN,0,0,true)
-	label("Tap Space to hop over rough ground. Tap again while rising to trick for 35 Vril on landing.",88,601,18,WHITE,0,0,true)
+	label("Space hops. Tap at a ramp edge or during a big jump to trick for 35 Vril on landing.",88,601,18,WHITE,0,0,true)
 	label("Hold look behind to fire %s or %s backwards."%[game.admin.display("EVIL EYE"),game.admin.display("PANZERFAUST")],88,636,18,WHITE,0,0,true)
 	footer("ESC   /   B     Back","F11     Toggle fullscreen")
 

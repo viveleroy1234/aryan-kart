@@ -9,8 +9,10 @@ const VELOCITY_MAX := 16.0
 var airborne := false
 var vertical_velocity := 0.0
 var tricked := false
+var can_trick := false
 var trick_angle := 0.0
 const GRAVITY := 27.0
+const MIN_TRICK_IMPULSE := 8.0
 
 var visual_angle: float:
 	get:
@@ -18,6 +20,7 @@ var visual_angle: float:
 
 func reset(racer = null) -> void:
 	airborne = false
+	can_trick = false
 	vertical_velocity = 0.0
 	tricked = false
 	trick_angle = 0.0
@@ -29,6 +32,7 @@ func launch(racer, impulse := 5.7) -> void:
 		return
 	airborne = true
 	vertical_velocity = impulse
+	can_trick = impulse >= MIN_TRICK_IMPULSE
 	tricked = false
 	trick_angle = 0.0
 	racer.height = maxf(racer.height,0.001)
@@ -39,20 +43,17 @@ func step(racer, dt: float, track, pressed: bool) -> void:
 		pressed = false
 	if dt <= 0.0:
 		return
-	var just_launched := false
 	if not airborne:
 		racer.height = 0.0
 		if track.get("mall"):
-			track.mall.ride(racer,dt)
-			just_launched = airborne
+			track.mall.ride(racer,dt,pressed)
 		if pressed and not airborne and racer.speed > 12.0:
 			launch(racer, 6.4)
-			just_launched = true
 	if airborne:
-		if pressed and not just_launched and not tricked and vertical_velocity>0:
-			tricked = true
-		# A compact ballistic arc; only landing pays the reward.
 		var remaining := (vertical_velocity + sqrt(vertical_velocity*vertical_velocity + 2.0*GRAVITY*maxf(0.0, racer.height))) / GRAVITY
+		# Allow the lip and both halves of a big arc, but leave time to rotate.
+		if pressed and can_trick and not tricked and remaining>=0.2:
+			tricked = true
 		if tricked and remaining > 0.0:
 			trick_angle = minf(TAU, trick_angle + (TAU-trick_angle) * dt / remaining)
 		vertical_velocity -= GRAVITY * dt
@@ -60,6 +61,7 @@ func step(racer, dt: float, track, pressed: bool) -> void:
 		if racer.height <= 0.0 and vertical_velocity < 0.0:
 			racer.height = 0.0
 			airborne = false
+			can_trick = false
 			vertical_velocity = 0.0
 			if tricked:
 				racer.gain_vril(35.0)
@@ -76,6 +78,9 @@ func encode(racer, was_jump: bool) -> float:
 	var h := clampi(roundi(racer.height / HEIGHT_MAX * 255.0), 0, 255)
 	var v := clampi(roundi((clampf(vertical_velocity, -VELOCITY_MAX, VELOCITY_MAX) + VELOCITY_MAX) / (VELOCITY_MAX * 2.0) * 127.0), 0, 127)
 	var a := clampi(roundi(clampf(trick_angle, 0.0, TAU) / TAU * 31.0), 0, 31)
+	# Before a trick the angle is unused. Carry eligibility through LAN replay.
+	if not tricked:
+		a = int(can_trick)
 	bits = (bits << 8) | h
 	bits = (bits << 7) | v
 	bits = (bits << 5) | a
@@ -96,7 +101,8 @@ func decode(racer, packed: float) -> bool:
 	airborne = bool(bits & 1)
 	racer.height = float(h) / 255.0 * HEIGHT_MAX
 	vertical_velocity = float(v) / 127.0 * (VELOCITY_MAX * 2.0) - VELOCITY_MAX
-	trick_angle = float(a) / 31.0 * TAU
+	can_trick = airborne and (tricked or a==1)
+	trick_angle = float(a) / 31.0 * TAU if tricked else 0.0
 	if not airborne:
 		vertical_velocity = 0.0
 	return was_jump
