@@ -353,7 +353,7 @@ func advance(lan,dt):
 		r.set(field,predicted.get(field))
 	r.distance += correction.x
 	r.angle = clampf(r.angle+heading_error,-0.69,0.69)
-	r.x = clampf(r.x+correction.y,-r.rail,r.rail)
+	r.x = clampf(r.x+correction.y,-r.boundary(race.track,r.distance,-1),r.boundary(race.track,r.distance,1))
 	r.model.transform = race.track.pose(r.distance,r.x)
 	var pair = playback.advance(tick)
 	playback.present(race,pair,dt)

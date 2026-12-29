@@ -45,12 +45,12 @@ func step(racer, dt: float, track, pressed: bool) -> void:
 		return
 	if not airborne:
 		racer.height = 0.0
-		if track.get("beach"):
-			track.beach.crest(racer,dt,pressed)
-		elif track.get("mall"):
-			track.mall.ride(racer,dt,pressed)
-		if pressed and not airborne and racer.speed > 12.0:
-			launch(racer, 6.4)
+	if track.get("beach"):
+		track.beach.crest(racer,dt,pressed)
+	elif not airborne and track.get("mall"):
+		track.mall.ride(racer,dt,pressed)
+	if pressed and not airborne and racer.speed > 12.0:
+		launch(racer, 6.4)
 	if airborne:
 		var remaining := (vertical_velocity + sqrt(vertical_velocity*vertical_velocity + 2.0*GRAVITY*maxf(0.0, racer.height))) / GRAVITY
 		# Allow the lip and both halves of a big arc, but leave time to rotate.

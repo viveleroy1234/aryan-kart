@@ -136,6 +136,9 @@ func visual_angle() -> float:
 		return angle*smoothstep(0.0,1.6,rail-absf(x))
 	return angle
 
+func boundary(track,s,side):
+	return rail+track.beach.width(s,side) if track.get("beach") else rail
+
 func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	limit *= top_speed
 	steer = move_toward(steer,cmd.steer,dt*9.0*handling)
@@ -194,14 +197,15 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	if speed < 0:
 		turn = -turn
 	var centrifugal = curvature*speed*(0.84 if assist else 1.0)
-	if assist and absf(x)>5.1 and x*steer>=-0.01:
-		turn -= signf(x)*(absf(x)-5.1)*0.054
+	var extra = boundary(track,distance,signf(x))-rail
+	if assist and absf(x)>5.1+extra and x*steer>=-0.01:
+		turn -= signf(x)*(absf(x)-5.1-extra)*0.054
 	angle += (turn-centrifugal-angle*(3.1 if assist else 2.65))*dt*1.35
 	angle = clampf(angle,-0.69,0.69)
 	if spin > 0:
 		angle = 0
 	x += absf(speed)*sin(angle)*dt
-	distance += speed*cos(angle)*dt
+	distance += speed*cos(angle)*dt*(track.beach.advance_scale(distance,x) if track.get("beach") else 1.0)
 
 func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	limit *= top_speed
@@ -236,23 +240,24 @@ func update(dt: float,track,place_model := true):
 	jump_pressed = false
 	x += push*dt
 	push = move_toward(push,0,dt*19)
-	if absf(x)>7.95 and boost<=0 and not air.airborne:
+	var wall = boundary(track,distance,signf(x))
+	if absf(x)>7.95+wall-rail and boost<=0 and not air.airborne:
 		speed = move_toward(speed,clampf(speed,-8,20),dt*39)
-	if absf(x)>=rail:
+	if absf(x)>=wall:
 		var side = signf(x)
-		x = side*rail
+		x = side*wall
 		# Cancel only motion into the rail. Reversing it every tick causes
 		# repeated impacts while the driver holds the same steering input.
 		if angle*side>0:
 			angle = 0
 		if push*side>0:
 			push = 0
-		if not touching_rail and bump<=0:
+		if not touching_rail and bump<=0 and wall<=rail:
 			speed *= 0.72
 			bump = 0.55
 			flash = 0.17
 		touching_rail = true
-	elif absf(x)<rail-0.25:
+	elif absf(x)<wall-0.25:
 		touching_rail = false
 	for j in track.pads.size():
 		var p = track.pads[j]

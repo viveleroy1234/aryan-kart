@@ -16,6 +16,11 @@ var g = Geo.new()
 var effects = Effects.new()
 var lips = []
 var ridge
+var cuts = []
+var ramps = []
+const RUN = 13.0
+const RISE = 2.45
+const EXTRA = 11.5
 
 # The surf slalom leads into a climbing hook, two switchbacks and a dune bowl.
 static func course():
@@ -44,7 +49,9 @@ static func course():
 		y += 8*smoothstep(b-130,b,s)-12*smoothstep(b,b+167,s)
 		y += 7*smoothstep(c-90,c,s)-8*smoothstep(c+40,length-135,s)
 		points.append([p.x,y,p.y])
-	return {"points":points,"step":length/count,"bridges":[],"lips":[a,b],"ridge":c}
+	var cuts = [Vector2(path.get_closest_offset(Vector2(299,-553)),1),
+		Vector2(path.get_closest_offset(Vector2(111,-450)),-1)]
+	return {"cuts":cuts,"points":points,"step":length/count,"bridges":[],"lips":[a,b],"ridge":c}
 
 func setup(t,data):
 	track = t
@@ -52,35 +59,92 @@ func setup(t,data):
 	effects.rng.seed = 61244
 	lips = data.lips
 	ridge = data.ridge
+	cuts = data.cuts
+	# Lip distance, lateral centre and half-width, shared with the wedge meshes.
+	for lip in lips:
+		ramps.append(Vector3(lip,0,10.5))
+	for cut in cuts:
+		ramps.append(Vector3(cut.x+30,cut.y*15.25,4.25))
+	ramps.append(Vector3(323,-3.9,3.8))
+	ramps.append(Vector3(t.length-178,3.9,3.8))
 	for s in [92,292,510,lips[0]+75,lips[1]-85,lips[1]+143,ridge+72,t.length-110]:
 		t.add_boxes(s)
 	for p in [Vector2(184,3.8),Vector2(403,-3.8),Vector2(lips[0]-36,3.8),Vector2(lips[1]-39,-3.8),Vector2(ridge+18,3.8)]:
 		t.pads.append(p)
 
+# Flare the inside bank gradually so the exit guides racers onto the sand.
+func width(s,side):
+	for cut in cuts:
+		if cut.y==side:
+			return EXTRA*(1.0-smoothstep(69,118,absf(track.gap(s,cut.x))))
+	return 0.0
+
+func advance_scale(s,x):
+	if absf(x)<=7.5 or width(s,signf(x))<=0:
+		return 1.0
+	# Inner arcs cover fewer physical metres for the same lap progress.
+	var shortening = clampf(track.bend(s,9.0)*x,0.0,0.38)
+	return 1.0/(1.0-shortening*smoothstep(7.5,13.0,absf(x)))
+
 func crest(r,dt,pressed):
-	if r.speed<12 or r.spin>0:
-		return
-	for lip in lips:
-		var d = track.gap(r.distance,lip)
-		var pace = r.speed*cos(r.angle)
-		if d>=-8 and d<0:
-			r.height = 1.0+d/8.0
+	for ramp in ramps:
+		var d = track.gap(r.distance,ramp.x)
+		if d< -RUN or d>6 or absf(r.x-ramp.y)>ramp.z:
+			continue
+		var pace = r.speed*cos(r.angle)*advance_scale(r.distance,r.x)
+		var surface = RISE*minf(1,1.0+d/RUN)
+		if r.air.airborne:
+			# A rising wedge can catch a hop before it reaches the lip.
+			if r.height>surface or r.air.can_trick:
+				return
+			r.air.reset()
+		if d<0:
+			r.height = surface
 		if (d>=0 and d<pace*dt) or (pressed and d<0 and d>=-minf(2.5,pace*0.1)):
-			r.height = maxf(r.height,1.0)
-			r.air.launch(r,8.9)
+			r.height = RISE
+			# Even a slow kart falls from the lip. Faster runs gain hang time.
+			r.air.launch(r,clampf(r.speed*0.32,0,11.0))
+
+func wedge(ramp):
+	var lip = ramp.x
+	var l = ramp.y-ramp.z
+	var r = ramp.y+ramp.z
+	for i in 13:
+		var s = lip-RUN+i
+		var h = 0.05+RISE*i/RUN
+		var k = h+RISE/RUN
+		g.quad(track.at(s,l,h),track.at(s,r,h),track.at(s+1,r,k),track.at(s+1,l,k),Color("ffe574") if i%4==0 else Color("934626"))
+		for x in [l,r]:
+			g.quad(track.at(s,x),track.at(s,x,h),track.at(s+1,x,k),track.at(s+1,x),DARK if i%2 else STEEL)
+			var inner = lerpf(x,ramp.y,0.08)
+			g.quad(track.at(s,x,h+0.02),track.at(s,inner,h+0.02),track.at(s+1,inner,k+0.02),track.at(s+1,x,k+0.02),WHITE)
+	g.quad(track.at(lip,l),track.at(lip,r),track.at(lip,r,RISE+0.05),track.at(lip,l,RISE+0.05),DARK)
+	g.finish(track,190)
 
 func shore(i,side):
 	var t = track
 	var s = i*t.step
+	var end = (i+1)%t.points.size()*t.step
 	var edge = 10.74*side
+	var e = edge+side*width(s,side)
+	var f = edge+side*width(end,side)
+	if e!=edge or f!=edge:
+		var color = Color("cda874") if i%2 else Color("d7b27c")
+		t.g.quad(t.at(s,side*7.9,0.04),t.at(s,e,0.04),t.at(end,f,0.04),t.at(end,side*7.9,0.04),color)
+		if absf(e)>18 and i%5==0:
+			for dir in [-1,1]:
+				var p = t.at(s+2,side*15.6,0.09)
+				var q = t.at(s,side*15.6+dir*2.7,0.09)
+				var v = t.center(s+1.25)-t.center(s)
+				t.g.quad(p,q,q+v,p+v,Color("3b735e"))
 	var gap = false
 	for base in LANDINGS:
 		if absf(s-base)<8:
 			gap = true
 	if not gap:
 		var tint = Color("b89563") if i%2 else Color("d7b984")
-		t.band(i,edge,edge,-0.12,0.54,tint,t.Tiles.BRICK,1)
-		t.band(i,edge,edge+side*0.64,0.54,0.54,Color("d4bd91"))
+		t.g.tile(t.at(s,e,-0.12),t.at(s,e,0.54),t.at(end,f,0.54),t.at(end,f,-0.12),tint,t.Tiles.BRICK,0,1)
+		t.g.quad(t.at(s,e,0.54),t.at(s,e+side*0.64,0.54),t.at(end,f+side*0.64,0.54),t.at(end,f,0.54),Color("d4bd91"))
 	# Adjacent strips share their end profile, including the lap seam.
 	var a = bank(s,side)
 	var b = bank((i+1)%t.points.size()*t.step,side)
@@ -90,9 +154,10 @@ func shore(i,side):
 func bank(s,side):
 	var coast = 1.0-smoothstep(580,642,s)+smoothstep(track.length-69,track.length-14,s)
 	var h = 2.8+2.35*sin(s*0.036+side)+0.4*cos(s*0.21)
-	var a = track.at(s,side*16,0.1)
-	var b = track.at(s,side*23,h)
-	var c = track.at(s,side*32,-track.center(s).y-4.1)
+	var extra = width(s,side)
+	var a = track.at(s,side*(16+extra),0.1)
+	var b = track.at(s,side*(23+extra),h)
+	var c = track.at(s,side*(32+extra),-track.center(s).y-4.1)
 	if side<0:
 		a = a.lerp(track.at(s,-22,-0.30),coast)
 		b = b.lerp(track.at(s,-34,-1.55),coast)
@@ -101,7 +166,7 @@ func bank(s,side):
 		a = a.lerp(track.at(s,32,0.0),coast)
 		b = b.lerp(track.at(s,41,5.5),coast)
 		c = c.lerp(track.at(s,51,-4.1),coast)
-	return [track.at(s,side*10.74,-0.04),a,b,c]
+	return [track.at(s,side*(10.74+extra),-0.04),a,b,c]
 
 func build():
 	var sea = MeshInstance3D.new()
@@ -160,7 +225,7 @@ func build():
 		for side in [-1,1]:
 			if s<600:
 				continue
-			g.frame = track.pose(s,side*14)
+			g.frame = track.pose(s,side*(14+width(s,side)))
 			if i%30==0:
 				hedgehog(i)
 			else:
@@ -174,7 +239,7 @@ func build():
 	for i in 8:
 		var s = 685+i*149
 		var side = -1 if i%2 else 1
-		g.frame = track.pose(s,side*22,1).rotated_local(Vector3.UP,side*1.35)
+		g.frame = track.pose(s,side*(22+width(s,side)),1).rotated_local(Vector3.UP,side*1.35)
 		bunker()
 		var fort = g.finish(track,195)
 		if i%2:
@@ -189,12 +254,18 @@ func build():
 			g.tube(Vector3(0,2.5,0),0.15,0.11,5.1,DARK,6)
 			for j in 3:
 				g.box(Vector3(side*1.1,4.84-0.48*j,0),Vector3(2.2,0.48,0.12),WHITE if j==1 else Color("da4427"))
-		g.frame = Transform3D.IDENTITY
-		for i in 8:
-			var a = lip-8+i
-			var h = 0.07+i/8.0
-			g.quad(track.at(a,-10,h),track.at(a,10,h),track.at(a+1,10,h+0.125),track.at(a+1,-10,h+0.125),Color("ffe574") if i%3==1 else Color("875336"))
 		g.finish(track,200)
+	g.frame = Transform3D.IDENTITY
+	for ramp in ramps:
+		wedge(ramp)
+	for cut in cuts:
+		for j in range(-100,101,20):
+			var s = cut.x+j
+			g.frame = track.pose(s,cut.y*(11+width(s,cut.y)))
+			g.tube(Vector3(0,1.5,0),0.11,0.11,3.0,DARK,5)
+			g.box(Vector3(0,2.52,0),Vector3(0.94,1.06,0.16),Color("26d59e"))
+			g.box(Vector3(0,2.52,0),Vector3(0.58,0.28,0.19),WHITE)
+		g.finish(track,170)
 	g.frame = track.pose(0)
 	for side in [-1,1]:
 		g.box(Vector3(side*11,3.7,0),Vector3(0.6,7.6,0.6),DARK)

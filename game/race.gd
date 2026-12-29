@@ -518,7 +518,7 @@ func separate(a,b) -> bool:
 		var left = a if side>0 else b
 		var right = b if side>0 else a
 		# Transfer all remaining separation to the free side at a rail.
-		left.x = clampf(left.x-overlap_x*right.mass/(left.mass+right.mass),-left.rail,right.rail-size.x)
+		left.x = clampf(left.x-overlap_x*right.mass/(left.mass+right.mass),-left.boundary(track,left.distance,-1),right.boundary(track,right.distance,1)-size.x)
 		right.x = left.x+size.x
 		left.push = minf(left.push,-3.6/left.mass if impact else 0.0)
 		right.push = maxf(right.push,3.6/right.mass if impact else 0.0)
@@ -643,7 +643,7 @@ func view(dt: float,snap := false):
 		var vehicle_lift = maxf(0.0,r.model.vehicle.seat.y-0.12) if r.model.vehicle else 0.0
 		offset += intro*2.0
 		var heading = r.visual_angle()*back
-		var cam_x = clampf(r.x-heading*2.85,-9.6,9.6)
+		var cam_x = clampf(r.x-heading*2.85,-r.boundary(track,r.distance,-1)-0.18,r.boundary(track,r.distance,1)+0.18)
 		var aim = track.at(r.distance+back*6.0,r.x+heading*2.8,1.22 if split else 1.04)
 		var kart_pos = track.at(r.distance,r.x,1.08)
 		# Use the centreline chord for the chase direction at every lane

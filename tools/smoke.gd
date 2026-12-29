@@ -162,12 +162,29 @@ func beach_checks(race):
 	check(unit.p.y>14,"soldier approaches bunker")
 	beach.march(unit,clock+beach.until_wave(unit,clock)+0.1)
 	check(unit.p.y< -29,"next wave starts at landing craft")
-	for lip in beach.lips:
+	for ramp in beach.ramps:
 		var r = preload("res://racer.gd").new(0,true,null)
-		r.distance = lip
+		r.x = ramp.y
 		r.speed = 35
+		r.distance = ramp.x-6.5
+		r.air.step(r,1.0/60,race.track,false)
+		check(is_equal_approx(r.height,beach.RISE/2),"wedge follows the driving surface")
+		r.distance = ramp.x
 		r.air.step(r,1.0/60,race.track,true)
-		check(r.air.tricked,"crest supports trick")
+		check(r.air.tricked and r.height>beach.RISE,"jump clears wedge lip")
+		for i in 80:
+			r.distance += r.speed/60
+			r.air.step(r,1.0/60,race.track,false)
+		check(not r.air.airborne and r.vril==35,"wedge landing pays once")
+	for cut in beach.cuts:
+		var seconds = 0.0
+		for i in range(-65,65):
+			var s = cut.x+i
+			var x = 15*cut.y
+			check(beach.width(s,cut.y)>10,"open inside lane")
+			seconds += 1.0/(35*beach.advance_scale(s,x))
+		print("Beach inside lane at 35 m/s saves %.2f seconds over 130 m"%(130.0/35-seconds))
+		check(seconds<130.0/35-0.7,"inside cut saves time")
 
 func moving_target_checks(race):
 	var targets = race.pickups.filter(func(box): return box.has("phase"))

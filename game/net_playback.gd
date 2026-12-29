@@ -77,7 +77,8 @@ func present(race,pair,dt):
 		if teleported:
 			pose = end.p if t>=1 else start.p
 		elif ahead>0:
-			pose.x += end.speed*cos(end.p.z)*ahead*dt
+			var scale_s = race.track.beach.advance_scale(end.p.x,end.p.y) if race.track.get("beach") else 1.0
+			pose.x += end.speed*cos(end.p.z)*ahead*dt*scale_s
 			var rate = (end.p.y-start.p.y)/maxi(1,b.tick-a.tick)
 			pose.y += clampf(rate,-0.55,0.55)*minf(ahead,3.0)
 		# Carry only the visual residual after extrapolation, never feed it
@@ -94,7 +95,7 @@ func present(race,pair,dt):
 			if residual.length_squared()>64:
 				residual = Vector3.ZERO
 		pose += residual
-		pose.y = clampf(pose.y,-r.rail,r.rail)
+		pose.y = clampf(pose.y,-r.boundary(race.track,pose.x,-1),r.boundary(race.track,pose.x,1))
 		var velocity = pose-old.drawn if old!=null else Vector3.ZERO
 		previous[i] = {"tick":b.tick,"ahead":ahead>0.01,"drawn":pose,"velocity":velocity,"residual":residual}
 		r.distance = pose.x

@@ -73,7 +73,7 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 
 **Shopping Mall** threads three floors over 2.12 km. Follow the mint escalator arrows uphill, dodge the opposing pink belt and tap Space on the way up a jump to trick. The first ramp spans the racing line, the last two leave a flat lane. All LAN players need the mall update to select it.
 
-**Beach** is a 2.13 km coastal circuit. Six landing craft send staggered groups of five across the shore road toward the bunkers. The upper route has two marked jumps, a pair of switchbacks and a downhill run to the finish. Everyone in the LAN lobby needs Beach to select it.
+**Beach** is a 2.13 km coastal circuit. Six landing craft send staggered groups of five across the shore road toward the bunkers. Six wedge ramps include two full-width jumps. Follow the green flags through the inside of the right switchback and then the left to shorten the route. Each shortcut has a jump of its own. Everyone in the LAN lobby needs Beach to select it.
 
 * **Grand Prix** runs the six-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945 to Shopping Mall to Beach. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.

@@ -257,7 +257,7 @@ func build_road():
 			if not ocean and id < PRISON and not bridges.has(i):
 				band(i,side*10.72,side*20,-0.07,-1.45,palette[2],Tiles.GRASS)
 				band(i,side*20,side*30,-1.45,low-points[i].y-4.1,palette[2].darkened(0.04),Tiles.GRASS)
-			if i%4 == 0 and absf(bend(s)) > (0.013 if id==HYPERBOREA else 0.019) and bend(s)*side < 0:
+			if (not beach or beach.width(s,side)==0) and i%4 == 0 and absf(bend(s)) > (0.013 if id==HYPERBOREA else 0.019) and bend(s)*side < 0:
 				g.frame = pose(s,side*(10.3 if id==PRISON else 10.8),1.24)
 				g.box(Vector3.ZERO,Vector3(1.45,1.27,0.14),NAVY)
 				for k in [-1,1]:
