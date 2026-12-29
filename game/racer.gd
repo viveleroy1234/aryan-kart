@@ -181,9 +181,6 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 		speed = move_toward(speed,max_speed*cmd.gas,dt*acceleration*(28-11*clampf(speed/limit,0,1)))
 	else:
 		speed = move_toward(speed,0,dt*11.5)
-	var curvature = track.bend(distance+speed*0.15,10.0)
-	# Track-relative heading. Steering offsets the outward pull of bends.
-	# Damping lets go of the wheel smoothly after a keyboard tap.
 	var turn = steer*1.63
 	if slide != 0:
 		# A committed slide always arcs into the locked direction.
@@ -196,16 +193,39 @@ func drive(dt: float,cmd: Dictionary,track,assist: bool,limit: float):
 	turn *= handling*(0.70 if air.airborne and slide==0 else 1.0)
 	if speed < 0:
 		turn = -turn
-	var centrifugal = curvature*speed*(0.84 if assist else 1.0)
-	var extra = boundary(track,distance,signf(x))-rail
-	if assist and absf(x)>5.1+extra and x*steer>=-0.01:
-		turn -= signf(x)*(absf(x)-5.1-extra)*0.054
-	angle += (turn-centrifugal-angle*(3.1 if assist else 2.65))*dt*1.35
-	angle = clampf(angle,-0.69,0.69)
-	if spin > 0:
+	var scale_s = track.beach.advance_scale(distance,x) if track.get("beach") else 1.0
+	if assist:
+		var curvature = track.bend(distance+speed*0.15,10.0)
+		var extra = boundary(track,distance,signf(x))-rail
+		if absf(x)>5.1+extra and x*steer>=-0.01:
+			turn -= signf(x)*(absf(x)-5.1-extra)*0.054
+		angle = clampf(angle+(turn-curvature*speed*0.84-angle*3.1)*dt*1.35,-0.69,0.69)
+		if spin>0:
+			angle = 0
+		x += absf(speed)*sin(angle)*dt
+		distance += speed*cos(angle)*dt*scale_s
+		return
+
+	# Manual heading is relative to the moving road frame. Subtract the
+	# rotation traversed this tick, without pulling the nose toward the lane.
+	if cmd.steer==0 and slide==0:
+		turn = 0
+	var yaw = turn*dt*minf(1.0,absf(speed)/9.0)
+	var travel = speed*dt
+	if spin>0:
 		angle = 0
-	x += absf(speed)*sin(angle)*dt
-	distance += speed*cos(angle)*dt*(track.beach.advance_scale(distance,x) if track.get("beach") else 1.0)
+		distance += travel*scale_s
+		return
+	var along = travel*cos(angle+yaw*0.5)*scale_s
+	var road_yaw = 0.0
+	if absf(along)>0.0001:
+		var curvature = track.bend(distance+along*0.5,absf(along))
+		road_yaw = asin(clampf(curvature*along,-1,1))
+	var next = clampf(angle+yaw-road_yaw,-0.69,0.69)
+	var mid = (angle+next)*0.5
+	x += travel*sin(mid)
+	distance += along
+	angle = next
 
 func autopilot(dt: float,track,limit: float,catchup: float,clock: float):
 	limit *= top_speed

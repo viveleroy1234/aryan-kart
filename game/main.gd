@@ -36,7 +36,7 @@ var mode := 0
 var course := Circuit.PRISON
 var speed_class := 1
 var laps := 3
-var assist := true
+var assist := false
 var paint = [0,1]
 var tour_round := 0
 var points = []
@@ -60,7 +60,8 @@ func _ready():
 	sound.futurismo = config.get_value("game","futurismo",true)
 	add_child(sound)
 	speed_class = config.get_value("game","speed",1)
-	assist = config.get_value("game","assist",true)
+	# Old saves wrote assist=true even when the player never chose it.
+	assist = config.get_value("game","steer_assist",false)
 	paint = config.get_value("game","colors",[0,1])
 	var saved_stock = config.get_value("game","stock",paint)
 	var choices = config.get_value("game","vehicles",[])
@@ -104,7 +105,7 @@ func save_settings():
 	config.set_value("game","audio",sound.enabled)
 	config.set_value("game","futurismo",sound.futurismo)
 	config.set_value("game","speed",speed_class)
-	config.set_value("game","assist",assist)
+	config.set_value("game","steer_assist",assist)
 	config.set_value("game","colors",paint)
 	config.set_value("game","stock",stock)
 	config.set_value("game","vehicles",vehicles)

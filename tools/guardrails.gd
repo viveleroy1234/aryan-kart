@@ -11,7 +11,36 @@ func check(value: bool, message: String):
 		failed = true
 		push_error(message)
 
+class Bend:
+	var pads = []
+	var mall
+	var beach
+	var curvature = 0.0
+	func bend(_s,span):
+		return sin(curvature*span)/span
+
+func manual_steering():
+	var road = Bend.new()
+	var cmd = {"gas":1.0,"brake":0.0,"steer":0.0,"look":false,"drift":false,"reset":false}
+	for side in [-1,1]:
+		var r = preload("res://racer.gd").new(0,true,null)
+		r.distance = 0
+		r.speed = 35
+		r.x = 0
+		road.curvature = side/60.0
+		for i in 55:
+			r.drive(DT,cmd,road,false,35)
+			r.update(DT,road,false)
+		print("Manual bend offset after 0.92s: ",r.x)
+		check(absf(r.angle+r.distance*road.curvature)<0.001,"neutral input preserves world heading")
+		check(r.x*side< -7.95,"throttle alone runs wide onto the shoulder")
+		for i in 15:
+			r.drive(DT,cmd,road,false,35)
+			r.update(DT,road,false)
+		check(r.touching_rail,"unsteered kart reaches outside rail")
+
 func run():
+	manual_steering()
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.sound.enabled = false
