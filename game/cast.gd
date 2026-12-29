@@ -27,7 +27,7 @@ static func portrait_view(parent,i,texture=null):
 	var camera = Camera3D.new()
 	vp.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.62 if i==6 else 2.12
+	camera.size = 2.34 if i==6 else 2.12
 	camera.position = Vector3(-0.74,2.1,-4)
 	camera.look_at(Vector3(0,1.99,0))
 	return vp
@@ -100,14 +100,63 @@ static func model(parent,i,standing=false,portrait_texture=null):
 const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643,0.601]
 const PORTRAIT = preload("res://portrait.gdshader")
 
+# Wrap the hairline from the forehead, over the ears and down to the nape.
+static func hair_cap(g,width,hair,afro):
+	var sides = 48 if afro else 40
+	var rings = 20 if afro else 12
+	var previous = []
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 731
+	for j in range(rings+1):
+		var row = []
+		var t = float(j)/rings
+		for k in sides:
+			var a = TAU*k/sides
+			var front = cos(a)
+			var limit = 1.48-0.67*front-0.12*absf(sin(2*a))
+			var angle = t*limit
+			var normal = Vector3(sin(a)*sin(angle),cos(angle),-front*sin(angle))
+			var pos = normal*Vector3(width,0.723,0.63)
+			if afro:
+				var volume = 1.0-smoothstep(0.73,1.0,t)*lerpf(0.65,1.0,smoothstep(0.0,0.8,front))
+				var rough = rng.randf_range(-0.038,0.038)+0.022*sin(13*a+j*1.7)
+				pos += normal*(0.022+volume*(0.267+rough*smoothstep(0.0,0.3,t)))
+				pos.x *= 1.0+0.22*(1.0-t)
+				pos.y += 0.045*(1.0-t*t)
+				pos.z += 0.1*(1.0-t)
+			else:
+				pos += normal*(0.028+0.016*(1.0-t))
+				pos.z += 0.035*(1.0-t)
+				pos = pos.rotated(Vector3.UP,0.13*(1.0-t))
+			row.append(pos+Vector3.UP*1.989)
+		if j>0:
+			for k in sides:
+				var p = row[k]
+				var shade = clampf((p.y-2.0)*0.072+p.x*0.025,0.0,0.1)
+				if afro:
+					shade += rng.randf_range(-0.044,0.051)
+				else:
+					# Narrow comb lines follow the crown from front to back.
+					var comb = TAU*(k-0.5)/sides
+					shade += 0.028*cos(comb*18)+0.055*pow(maxf(0,cos(comb*12)),4)
+				if afro:
+					g.tri(previous[k-1],previous[k],p,hair.lightened(shade))
+					g.tri(previous[k-1],p,row[k-1],hair.lightened(shade+rng.randf_range(-0.03,0.03)))
+				else:
+					g.quad(previous[k-1],previous[k],p,row[k-1],hair.lightened(shade))
+				if j==rings:
+					var center = Vector3.UP*1.989
+					g.quad(row[k-1],p,p.lerp(center,0.34),row[k-1].lerp(center,0.34),hair)
+		previous = row
+
 static func head(g,i,skin):
 	var hair = Color(HAIR[i])
 	var width = WIDTH[i]
 	for s in [-1,1]:
 		g.ball(Vector3(s*width,1.928,0),Vector3(0.112,0.169,0.115),skin)
-		if i not in [2,6]:
+		if i not in [2,6,12]:
 			g.ball(Vector3(s*(width-0.058),2.231,0.074),Vector3(0.111,0.255,0.303),hair)
-	if i not in [2,6]:
+	if i not in [2,6,12]:
 		g.ball(Vector3(0,2.175,0.147),Vector3(width+0.035,0.592,0.557),hair,16,10)
 	match i:
 		0,4:
@@ -138,26 +187,19 @@ static func head(g,i,skin):
 				g.ball(Vector3(s*0.218,1.432,-0.32),Vector3(0.353,0.369,0.33),hair)
 			g.ball(Vector3(0,1.307,-0.413),Vector3(0.329,0.32,0.291),hair)
 		6:
-			g.ball(Vector3(0,2.38,0.27),Vector3(0.94,0.87,0.77),hair,18,12)
-			for j in 24:
-				var p = Vector2.from_angle(TAU*j/24)
-				var tuft = 0.18+0.023*sin(j*4.3)
-				g.ball(Vector3(0.8*p.x,2.39+0.73*p.y,0.18),Vector3(tuft,tuft,0.36),hair.lightened(0.016*(j%3)),8,5)
-			g.ball(Vector3(0,2.39,-0.045),Vector3(0.715,0.432,0.44),skin,18,10)
+			hair_cap(g,width,hair,true)
 		7:
 			g.ball(Vector3(0,2.46,0),Vector3(0.592,0.297,0.51),hair,16,8)
 		12:
-			g.ball(Vector3(0,2.54,0.04),Vector3(0.61,0.29,0.54),hair,16,8)
-			for j in 5:
-				g.ball(Vector3(-0.36+j*0.18,2.576,0),Vector3(0.128,0.23,0.518),hair.lightened(j%2*0.045),9,6)
-			var lens = Vector3(0.21,2.104,-0.62)
-			var tilt = Basis(Vector3.UP,-0.32)
+			hair_cap(g,width,hair,false)
+			var lens = Vector3(-0.21,2.104,-0.62)
+			var tilt = Basis(Vector3.UP,0.32)
 			for j in 24:
 				var angle = TAU*j/24
 				var rim = tilt*Basis(Vector3.BACK,angle)
 				g.box(lens+rim.x*0.176,Vector3(0.035,0.054,0.034),WHITE if j in [7,8] else GOLD,rim)
 			for j in 14:
-				var link = Vector3(0.38+0.055*sin(j*0.31),2.02-j*0.06,-0.562+j*0.012)
+				var link = Vector3(-0.38-0.055*sin(j*0.31),2.02-j*0.06,-0.562+j*0.012)
 				g.ball(link,Vector3(0.016,0.036,0.016),GOLD,6,4)
 		8,10:
 			g.ball(Vector3(0,2.496,0),Vector3(0.633,0.29,0.49),hair,16,8)
