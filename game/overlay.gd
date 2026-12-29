@@ -457,9 +457,12 @@ func hud(i):
 		arcade(suffix,182 if r.place==10 else (95 if split else 116),bottom-35,36 if split else 44,color,0,0.1)
 		if r.item:
 			var key = "LB/LT" if game.controls.pad(i)>=0 else ("E" if i==0 else "CTRL")
-			bevel(253,y+18,66,59,Color("1c2474"))
-			item_icon(r.item,260,y+22)
-			arcade(game.admin.display(r.item),333,y+45,21,GOLD)
+			var icon = r.item
+			if race.track.id==Circuit.MONTANA:
+				icon = Circuit.Montana.ITEMS.get(icon,icon)
+			bevel(253,y+18,66,59,Color("79bdd6") if icon=="SQUIRREL" else Color("1c2474"))
+			item_icon(icon,260,y+22)
+			arcade(game.admin.display(icon),333,y+45,21,GOLD)
 			if not mobile:
 				arcade(key,333,y+71,19,WHITE)
 	else:
@@ -538,6 +541,9 @@ const ITEM_TEXTURES = {
 }
 
 func item_icon(name,x,y):
+	if name=="SQUIRREL":
+		draw_texture_rect(preload("res://squirrel.png"),Rect2(x+8,y,36,52),false)
+		return
 	if name=="MONSTER":
 		draw_texture_rect(preload("res://boost_can.png"),Rect2(x+14,y+2,24,48),false)
 		return
@@ -546,6 +552,7 @@ func item_icon(name,x,y):
 		return
 	var icon = name
 	var rows = {
+		"PACKAGE BOMB":["....aaaaa....","...aatttaa...","..aattwttaa..",".ayyyyyyyyya.",".ttttaytttth.",".twwwaytrrth.",".twhwaytrrth.",".twwwaytttth.",".ttttaytttth.",".ttttaytttth.",".hhhhhhhhhhh."],
 		"EVIL EYE":["....bbbbb....","..bbdddddbb..",".bddwwwwwddb.",".bdwwcccwwdb.","bdwwcckccwwdb","bdwccwkkccwdb","bdwcckkkccwdb","bdwwcckccwwdb",".bdwwcccwwdb.",".bddwwwwwddb.","..bbdddddbb..","....bbbbb...."],
 		"PANZERFAUST":[".........aa..","........ayyaa",".......ayyaaa","......kaaaaah","......akaaah.","......aakah..",".....akhaa...","....ahh......","...ahh.......","..ahh........",".ahh.........",".hh.........."],
 		"FLAMETHROWER":[".......r.....","......ro.....","...r..roy..r.","...orroyy.ro.","..royoyyooyo.",".royyyyyyyor.",".oyyywyyyyor.",".oyywwywyyo.",".roywwwwyo..","..roywwyo...","...royyo....","....rrr....."],

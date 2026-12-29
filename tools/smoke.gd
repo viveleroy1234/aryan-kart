@@ -272,17 +272,22 @@ func run() -> void:
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
 	game.cursor = 2
-	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.BEACH,game.Circuit.PRISON]:
+	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.BEACH,game.Circuit.MONTANA,game.Circuit.PRISON]:
 		game.adjust(1)
 		check(game.course==expected,"track selection excludes archived routes")
 	game.adjust(-1)
-	check(game.course==game.Circuit.BEACH,"reverse track wrap")
+	check(game.course==game.Circuit.MONTANA,"reverse track wrap")
 	for i in game.Circuit.ACTIVE:
 		game.course = i
 		game.change_track()
 		game.mode = 0
 		game.laps = 1
 		game.begin(false)
+		if i==game.Circuit.MONTANA:
+			check(game.race.pickups.size()>game.track.boxes.size(),"Montana has robot obstacles")
+			var parcel = game.race.weapon_model(false,false)
+			check(parcel.get_aabb().size.y>1.0,"Montana mine uses parcel model")
+			parcel.queue_free()
 		if i==game.Circuit.BEACH:
 			beach_checks(game.race)
 		if i==game.Circuit.FIUME:

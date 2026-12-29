@@ -108,6 +108,8 @@ func make_targets():
 		move_target(pickups.back())
 
 func target_model(i):
+	if track.id==track.MONTANA:
+		return track.Montana.robot(i)
 	if track.mall:
 		# Duplicate the promenade rig, sharing its meshes and clothing.
 		return track.mall.walkers[i%track.mall.walkers.size()].pivot.duplicate()
@@ -137,6 +139,8 @@ func move_target(target):
 	var offset = 8.0*sin(clock*target.rate+target.phase)
 	target.p.y = offset
 	target.node.position = target.origin+target.right*offset
+	if track.id==track.MONTANA:
+		target.node.position.y += 0.13*sin(clock*4+target.phase)
 	if track.mall or track.mammoth_mesh:
 		var direction = cos(clock*target.rate+target.phase)
 		var heading = -1.53*clampf(direction*5,-1,1)
@@ -167,7 +171,7 @@ func set_pickup_visible(box,show_box):
 		var size = 0.88+0.19*sin(3*angle+box.phase)+0.15*cos(7*angle)
 		var edge = track.at(box.p.x+sin(angle)*size*1.35,box.p.y+cos(angle)*size,0.065)
 		if i:
-			g.tri(center,last,edge,Color("ff1712"))
+			g.tri(center,last,edge,Color("31cce5") if track.id==track.MONTANA else Color("ff1712"))
 		last = edge
 	box.mark = g.finish(self,110)
 
@@ -376,6 +380,8 @@ func weapon_model(rocket,homing,area=0):
 			g.tube(Vector3(0,0,side*0.35),0.38,0.38,0.04,Color("55cbfc"),14,Kart.PIPE)
 			g.tube(Vector3(0,0,side*0.39),0.21,0.21,0.06,Color("10162c"),12,Kart.PIPE)
 			g.ball(Vector3(-0.09,0.12,side*0.43),Vector3.ONE*0.07,Kart.WHITE)
+	elif track.id==track.MONTANA:
+		track.Montana.parcel(g)
 	else:
 		g.tube(Vector3.ZERO,0.84,0.49,0.72,Color("e92c5a"))
 		g.tube(Vector3(0,0.08,0),0.72,0.63,0.15,Color("ffe730"))

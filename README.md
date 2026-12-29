@@ -85,7 +85,9 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 
 **Beach** is a 2.13 km coastal circuit. Six landing craft send staggered groups of five across the shore road toward the bunkers. Six wedge ramps include two full-width jumps. Follow the green flags through the inside of the right switchback and then the left to shorten the route. Each shortcut has a jump of its own. Everyone in the LAN lobby needs Beach to select it.
 
-* **Grand Prix** runs the six-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945 to Shopping Mall to Beach. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
+**Montana** winds through pine forest and crosses a creek twice. Look for the cabin, bulldozer and animal spectators. Watch for robots carrying signs on the road. Only here, Squirrel gives the Chocolate Super Boost and Package Bomb works like a Mine. Everyone in the lobby needs the course to select it.
+
+* **Grand Prix** runs the seven-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945 to Shopping Mall to Beach to Montana. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist defaults to off. Release steering to hold your heading through a bend until you steer or hit the rail. Turn assist on in race setup for automatic alignment and edge correction. The thirteen stock characters and custom drivers use the handling of their selected vehicle.
 * At speed, tap Space to hop over rough ground. Small hops and drift hops cannot trick. Tap Space at a ramp lip or in the air during a large jump for a spin trick worth 35 Vril on landing. Ground slowdown resumes on touchdown. Drifts no longer charge Vril.
