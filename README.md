@@ -31,6 +31,10 @@ On the **Drivers** page highlight a stock driver. Press **F / RB** to adjust the
 
 The Windows build writes `powerups.json` beside the executable. Running from Godot writes `game/powerups.json`. Keep the game in a writable folder. Names apply to this installation and leave power-up behavior and network IDs unchanged.
 
+## Browser play and mobile controls
+
+See [Browser Party](web/PLAY.md) for Wi-Fi hosting, player names, touch controls and rematches. Browser rooms support up to ten racers and are separate from native LAN rooms.
+
 ## LAN party
 
 1. Launch the same build on each PC on a trusted local network. Open **LAN party** or press **L** at the main menu. Hosts and guests can use **Pick driver** and **Kart** in the lobby. If already ready, cancel ready before changing either selection.

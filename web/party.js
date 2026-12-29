@@ -3,7 +3,7 @@
 // take the unordered, zero-retry path, with relay fallback during negotiation.
 (() => {
   const links = new Map(), queue = [], latest = new Map();
-  let ws, serial = 0, host = 0, me = 0, retry = 500;
+  let ws, host = 0, me = 0, retry = 500;
   function command(op, target, value) {
     if (ws?.readyState === 1) ws.send(JSON.stringify([op, target, value]));
   }
@@ -19,9 +19,9 @@
   function packet(id, bytes, fast) {
     if (!links.has(id) || !bytes.length || bytes.length > (host ? 160000 : 18000)) return;
     if (fast && (bytes.length > 1600 || bytes[0] !== (host ? 2 : 1))) return;
-    // Keep only the newest frame per render stall. Drive packets carry
-    // redundant samples but preserve them for recovery by the host.
-    if (fast && host) {
+    // The host and guests both discard stale packets after a render stall.
+    // Each drive message carries a rolling five-sample window.
+    if (fast) {
       if (bytes.length < 9) return;
       const seq = new DataView(bytes.buffer, bytes.byteOffset).getUint32(5,true);
       if ((latest.get(id)?.seq ?? -1) >= seq) return;

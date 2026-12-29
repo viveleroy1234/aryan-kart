@@ -607,7 +607,7 @@ func lobby():
 		label("Left / right to change",674,644,16,PALE)
 	else:
 		var ids = lan.grid if lan.net else lan.peers.keys()
-		label("LOBBY  %d/10"%ids.size() if lan.net else "AVAILABLE  %d"%ids.size(),654,499,20,GOLD)
+		label("LOBBY  %d/%d"%[ids.size(),lan.room_limit()] if lan.net else "PLAYERS  %d"%ids.size(),654,499,20,GOLD)
 		if lan.net:
 			label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],1252,499,17,WHITE,1)
 		for n in mini(ids.size(),10):
@@ -638,6 +638,6 @@ func lobby():
 			label("Invite a driver here to host a race.",657,630,18,PALE)
 	label(lan.message.left(43),63,641,18,CYAN)
 	if lan.web:
-		footer("INVITE A DRIVER TO HOST","")
+		footer(("CHOOSE TRACK AND LAPS" if lan.host else "READY UP TO RACE") if lan.joined else "INVITE A DRIVER TO HOST","")
 	else:
 		footer("ENTER / A  SELECT     ESC / B  LEAVE","LAN SPRINT   /   E OR X  USE ITEM")

@@ -212,8 +212,14 @@ func begin_host():
 		net.peer_disconnected.connect(disconnected)
 	return true
 
+func room_limit():
+	for member in members.values():
+		if member.get("capacity",8)!=MAX_PLAYERS:
+			return 8
+	return MAX_PLAYERS
+
 func invite(id):
-	if members.size()>=MAX_PLAYERS:
+	if members.size()>=room_limit():
 		message = "Lobby full"
 		return
 	if not peers.has(id) or (not host and not begin_host()):
@@ -407,7 +413,7 @@ func handle(id,p):
 		return
 	if host:
 		if not members.has(id):
-			if playing or members.size()>=MAX_PLAYERS or p.size()!=3 or p[0]!="join" or not p[2] is Dictionary:
+			if playing or members.size()>=room_limit() or p.size()!=3 or p[0]!="join" or not p[2] is Dictionary:
 				return
 			var key = p[2].get("tag")
 			if web and key!=str(id):
@@ -415,7 +421,7 @@ func handle(id,p):
 			if not key is String or not sent.has(key) or sent[key].key!=p[1] or sent[key].until<game.t:
 				return
 			var profile = decode_avatar(p[2])
-			if not profile:
+			if not profile or (members.size()>=8 and p[2].get("capacity",8)!=MAX_PLAYERS):
 				return
 			if game.course==game.Circuit.BEACH and p[2].get("beach")!=1:
 				game.course = game.Circuit.PRISON
@@ -600,7 +606,7 @@ func rows():
 		list.append(["Waiting for host","","wait"])
 	elif joined:
 		list.append(["Cancel ready" if ready_flags.get(self_id,false) else "Ready","","ready"])
-	if not net or host:
+	if not net or (host and grid.size()<room_limit()):
 		for id in peers:
 			if peers[id].free and not invites.has(id):
 				list.append([("Resend " if sent.has(id) else "Invite ")+peers[id].name,id,"invite"])
@@ -701,6 +707,8 @@ func action(cmd):
 				message = "Waiting for ready players"
 			else:
 				sent.clear()
+				if web:
+					web.command("lock",0,"")
 				round_id += 1
 				broadcast(["start",round_id,game.Race.SPEED[game.speed_class],game.assist])
 				if not web:

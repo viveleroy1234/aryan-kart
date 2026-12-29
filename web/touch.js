@@ -53,7 +53,7 @@
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
         down.set(e.pointerId,b); b.classList.add("on");
-        if (key==="kpause" && online && !confirm("Leave this race and return to the lobby screen?")) return;
+        if (key==="kpause" && online && !confirm("Exit this race? If you host, everyone returns to the lobby.")) return;
         if (key==="name") {
           const value = prompt("Player name (up to 12 letters or numbers)",nickname);
           if (value) {

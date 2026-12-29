@@ -85,6 +85,10 @@ def control(p, msg):
         p.paint = msg[2] if type(msg[2]) is int and 0 <= msg[2] < 8 else 0
         p.busy = bool(msg[3])
         directory()
+    elif op == "lock":
+        for pair in list(invites):
+            if pair[0] == pid:
+                del invites[pair]
     elif op == "leave":
         leave(pid)
         p.busy = False
@@ -175,8 +179,19 @@ def app(folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bind", default="127.0.0.1")
+    parser.add_argument("--bind", default="127.0.0.1", help="Local IP address or wifi for private IPv4 addresses")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--root", type=Path, default=ROOT.parent / "build" / "web")
     args = parser.parse_args()
-    web.run_app(app(args.root), host=args.bind, port=args.port)
+    if not (args.root / "index.html").is_file():
+        parser.error("Web export missing. Build the Web preset or specify --root.")
+    hosts = [args.bind]
+    if args.bind == "wifi":
+        import ipaddress
+        import socket
+        networks = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+        hosts = ["127.0.0.1"] + sorted({
+            ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
+            if any(ipaddress.ip_address(ip) in subnet for subnet in networks)
+        })
+    web.run_app(app(args.root), host=hosts, port=args.port)
