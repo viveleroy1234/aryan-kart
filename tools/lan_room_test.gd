@@ -1,12 +1,12 @@
 extends SceneTree
 
-# Full-room loopback test. Use eight independent ENet peers over IPv4 loopback
-# without loading eight copies of the scenery or advertising a public lobby.
+# Full-room loopback test. Use ten independent ENet peers over IPv4 loopback
+# without loading ten copies of the scenery or advertising a public lobby.
 const Fixture = preload("res://../tools/net_bench.gd").Fixture
 const Racer = preload("res://racer.gd")
 const Kart = preload("res://kart.gd")
 const STEP = 1.0/60
-const COUNT = 8
+const COUNT = 10
 
 class Peer:
 	extends "res://lan.gd"

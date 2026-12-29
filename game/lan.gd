@@ -9,7 +9,7 @@ const FIUME_REVISION = 2
 # Keep discovery independent of cosmetic releases. Older games require their exact tag.
 const VERSIONS = ["AKLAN10-11","AKLAN9-11","AKLAN8-11","AKLAN7-11","AKLAN6-11","AKLAN5-11"]
 const Motion = preload("res://lan_motion.gd")
-const MAX_PLAYERS = 8
+const MAX_PLAYERS = 10
 const EMPTY = {"gas":0.0,"brake":0.0,"steer":0.0,"drift":false,"jump":false,"look":false,"reset":false,"fire":false}
 var game
 var socket = PacketPeerUDP.new()
@@ -21,6 +21,7 @@ var sent = {}
 var net: ENetMultiplayerPeer
 var host := false
 var joined := false
+var waiting_host := false
 var playing := false
 var join_key = ""
 var self_id := 1
@@ -196,6 +197,9 @@ func begin_host():
 	return true
 
 func invite(id):
+	if members.size()>=MAX_PLAYERS:
+		message = "Lobby full"
+		return
 	if not peers.has(id) or (not host and not begin_host()):
 		return
 	var peer = peers[id]
@@ -262,6 +266,7 @@ func leave(reason := ""):
 	net = null
 	host = false
 	joined = false
+	waiting_host = false
 	deadline = 0
 	members.clear()
 	inputs.clear()
@@ -350,7 +355,7 @@ func handle(id,p):
 		return
 	if host:
 		if not members.has(id):
-			if playing or p.size()!=3 or p[0]!="join" or not p[2] is Dictionary:
+			if playing or members.size()>=MAX_PLAYERS or p.size()!=3 or p[0]!="join" or not p[2] is Dictionary:
 				return
 			var key = p[2].get("tag")
 			if not key is String or not sent.has(key) or sent[key].key!=p[1] or sent[key].until<game.t:
@@ -436,8 +441,10 @@ func handle(id,p):
 				game.race.assist = p[3]
 				send(1,["loaded",round_id])
 		"return":
+			waiting_host = false
 			if playing:
 				end_local()
+			message = "Choose your kart and ready up"
 
 func sample_stats():
 	var now = Time.get_ticks_msec()
@@ -499,7 +506,7 @@ func poll():
 						latest = packet
 				else:
 					motion.receive(self,id,packet)
-		elif packet.size()<=130000:
+		elif packet.size()<=160000:
 			handle(id,JSON.parse_string(packet.get_string_from_utf8()))
 			if not net:
 				break
@@ -517,13 +524,15 @@ func rows():
 		list.append(["Start race","","start"])
 		list.append(["Track",game.Circuit.NAMES[game.course],"track"])
 		list.append(["Laps",str(game.laps),"laps"])
+	elif waiting_host:
+		list.append(["Waiting for host","","wait"])
 	elif joined:
 		list.append(["Cancel ready" if ready_flags.get(self_id,false) else "Ready","","ready"])
 	if not net or host:
 		for id in peers:
 			if peers[id].free and not invites.has(id):
 				list.append([("Resend " if sent.has(id) else "Invite ")+peers[id].name,id,"invite"])
-	if not net or joined:
+	if not net or (joined and not waiting_host):
 		list.append(["Pick driver","","pick"])
 		list.append(["Kart",game.admin.vehicle_name(game.vehicles[0]),"kart"])
 	list.append(["Sound","On" if game.sound.enabled else "Off","sound"])
@@ -591,6 +600,9 @@ func action(cmd):
 			game.course = tracks[wrapi(tracks.find(game.course)+delta,0,tracks.size())]
 		else:
 			game.laps = wrapi(game.laps+delta,1,6)
+		for id in members:
+			ready_flags[id] = id==1
+		message = "Track or laps changed - ready up again"
 		sync_room()
 		return
 	if cmd not in ["accept","pause"]:
@@ -635,7 +647,7 @@ func start_local():
 	game.mode = 3
 	game.controls.single_to_p2 = false
 	game.begin(false)
-	deadline = game.t+12
+	deadline = game.t+30
 
 var portrait_changed = false
 
@@ -656,6 +668,14 @@ func end_local():
 		update_choice(true)
 
 func return_lobby():
+	if not host:
+		# The reliable finish has already arrived. Stay connected while the
+		# host is viewing results, without accidentally leaving the room.
+		end_local()
+		ready_flags[self_id] = false
+		message = "Waiting for host to choose the next race"
+		waiting_host = true
+		return
 	broadcast(["return"])
 	# A departing guest may have been the lobby's preview driver.
 	refresh_grid()

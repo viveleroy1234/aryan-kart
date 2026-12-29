@@ -235,7 +235,7 @@ func rows() -> Array:
 			return [["Resume"],["Restart race"],["How to play"],["Sound", "On" if sound.enabled else "Off"],["Main menu"]]
 		"results":
 			if lan.playing:
-				return [["Return to lobby"]] if lan.host else [["Leave lobby"]]
+				return [["Return to lobby"]]
 			return [["Next race" if mode==1 and tour_round<Circuit.ACTIVE.size()-1 else "Race again"],["Race setup"],["Main menu"]]
 	return []
 
@@ -380,6 +380,15 @@ func _input(event):
 			sound.pause_race()
 		return
 	if event is InputEventMouse:
+		if state=="results" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			for i in rows().size():
+				if Rect2(44+i*405,610,389,45).has_point(event.position) and t-results_time>=0.6:
+					cursor = i
+					if lan.playing:
+						lan.return_lobby()
+					else:
+						menu_action("accept")
+					return
 		if state=="creator":
 			creator.pointer(event)
 		elif state=="select" and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
@@ -419,7 +428,7 @@ func _input(event):
 		if state=="results" and t-results_time<0.6:
 			return
 		if (state=="results" and action in ["accept","back","pause"]) or action=="pause" or (event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE):
-			if lan.host:
+			if state=="results" or lan.host:
 				lan.return_lobby()
 			else:
 				lan.leave("Left race")

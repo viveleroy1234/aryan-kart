@@ -332,11 +332,12 @@ func results():
 	if gp:
 		info = "Race %d of %d   /   %s Cup"%[game.tour_round+1,Circuit.ACTIVE.size(),Circuit.CUP]
 	label(info,890,67,16,PALE,0.5,0,true)
-	bevel(34,164,472,mini(game.standings.size(),8)*48+20,Color("091329e8"))
-	for i in mini(game.standings.size(),8):
+	var step = 40 if game.standings.size()>8 else 48
+	bevel(34,164,472,game.standings.size()*step+20,Color("091329e8"))
+	for i in game.standings.size():
 		var r = game.standings[i]
-		var y = 174+i*48
-		bevel(44,y,452,41,Color("bc371b") if i==0 else Color("233aa0"))
+		var y = 174+i*step
+		bevel(44,y,452,step-5,Color("bc371b") if i==0 else Color("233aa0"))
 		label("%02d"%(i+1),63,y+28,21,GOLD if i==0 else WHITE,0,0.15)
 		slash(113,y+7,11,27,Kart.PAINT[r.model.car_id],6)
 		label(game.display_name(r),136,y+27,18 if game.lan.playing else 20)
@@ -358,7 +359,7 @@ func results():
 		bevel(left,610,389,45,Color("d82c16") if i==game.cursor else Color("233aa0"))
 		label(game.rows()[i][0],left+194,641,21,GOLD if game.cursor==i else WHITE,0.5)
 	if game.lan.playing:
-		footer("ENTER / A  SELECT","ESC  RETURN TO LOBBY" if game.lan.host else "ESC  LEAVE LOBBY")
+		footer("ENTER / A  RETURN TO LOBBY","HOST CHOOSES THE NEXT TRACK")
 	else:
 		footer("ENTER   /   A     Select","ESC   /   B     Main menu")
 
@@ -598,15 +599,15 @@ func lobby():
 		label("Left / right to change",674,644,16,PALE)
 	else:
 		var ids = lan.grid if lan.net else lan.peers.keys()
-		label("LOBBY  %d/8"%ids.size() if lan.net else "NEARBY  %d"%ids.size(),654,499,20,GOLD)
+		label("LOBBY  %d/10"%ids.size() if lan.net else "NEARBY  %d"%ids.size(),654,499,20,GOLD)
 		if lan.net:
 			label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],1252,499,17,WHITE,1)
-		for n in mini(ids.size(),8):
+		for n in mini(ids.size(),10):
 			var id = ids[n]
-			var x = 650+(n/4)*310
-			var y = 510+(n%4)*39
+			var x = 650+(n/5)*310
+			var y = 507+(n%5)*33
 			var member = lan.members[id] if lan.net else lan.peers[id]
-			rect(x,y,301,36,Color("24335d"))
+			rect(x,y,301,32,Color("24335d"))
 			var status = ""
 			if lan.net:
 				var profile = member.profile
@@ -617,7 +618,7 @@ func lobby():
 				else:
 					draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[profile.kart_color])
 				status = "HOST" if id==1 else ("READY" if lan.ready_flags.get(id,false) else "WAIT")
-				label(game.admin.vehicle_name(member.vehicle),x+38,y+31,13,PALE)
+				label(game.admin.vehicle_name(member.vehicle),x+38,y+29,13,PALE)
 			else:
 				status = "FREE" if member.free else "BUSY"
 				draw_circle(Vector2(x+17,y+18),11,Kart.PAINT[member.paint])
