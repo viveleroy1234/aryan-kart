@@ -6,6 +6,7 @@ const Prison = preload("res://prison.gd")
 const Fiume = preload("res://fiume.gd")
 const Hyperborea = preload("res://hyperborea.gd")
 const Beach = preload("res://beach.gd")
+const Casino = preload("res://casino.gd")
 const Mall = preload("res://mall.gd")
 const Warsaw = preload("res://warsaw.gd")
 const Montana = preload("res://montana.gd")
@@ -15,7 +16,7 @@ var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall","Beach","Montana"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall","Beach","Montana","Casino"]
 const PRISON = 16
 const FIUME = 17
 const HYPERBOREA = 18
@@ -23,11 +24,12 @@ const WARSAW = 19
 const MALL = 20
 const BEACH = 21
 const MONTANA = 22
+const CASINO = 23
 # Preserve the original wire IDs and record keys even when courses are archived.
-const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA]
+const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA,CASINO]
 const CUP = "Aurora"
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall","beach","montana"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall","beach","montana","casino"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -52,7 +54,8 @@ const PALETTE = [
 	["41444d","ada59a","776e65","443e36","716b67","484547","d57b32"],
 	["53b3ef","ffe9d5","ffbe9d","50d2ce","8971ad","fff1d2","ed4176"],
 	["508197","c0d8d2","b9a17c","8f966a","6e8d90","e7c696","bc4935"],
-	["3a82b0","ffe5bb","819348","25543d","537781","ad8050","c06023"]]
+	["3a82b0","ffe5bb","819348","25543d","537781","ad8050","c06023"],
+	["1a1031","3e1534","261732","fed25c","891334","791631","f0b133"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -108,6 +111,9 @@ func setup(index: int, data):
 	if id == BEACH:
 		beach = Beach.new()
 		beach.setup(self,data)
+	elif id == CASINO:
+		for j in 9:
+			add_boxes(length*(j+0.24)/9.0)
 	elif id == MALL:
 		mall = Mall.new()
 		add_child(mall)
@@ -247,7 +253,9 @@ func build_road():
 			road = [Color("df9653"),Color("dbad72"),Color("ffde89"),Color("c27b47"),Color("d99d57")][["desert","farm","palm","jungle","arena"].find(theme)]
 		band(i,-10.65,10.65,-0.43,-0.43,NAVY)
 		for side in [-1,1]:
-			if not beach:
+			if id==CASINO:
+				Casino.section(self,i,side)
+			elif not beach:
 				if mall:
 					mall.section(i,side)
 				else:
@@ -257,7 +265,7 @@ func build_road():
 				band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall else Tiles.GRASS,2)
 			if beach:
 				beach.shore(i,side)
-			elif id!=PRISON:
+			elif id!=PRISON and id!=CASINO:
 				var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
 				band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
 				band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
@@ -285,6 +293,8 @@ func build_road():
 				g.quad(at(a,x,0.08),at(a+0.9,pad.y,0.08),at(b+0.9,pad.y,0.08),at(b,x,0.08),Color("ff7226") if j%2 else Color("fff44a"))
 	if beach:
 		beach.build()
+	elif id==CASINO:
+		Casino.new().build(self)
 	elif mall:
 		mall.build()
 	elif id == PRISON:
@@ -349,7 +359,7 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
-	if id in [PRISON,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA]:
+	if id in [PRISON,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA,CASINO]:
 		g.frame = Transform3D.IDENTITY
 		return
 	for side in [-1,1]:
