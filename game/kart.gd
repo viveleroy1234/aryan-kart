@@ -53,14 +53,14 @@ func rider(g,profile,paint,stock_face):
 		if profile.portrait:
 			Cast.fit_face(driver,profile.portrait,skin)
 	else:
-		driver = Cast.model(shell,stock,false,stock_face)
+		driver = Cast.model(shell,stock,false,stock_face,0.0,vehicle_id==12)
 	driver.position = vehicle.seat
 	if not custom and stock==10 and vehicle_id==1:
 		driver.position.y += 0.22 # Clear the high bench back.
 	if vehicle_id in [6,7,11]:
 		for leg in vehicle.legs:
 			make_foot_sparks(leg)
-	else:
+	elif vehicle_id!=12:
 		make_exhaust()
 	shield = MeshInstance3D.new()
 	var orb = SphereMesh.new()

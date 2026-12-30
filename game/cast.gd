@@ -32,7 +32,7 @@ static func portrait_view(parent,i,texture=null):
 	camera.look_at(Vector3(0,1.99,0))
 	return vp
 
-static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0):
+static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedaling:=false):
 	var g = Geo.new()
 	var coat = Color(COAT[i])
 	var texture = portrait_texture if portrait_texture else FACES
@@ -49,7 +49,7 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0):
 			g.tube(Vector3(x,0.28,0),0.147,0.197,0.69,pants,8)
 			g.tube(Vector3(x,-0.175,0),0.146,0.159,0.49,INK,8)
 			g.ball(Vector3(x,-0.382,-0.069),Vector3(0.17,0.117,0.258),INK)
-		else:
+		elif not pedaling:
 			g.ball(Vector3(x,0.62,-0.21),Vector3(0.198,0.168,0.39),pants)
 			g.box(Vector3(x,0.43,-0.52),Vector3(0.29,0.42,0.29),INK)
 			g.ball(Vector3(x,0.255,-0.61),Vector3(0.16,0.13,0.255),INK)

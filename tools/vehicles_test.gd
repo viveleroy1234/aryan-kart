@@ -15,7 +15,7 @@ func check(ok: bool,msg: String):
 		push_error(msg)
 
 func run():
-	var names = [null,"Kubelwagen","Panzer IV","Six Wheel Mercedes","Motorcycle","Motorcycle + Basket","Horse","Velociraptor","Glocke","Schwerer Gustav","Motorcycle Chariot"]
+	var names = [null,"Kubelwagen","Panzer IV","Six Wheel Mercedes","Motorcycle","Motorcycle + Basket","Horse","Velociraptor","Glocke","Schwerer Gustav","Motorcycle Chariot","Tiger","Bicycle"]
 	check(Vehicles.MODELS.size()==names.size(),"catalog count")
 	check(not Vehicles.valid(0) and not Vehicles.valid(-1) and not Vehicles.valid(names.size()),"reject invalid catalog IDs")
 	var profile = Profile.new()

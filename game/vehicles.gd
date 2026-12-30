@@ -14,6 +14,7 @@ const MODELS = [
 	preload("res://gustav.gd"),
 	preload("res://chariot.gd"),
 	preload("res://tiger.gd"),
+	preload("res://bicycle.gd"),
 ]
 const LABELS = ["Speed","Accel","Handling","Weight"]
 
@@ -21,7 +22,7 @@ static func valid(id):
 	return typeof(id) in [TYPE_INT,TYPE_FLOAT] and id>=1 and id<MODELS.size() and int(id)==id
 
 static func inward(id: int) -> bool:
-	return id in [4,6,7]
+	return id in [4,6,7,12]
 
 static func title(id: int):
 	return MODELS[id].TITLE
