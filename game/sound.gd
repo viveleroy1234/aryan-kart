@@ -4,6 +4,7 @@ const RATE := 22050
 # Keep one uninterrupted loop until the selected soundtrack changes.
 const DEFAULT_MUSIC = "res://music.mp3"
 const HYPERBOREA_MUSIC = "res://Svetovid.mp3"
+const BEACH_MUSIC = "res://beach.mp3"
 const CASINO_MUSIC = "res://casino.mp3"
 const MONTANA_MUSIC = "res://montana.mp3"
 const WARSAW_MUSIC = "res://warsaw_chopin.mp3"
@@ -56,10 +57,12 @@ func _sync_music():
 	if _narrator:
 		_narrator.stream_paused = _story_paused
 
-func select_music(fiume: bool,hyperborea := false,warsaw := false,montana := false,casino := false):
+func select_music(fiume: bool,hyperborea := false,warsaw := false,montana := false,casino := false,beach := false):
 	if not _music:
 		return
 	var path = HYPERBOREA_MUSIC if hyperborea else DEFAULT_MUSIC
+	if beach:
+		path = BEACH_MUSIC
 	if casino:
 		path = CASINO_MUSIC
 	if montana:
