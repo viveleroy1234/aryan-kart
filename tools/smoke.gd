@@ -170,6 +170,16 @@ func admin_checks(game):
 	check(admin.display("MONSTER")=="YELLOW","power-up rename survives reload")
 	pad.button_index = JOY_BUTTON_DPAD_LEFT
 	game._input(pad)
+	check(admin.page==admin.tracks,"track names page")
+	pad.button_index = JOY_BUTTON_A
+	game._input(pad)
+	admin.buffer = "GOLDEN MILE"
+	pad.button_index = JOY_BUTTON_START
+	game._input(pad)
+	admin.load_names()
+	check(admin.track_name(admin.Circuit.ACTIVE[0])=="GOLDEN MILE","track rename survives reload")
+	pad.button_index = JOY_BUTTON_DPAD_LEFT
+	game._input(pad)
 	check(admin.page==admin.vehicles,"vehicle names page")
 	pad.button_index = JOY_BUTTON_A
 	game._input(pad)
@@ -178,6 +188,15 @@ func admin_checks(game):
 	game._input(pad)
 	admin.load_names()
 	check(admin.vehicle_name(1)=="SILVER BULLET","vehicle rename survives reload")
+	var wheel = InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in admin.vehicles.size():
+		game._input(wheel)
+	check(admin.first>0 and admin.first+admin.ROWS==admin.page.size(),"admin scrolls to last vehicle")
+	pad.button_index = JOY_BUTTON_DPAD_RIGHT
+	game._input(pad)
+	check(admin.first==0 and admin.row==0,"page resets scroll")
 	pad.button_index = JOY_BUTTON_B
 	game._input(pad)
 	check(not admin.active and not game.controls.blocked,"controller closes admin")
