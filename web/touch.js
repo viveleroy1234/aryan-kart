@@ -15,16 +15,16 @@
     #pad button,#pad .rail{pointer-events:auto;touch-action:none;-webkit-touch-callout:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     #pad button,#pad .stick{
       --light:#469dff;--base:#2449b5;--deep:#122067;
-      color:white;background:linear-gradient(165deg,var(--light),var(--base) 47%,var(--deep) 48%,var(--base));
-      border:3px solid var(--navy);box-shadow:inset 2px 3px #ffffff80,inset -2px -3px #08093377,0 3px 0 #070822,0 4px 0 #ffffff80;
-      border-radius:12px;min-width:var(--b);height:var(--b);padding:0 10px;
+      color:white;background:var(--base);
+      border:3px solid var(--navy);box-shadow:inset 3px 3px var(--light),inset -3px -3px var(--deep),0 3px #070822;
+      border-radius:0;min-width:var(--b);height:var(--b);padding:0 10px;
       display:grid;place-content:center;justify-items:center;gap:2px;
       font:italic 1000 clamp(12px,3vmin,17px)/1 Arial,sans-serif;
       text-transform:uppercase;text-shadow:1px 2px #090e39,-1px -1px #141446;
       cursor:pointer;appearance:none
     }
     #pad button:focus-visible{outline:3px solid white;outline-offset:3px}
-    #pad svg{display:block;width:calc(var(--b)*.43);height:calc(var(--b)*.43);fill:currentColor;filter:drop-shadow(1px 2px 0 #070922);pointer-events:none}
+    #pad svg{shape-rendering:crispEdges;display:block;width:calc(var(--b)*.43);height:calc(var(--b)*.43);fill:currentColor;filter:drop-shadow(1px 2px 0 #070922);pointer-events:none}
     #pad [data-key=kback],#pad [data-key=brake]{--light:#ff947a;--base:#e72d27;--deep:#9d1230}
     #pad [data-key=kaccept],#pad [data-key=gas],#pad [aria-pressed=true]{--light:#9cfe62;--base:#12af55;--deep:#03684a}
     #pad [data-key=fire]{--light:#f18aff;--base:#ac38cf;--deep:#511da1}
@@ -36,15 +36,15 @@
     #pad .dpad,#pad .actions{bottom:calc(var(--edge) + 4px)}
     #pad .dpad{right:calc(var(--edge) + var(--b)*2.65);display:grid;grid:repeat(3,var(--b))/repeat(3,var(--b));gap:0;isolation:isolate}
     #pad .dpad:before{content:"";position:absolute;inset:-5px;background:#0b0c2dec;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);z-index:-1}
-    #pad .dpad:after{content:"";grid-area:2/2;place-self:center;width:52%;height:52%;background:repeating-conic-gradient(#fff 0 25%,#101630 0 50%) 0 0/50% 50%;transform:rotate(-9deg);border:2px solid #7887af}
-    #pad .dpad button{padding:0;border-radius:9px;color:var(--gold);border-width:2px}
+    #pad .dpad:after{content:"";grid-area:2/2;place-self:center;width:52%;height:52%;background:repeating-conic-gradient(#fff 0 25%,#101630 0 50%) 0 0/50% 50%;border:2px solid #7887af}
+    #pad .dpad button{padding:0;border-radius:0;color:var(--gold);border-width:2px}
     #pad .dpad svg{width:calc(var(--b)*.62);height:calc(var(--b)*.62)}
     #pad [data-key=kup]{grid-area:1/2}
     #pad [data-key=kleft]{grid-area:2/1}
     #pad [data-key=kright]{grid-area:2/3}
     #pad [data-key=kdown]{grid-area:3/2}
     #pad .actions{right:var(--edge);display:grid;justify-items:end}
-    #pad .actions button{border-radius:50%;width:calc(var(--b)*1.23);height:calc(var(--b)*1.23);padding:0}
+    #pad .actions button{width:calc(var(--b)*1.35);height:calc(var(--b)*1.23);padding:0}
     #pad .actions [data-key=kback]{margin-right:calc(var(--b)*.85)}
     #pad .actions [data-key=kaccept]{width:calc(var(--b)*1.4);height:calc(var(--b)*1.4);font-size:clamp(16px,4.4vmin,26px)}
     #pad[data-mode=lan] :is(.dpad,.actions),#pad[data-mode=setup] :is(.dpad,.actions){top:9%;bottom:auto}
@@ -55,12 +55,14 @@
     #pad .drive [data-key=auto]{grid-column:2}
     #pad .drive [hidden]{display:none}
     #pad button.on,#pad button:active{color:#fff;background:#ff890d;border-color:#fff6a2;box-shadow:inset 0 4px #c34a12,0 0 0 3px #191435;transform:translateY(3px)}
-    #pad .rail{position:absolute;bottom:12%;left:3%;width:32%;height:25%;display:grid;place-items:center;border:3px solid #101438;border-radius:99px;background:linear-gradient(#0b1647a6,#29388790);box-shadow:inset 0 2px #afddffb0,0 2px #fafaff99}
+    #pad .rail{position:absolute;bottom:12%;left:3%;width:32%;height:25%;display:grid;place-items:center;border:3px solid #101438;border-radius:6px;background:#102153a8;box-shadow:inset 0 2px #afddffb0,0 2px #fafaff99}
     #pad .rail:before,#pad .rail:after{content:"";position:absolute;width:18%;height:35%;background:var(--gold);clip-path:polygon(0 50%,50% 0,78% 0,30% 50%,78% 100%,50% 100%)}
     #pad .rail:before{left:6%}
     #pad .rail:after{right:6%;transform:scaleX(-1)}
-    #pad .stick{z-index:1;box-sizing:border-box;padding:0;border-radius:50%;width:var(--b);background:radial-gradient(circle at 38% 24%,#fffac0,#ffda16 39%,#fa8600 72%,#a63d11)}
-    #pad .stick svg{color:#10183b;filter:none;width:calc(var(--b)*.61);height:calc(var(--b)*.61)}
+    #pad .stick{z-index:1;box-sizing:border-box;padding:0;width:var(--b);background:#ffcf24;box-shadow:inset 4px 4px #fff697,inset -4px -4px #b6600f;clip-path:polygon(0 20%,20% 20%,20% 0,80% 0,80% 20%,100% 20%,100% 80%,80% 80%,80% 100%,20% 100%,20% 80%,0 80%)}
+    #pad .stick:before{content:"";width:12px;height:12px;background:#864318}
+    #pad canvas{image-rendering:pixelated;max-width:100%;pointer-events:none;filter:drop-shadow(1px 2px #0e1130)}
+    #pad .actions button{clip-path:polygon(0 14%,14% 14%,14% 0,86% 0,86% 14%,100% 14%,100% 86%,86% 86%,86% 100%,14% 100%,14% 86%,0 86%)}
     #pad .rotate{display:none}
     @media (orientation:portrait){
       #pad{--b:clamp(48px,15vw,72px)}
@@ -71,20 +73,54 @@
     }
   `;
   document.head.append(css);
-  // Chunky silhouettes on a 24-unit grid stay legible on a small screen.
+  // Five by seven lettering from the game's pixel_font.gd, packed by row.
+  const letters = {
+    A:[14,17,17,31,17,17,17],
+    B:[30,17,17,30,17,17,30],
+    C:[15,16,16,16,16,16,15],
+    D:[30,17,17,17,17,17,30],
+    E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],
+    G:[15,16,16,23,17,17,15],
+    H:[17,17,17,31,17,17,17],
+    I:[31,4,4,4,4,4,31],
+    J:[7,2,2,2,18,18,12],
+    K:[17,18,20,24,20,18,17],
+    L:[16,16,16,16,16,16,31],
+    M:[17,27,21,21,17,17,17],
+    N:[17,25,21,19,17,17,17],
+    O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],
+    Q:[14,17,17,17,21,18,13],
+    R:[30,17,17,30,20,18,17],
+    S:[15,16,16,14,1,1,30],
+    T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],
+    V:[17,17,17,17,17,10,4],
+    W:[17,17,17,21,21,21,10],
+    X:[17,17,10,4,10,17,17],
+    Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],
+  };
+  function caption(button,label) {
+    const bitmap = document.createElement("canvas");
+    bitmap.width = label.length*6-1;
+    bitmap.height = 7;
+    const ctx = bitmap.getContext("2d");
+    ctx.fillStyle = "white";
+    [...label.toUpperCase()].forEach((ch,i)=>{
+      letters[ch]?.forEach((row,y)=>{
+        for(let x=0;x<5;x++) if(row & (16>>x)) ctx.fillRect(i*6+x,y,1,1);
+      });
+    });
+    const scale = label==="OK" ? 3 : 2;
+    bitmap.style.width = button.parentElement.className==="drive" ? "min("+bitmap.width*scale+"px,calc(var(--b) - 6px))" : bitmap.width*scale+"px";
+    bitmap.style.height = scale*7+"px";
+    button.replaceChildren(bitmap);
+  }
   const icons = {
-    arrow:"M12 2 23 14H17V21H7V14H1Z",
-    kaccept:"M1 12 5 8 10 13 19 3 23 7 10 21Z",
-    kback:"M1 10 11 1V7H16Q23 7 23 14V21H18V15Q18 12 15 12H11V18Z",
-    name:"M8 2H16V11H8ZM3 22V16L8 13H16L21 16V22Z",
-    screen:"M2 2H10V5H5V10H2ZM14 2H22V10H19V5H14ZM2 14H5V19H10V22H2ZM19 14H22V22H14V19H19Z",
-    jump:"M1 18 12 8 23 18V23L12 14 1 23ZM1 10 12 0 23 10V15L12 5 1 15Z",
-    brake:"M3 2H9V22H3ZM15 2H21V22H15Z",
-    drift:"M3 23Q12 17 6 13T8 1H13Q5 7 11 11T8 23ZM12 23Q21 17 15 13T17 1H22Q14 7 20 11T17 23Z",
-    fire:"M12 0 15 8 24 9 17 15 19 24 12 19 5 24 7 15 0 9 9 8Z",
-    auto:"M1 3 11 12 1 21V15L5 12 1 9ZM11 3 23 12 11 21V15L16 12 11 9Z",
-    gas:"M2 3 12 12 2 21ZM12 3 22 12 12 21Z",
-    wheel:"M12 0A12 12 0 1 0 12 24A12 12 0 1 0 12 0M3 10Q5 2 12 3Q19 2 21 10ZM3 13 9 15 11 21Q5 20 3 13M21 13 15 15 13 21Q19 20 21 13"
+    arrow:"M10 2H14V5H17V8H20V11H23V14H16V22H8V14H1V11H4V8H7V5H10Z",
+    screen:"M2 2H10V5H5V10H2ZM14 2H22V10H19V5H14ZM2 14H5V19H10V22H2ZM19 14H22V22H14V19H19Z"
   };
   const directions = {kup:0,kright:90,kdown:180,kleft:270};
   function icon(key) {
@@ -117,12 +153,13 @@
       b.type = "button";
       b.addEventListener("keydown",e=>{if (e.key==="Enter" || e.key===" ") e.stopPropagation();});
       b.setAttribute("aria-label",key==="auto" ? "Auto accelerate" : label);
-      b.innerHTML = icon(key);
-      if (!(key in directions) && key!=="screen") b.append(label);
+
       if (key==="auto") b.setAttribute("aria-pressed",String(auto));
       if (key==="gas") b.hidden = auto;
       b.dataset.key = key;
       group.append(b);
+      if (key in directions || key==="screen") b.innerHTML = icon(key);
+      else caption(b,label);
       b.addEventListener("pointerdown",e=>{
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
@@ -141,7 +178,7 @@
           }
         } else if (key==="auto") {
           auto = !auto;
-          b.lastChild.textContent = auto ? "Auto" : "Manual";
+          caption(b,auto ? "Auto" : "Manual");
           b.setAttribute("aria-pressed",String(auto));
           group.querySelector('[data-key="gas"]').hidden = auto;
         } else if (key==="screen") {
@@ -181,7 +218,7 @@
       ["Brake","brake"],["Drift","drift"],["Item","fire"]]);
     stick = document.createElement("div");
     stick.className = "rail";
-    stick.innerHTML = '<div class="stick">'+icon('wheel')+'</div>';
+    stick.innerHTML = '<div class="stick"></div>';
     root.append(stick);
     stick.onpointerdown = e=>{
       if ([...down.values()].includes(stick)) return;
