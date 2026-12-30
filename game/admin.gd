@@ -29,7 +29,12 @@ var path = ProjectSettings.globalize_path("res://powerups.json") if OS.has_featu
 var names = {}
 var draft = {}
 var active = false
-var row = 0
+const ROWS = 10
+var first = 0
+var row = 0:
+	set(value):
+		row = value
+		first = clampi(first,maxi(0,mini(row,page.size()-1)-ROWS+1),mini(row,maxi(0,page.size()-ROWS)))
 var editing = false
 var buffer = ""
 var caret = 0
@@ -95,6 +100,10 @@ func finish_edit():
 	return true
 
 func handle(event,action):
+	if not editing and event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			row = clampi(row+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),0,page.size()-1)
+			return
 	var limit = 20 if page==vehicles or page==tracks else LIMIT
 	var key = event is InputEventKey and event.pressed
 	var pad = event is InputEventJoypadButton and event.pressed

@@ -135,10 +135,14 @@ func admin_menu():
 		footer("ENTER / A   SAVE FACE","ESC / B   CANCEL")
 		return
 	label("< TRACKS >" if a.page==a.tracks else "< DRIVERS >" if a.page==a.drivers else ("< VEHICLES >" if a.page==a.vehicles else "< POWER-UP NAMES >"),1110,83,24,CYAN,1)
-	var pitch = mini(49,498/a.page.size())
-	for i in a.page.size():
+	var pitch = 49
+	if a.page.size()>a.ROWS:
+		var height = pitch*a.ROWS
+		rect(1118,106,9,height,NIGHT)
+		rect(1118,106+height*a.first/a.page.size(),9,height*a.ROWS/a.page.size(),CYAN)
+	for i in range(a.first,mini(a.first+a.ROWS,a.page.size())):
 		var id = a.page[i]
-		var y = 106+i*pitch
+		var y = 106+(i-a.first)*pitch
 		var focus = i==a.row
 		bevel(160,y,950,pitch-2,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
@@ -150,8 +154,8 @@ func admin_menu():
 			item_icon(id,0,0)
 			draw_set_transform(Vector2.ZERO)
 		label(id,260,y+32,21,PALE)
-		if focus and a.on_driver():
-			label("F / RB ADJUST   P / X REPLACE",1087,y+25,15,WHITE,1)
+		if focus and a.on_driver() and not a.editing:
+			label("F/RB ADJUST  P/X REPLACE",1096,y+28,14,WHITE,1)
 		var typing = focus and a.editing
 		label(a.buffer if typing else a.draft[id],625,y+29,24,GOLD if focus else WHITE)
 		if typing:
@@ -548,8 +552,11 @@ const ITEM_TEXTURES = {
 }
 
 func item_icon(name,x,y):
-	if name in ["MYSTERY BOX","BOMB","CASINO CHIP"]:
-		label({"MYSTERY BOX":"BOX","BOMB":"B","CASINO CHIP":"CHIP"}[name],202,y+29,20,GOLD,0.5)
+	if name=="MYSTERY BOX":
+		draw_texture_rect(preload("res://power_box.png"),Rect2(x+4,y+4,44,44),false)
+		return
+	if name in ["BOMB","CASINO CHIP"]:
+		label({"BOMB":"B","CASINO CHIP":"CHIP"}[name],x+26,y+32,20,GOLD,0.5)
 		return
 	if name=="SQUIRREL":
 		draw_texture_rect(preload("res://squirrel.png"),Rect2(x+8,y,36,52),false)
