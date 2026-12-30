@@ -10,11 +10,15 @@ var preview
 var framing = {}
 const SOURCES = preload("res://portrait_sources.png")
 const Vehicles = preload("res://vehicles.gd")
+const Circuit = preload("res://circuit.gd")
+var tracks = []
 var vehicles = []
 var drivers = []
 var page = ITEMS
 
 func _init():
+	for id in Circuit.ACTIVE:
+		tracks.append(Circuit.NAMES[id])
 	for id in range(1,Vehicles.MODELS.size()):
 		vehicles.append(Vehicles.title(id))
 	for i in Cast.COUNT:
@@ -35,16 +39,19 @@ var status = ""
 func load_names():
 	var source = path if FileAccess.file_exists(path) else "res://powerups.json"
 	var data = JSON.parse_string(FileAccess.get_file_as_string(source))
-	for id in ITEMS+drivers+vehicles:
+	for id in ITEMS+drivers+vehicles+tracks:
 		names[id] = id
 		if data is Dictionary and data.get(id) is String:
 			var value = data[id].strip_edges().to_upper()
-			var valid = not value.is_empty() and value.length()<=(12 if id in drivers else (20 if id in vehicles else LIMIT))
+			var valid = not value.is_empty() and value.length()<=(12 if id in drivers else (20 if id in vehicles or id in tracks else LIMIT))
 			for ch in value:
 				if not LETTERS.contains(ch):
 					valid = false
 			if valid:
 				names[id] = id if value==id.to_upper() else value
+
+func track_name(id):
+	return display(Circuit.NAMES[id])
 
 func vehicle_name(id):
 	return display(Vehicles.title(id))
@@ -88,7 +95,7 @@ func finish_edit():
 	return true
 
 func handle(event,action):
-	var limit = 20 if page==vehicles else LIMIT
+	var limit = 20 if page==vehicles or page==tracks else LIMIT
 	var key = event is InputEventKey and event.pressed
 	var pad = event is InputEventJoypadButton and event.pressed
 	if not key and not pad and not action:
@@ -139,7 +146,7 @@ func handle(event,action):
 		return
 	match action:
 		"left","right":
-			var pages = [ITEMS,drivers,vehicles]
+			var pages = [ITEMS,drivers,vehicles,tracks]
 			page = pages[wrapi(pages.find(page)+(1 if action=="right" else -1),0,pages.size())]
 			row = 0
 		"back": active = false

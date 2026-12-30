@@ -688,7 +688,7 @@ func rows():
 				list.append(["Decline "+peers[id].name,id,"decline"])
 	if host:
 		list.append(["Start race","","start"])
-		list.append(["Track",game.Circuit.NAMES[game.course],"track"])
+		list.append(["Track",game.admin.track_name(game.course),"track"])
 		list.append(["Laps",str(game.laps),"laps"])
 	elif waiting_host:
 		list.append(["Waiting for host","","wait"])

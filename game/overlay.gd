@@ -134,15 +134,16 @@ func admin_menu():
 		label("ARROWS / DRAG  MOVE     +/- OR LB/RB  ZOOM     R / X  ROTATE",640,635,21,WHITE,0.5)
 		footer("ENTER / A   SAVE FACE","ESC / B   CANCEL")
 		return
-	label("< DRIVERS >" if a.page==a.drivers else ("< VEHICLES >" if a.page==a.vehicles else "< POWER-UP NAMES >"),1110,83,24,CYAN,1)
+	label("< TRACKS >" if a.page==a.tracks else "< DRIVERS >" if a.page==a.drivers else ("< VEHICLES >" if a.page==a.vehicles else "< POWER-UP NAMES >"),1110,83,24,CYAN,1)
+	var pitch = mini(49,498/a.page.size())
 	for i in a.page.size():
 		var id = a.page[i]
-		var y = 106+i*(38 if a.page==a.drivers else 49)
+		var y = 106+i*pitch
 		var focus = i==a.row
-		bevel(160,y,950,36 if a.page==a.drivers else 46,Color("ba361e") if focus else Color("20356c"))
+		bevel(160,y,950,pitch-2,Color("ba361e") if focus else Color("20356c"))
 		if a.page==a.drivers:
-			draw_texture_rect(stock_icon(i),Rect2(178,y,36,36),false)
-		elif a.page==a.vehicles:
+			draw_texture_rect(stock_icon(i),Rect2(178,y,pitch-2,pitch-2),false)
+		elif a.page==a.vehicles or a.page==a.tracks:
 			label("%02d"%(i+1),183,y+31,21,CYAN)
 		else:
 			item_icon(id,178,y-2)
@@ -277,7 +278,7 @@ func setup():
 
 	var series = Circuit.CUP.to_upper()+" CUP"
 	label("%02d   /   %s"%[Circuit.ACTIVE.find(game.course)+1,series],714,537,16,GOLD,0,0.1)
-	label(Circuit.NAMES[game.course],694,581,30,WHITE,0,0.12)
+	label(game.admin.track_name(game.course),694,581,30,WHITE,0,0.12)
 	var info = "%.2f km    /    %d laps"%[track.length/1000.0,game.laps]
 	if game.mode==2:
 		var best = game.config.get_value("records",game.record_key(),INF)
@@ -331,7 +332,7 @@ func results():
 	var gp = game.mode==1
 	bevel(34,28,520,122,Color("091329e8"))
 	label(("CUP FINAL" if game.tour_round==Circuit.ACTIVE.size()-1 else "CUP STANDINGS") if gp else "RACE COMPLETE",58,87,46,WHITE,0,0.17)
-	label(Circuit.NAMES[game.course].to_upper(),61,126,21,GOLD,0,0.1)
+	label(game.admin.track_name(game.course).to_upper(),61,126,21,GOLD,0,0.1)
 	var winner = game.standings[0]
 	var title = "PODIUM FINISH"
 	if gp:
@@ -652,7 +653,7 @@ func lobby():
 		var ids = lan.grid if lan.net else lan.peers.keys()
 		label("LOBBY  %d/%d"%[ids.size(),lan.room_limit()] if lan.net else "PLAYERS  %d"%ids.size(),654,499,20,GOLD)
 		if lan.net:
-			label("%s / %d LAPS"%[Circuit.NAMES[game.course],game.laps],1252,499,17,WHITE,1)
+			label("%s / %d LAPS"%[game.admin.track_name(game.course),game.laps],1252,499,17,WHITE,1)
 		for n in mini(ids.size(),10):
 			var id = ids[n]
 			var x = 650+(n/5)*310
