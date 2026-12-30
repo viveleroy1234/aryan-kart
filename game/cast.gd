@@ -1,10 +1,10 @@
 extends RefCounted
 
-const COUNT = 13
+const COUNT = 14
 const FACES = preload("res://driver_faces.png")
-const SKIN = ["ffd4ae","dadada","df976e","efba90","e1e1e1","dcdcdc","975e31","945c46","c9c9c9","e9b18a","f3bf98","ffffff","a28265"]
-const COAT = ["bc8450","999999","ac5538","fff5da","303030","494949","f5f3ed","212933","202020","16151c","fff7de","eeeeee","174832"]
-const HAIR = ["201b20","323232","2c2022","aa7751","242424","cbcbcb","211713","251d1d","383838","462e22","b2773e","0d0d0d","211916"]
+const SKIN = ["ffdbd2","dadada","df976e","efba90","e1e1e1","dcdcdc","975e31","945c46","c9c9c9","e9b18a","f3bf98","ffffff","f7ded2","dfaa87"]
+const COAT = ["bc8450","999999","ac5538","fff5da","303030","494949","f5f3ed","212933","202020","16151c","fff7de","eeeeee","174832","849fb4"]
+const HAIR = ["201b20","323232","2c2022","aa7751","242424","cbcbcb","211713","251d1d","383838","462e22","b2773e","0d0d0d","211916","302424"]
 const INK = Color("171717")
 const WHITE = Color("fdfdfd")
 const GOLD = Color("ffcb58")
@@ -38,8 +38,8 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0):
 	var texture = portrait_texture if portrait_texture else FACES
 	var skin = edge_tone(texture,i,Color(SKIN[i]))
 	var metal = Color("dedede") if i in [1,4,5,8,10,11] else GOLD
-	var trim = [Color("493329"),INK,Color("14433e"),GOLD,WHITE,INK,WHITE,INK,INK,WHITE,Color("3c2824"),INK,INK][i]
-	var glove = [skin,INK,WHITE,WHITE,INK,skin,skin,skin,skin,skin,trim,skin,skin][i]
+	var trim = [Color("493329"),INK,Color("14433e"),GOLD,WHITE,INK,WHITE,INK,INK,WHITE,Color("3c2824"),INK,INK,Color("263344")][i]
+	var glove = [skin,INK,WHITE,WHITE,INK,skin,skin,skin,skin,skin,trim,skin,skin,Color("493329")][i]
 	var pants = INK if i==11 else Color("172338") if i==10 else coat
 	if standing:
 		g.frame.origin.y = 0.49
@@ -78,6 +78,8 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0):
 		g.tube(Vector3(0,1,0),0.435,0.43,0.155,Color("8895a4"),12)
 		for side in [-1,1]:
 			g.box(Vector3(side*0.064,1.12,-0.441),Vector3(0.035,0.397,0.027),INK)
+	if i==13:
+		dress_uniform(g)
 	if i==10:
 		scorpion(g)
 		g.box(Vector3(0,1,-0.432),Vector3(0.026,0.78,0.026),metal.darkened(0.3))
@@ -110,7 +112,7 @@ static func tilt_head(upper,angle,height):
 	upper.rotation.z = angle
 	upper.position = pivot-upper.basis*pivot
 
-const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643,0.601]
+const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643,0.601,0.65]
 const PORTRAIT = preload("res://portrait.gdshader")
 
 # Wrap the hairline from the forehead, over the ears and down to the nape.
@@ -203,6 +205,19 @@ static func head(g,i,skin):
 			hair_cap(g,width,hair,true)
 		7:
 			g.ball(Vector3(0,2.46,0),Vector3(0.592,0.297,0.51),hair,16,8)
+		13:
+			var blue = Color("7891a9")
+			g.tube(Vector3(0,2.50,0),0.689,0.717,0.27,Color("4a5e72"),20)
+			g.tube(Vector3(0,2.68,0),0.716,0.814,0.17,blue,20)
+			g.ball(Vector3(0,2.768,0),Vector3(0.82,0.179,0.80),blue,20,6)
+			g.tube(Vector3(0,2.61,0),0.721,0.727,0.034,STEEL,20)
+			g.ball(Vector3(0,2.371,-0.43),Vector3(0.606,0.066,0.456),Color("2d3948"),16,6)
+			g.tube(Vector3(0,2.44,0),0.704,0.707,0.06,INK,20)
+			for s in [-1,1]:
+				g.ball(Vector3(s*0.531,2.445,-0.46),Vector3.ONE*0.05,STEEL,7,4)
+				for k in 3:
+					g.box(Vector3(s*(0.05+0.036*k),2.665+0.026*k,-0.773),Vector3(0.05,0.116,0.05),STEEL,Basis(Vector3.BACK,-s*0.4))
+			g.ball(Vector3(0,2.652,-0.785),Vector3(0.065,0.133,0.051),WHITE,8,4)
 		12:
 			hair_cap(g,width,hair,false)
 			var lens = Vector3(-0.21,2.104,-0.62)
@@ -227,6 +242,35 @@ static func head(g,i,skin):
 					g.ball(Vector3(s*(0.596+0.039*sin(k*1.75)),2.272-k*0.125,-0.363),Vector3(0.079,0.104,0.085),hair)
 
 # Wrap the embroidered tail and claws around the back of the bomber.
+const STEEL = Color("dce5eb")
+
+static func dress_uniform(g):
+	var leather = Color("674230")
+	var blue = Color("17518d")
+	# Carry the striped sash over both sides of the jacket.
+	var slope = Basis(Vector3.BACK,-0.69)
+	for side in [-1,1]:
+		var center = Vector3(0.047,1.015,side*0.427)
+		g.box(center,Vector3(0.188,0.86,0.042),blue,slope)
+		for stripe in [-1,0,1]:
+			g.box(center+slope.x*stripe*0.067+Vector3.BACK*side*0.025,Vector3(0.017,0.87,0.012),Color("81c6e7"),slope)
+		g.box(Vector3(side*0.435,1.295,0),Vector3(0.29,0.048,0.184),Color("354963"))
+		for j in 3:
+			g.box(Vector3(side*(0.397+j*0.052),1.324,0),Vector3(0.023,0.016,0.148),STEEL)
+		for j in 4:
+			g.box(Vector3(side*(0.052+j*0.065),1.311,-0.345),Vector3(0.023,0.12,0.032),STEEL,Basis(Vector3.BACK,side*0.55))
+	g.tube(Vector3(0,0.751,0),0.462,0.459,0.128,leather,16)
+	g.box(Vector3(0,0.75,-0.473),Vector3(0.181,0.11,0.035),GOLD)
+	g.box(Vector3(0,0.75,-0.495),Vector3(0.126,0.066,0.016),leather)
+	for j in 13:
+		var t = j/12.0
+		g.ball(Vector3(0.49-0.18*t,1.286-0.35*sin(t*2.35),-0.18-0.21*t),Vector3.ONE*0.033,STEEL,6,4)
+	for pos in [Vector3(-0.2,0.977,-0.424),Vector3(-0.119,1.195,-0.442)]:
+		var r = 0.111 if pos.y<1 else 0.067
+		for j in 6:
+			g.box(pos,Vector3(0.031,r*2,0.033),GOLD,Basis(Vector3.BACK,j*PI/6))
+		g.ball(pos+Vector3.FORWARD*0.022,Vector3.ONE*r*0.52,WHITE,8,4)
+
 static func scorpion(g):
 	var rows = [
 		".##.........##.",
@@ -264,7 +308,7 @@ static func scorpion(g):
 
 # Take the median of the outer cheek pixels, excluding hair, chin and alpha.
 static func edge_tone(texture,stock,fallback):
-	if texture==null:
+	if texture==null or (texture==FACES and stock in [0,12,13]):
 		return fallback
 	var image = texture.get_image()
 	if image==null:
@@ -277,12 +321,10 @@ static func edge_tone(texture,stock,fallback):
 		size = size/Vector2i(4,4)
 		origin = Vector2i(stock%4,stock/4)*size
 	var channels = [[],[],[]]
-	# The stock studio photo has a dark border outside both cheeks.
-	var inset = 7 if texture==FACES and stock==12 else 0
 	for y in range(int(size.y*0.32),int(size.y*0.78)):
 		for side in [-1,1]:
 			var taken = 0
-			for dx in range(inset,size.x/2):
+			for dx in range(size.x/2):
 				var x = dx if side<0 else size.x-1-dx
 				var c = image.get_pixel(origin.x+x,origin.y+y)
 				if c.a<0.7:
@@ -315,10 +357,11 @@ static func fit_face(driver,texture: Texture2D,skin,stock := -1,standing := fals
 	var material = ShaderMaterial.new()
 	material.shader = PORTRAIT
 	material.set_shader_parameter("portrait",texture)
+	material.set_shader_parameter("restore_sepia",stock==12 and texture==FACES)
 	material.set_shader_parameter("skin",skin)
 	var atlas = Vector4(stock%4/4.0,(stock/4)/4.0,0.25,0.25) if texture==FACES else Vector4(0,0,1,1)
 	material.set_shader_parameter("crop",atlas)
-	var capped = stock in [1,2,3,9]
+	var capped = stock in [1,2,3,9,13]
 	material.set_shader_parameter("framing",Vector2(-0.13,1.29) if capped else Vector2(0.06 if stock==5 else -0.02,1.1))
 	face.material_override = material
 	driver.add_child(face)
