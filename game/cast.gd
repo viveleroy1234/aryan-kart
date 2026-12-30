@@ -1,10 +1,10 @@
 extends RefCounted
 
-const COUNT = 14
+const COUNT = 16
 const FACES = preload("res://driver_faces.png")
-const SKIN = ["ffdbd2","dadada","df976e","efba90","e1e1e1","dcdcdc","975e31","945c46","c9c9c9","e9b18a","f3bf98","ffffff","f7ded2","dfaa87"]
-const COAT = ["bc8450","999999","ac5538","fff5da","303030","494949","f5f3ed","212933","202020","16151c","fff7de","eeeeee","174832","849fb4"]
-const HAIR = ["201b20","323232","2c2022","aa7751","242424","cbcbcb","211713","251d1d","383838","462e22","b2773e","0d0d0d","211916","302424"]
+const SKIN = ["ffdbd2","dadada","df976e","efba90","e1e1e1","dcdcdc","975e31","945c46","c9c9c9","e9b18a","f3bf98","ffffff","f7ded2","dfaa87","d5d5d5","ffffff"]
+const COAT = ["bc8450","999999","ac5538","fff5da","303030","494949","f5f3ed","212933","202020","16151c","fff7de","eeeeee","174832","849fb4","fafafa","84e8ec"]
+const HAIR = ["201b20","323232","2c2022","aa7751","242424","cbcbcb","211713","251d1d","383838","462e22","b2773e","0d0d0d","211916","302424","191919","994e9f"]
 const INK = Color("171717")
 const WHITE = Color("fdfdfd")
 const GOLD = Color("ffcb58")
@@ -38,9 +38,9 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 	var texture = portrait_texture if portrait_texture else FACES
 	var skin = edge_tone(texture,i,Color(SKIN[i]))
 	var metal = Color("dedede") if i in [1,4,5,8,10,11] else GOLD
-	var trim = [Color("493329"),INK,Color("14433e"),GOLD,WHITE,INK,WHITE,INK,INK,WHITE,Color("3c2824"),INK,INK,Color("263344")][i]
-	var glove = [skin,INK,WHITE,WHITE,INK,skin,skin,skin,skin,skin,trim,skin,skin,Color("493329")][i]
-	var pants = INK if i==11 else Color("172338") if i==10 else coat
+	var trim = [Color("493329"),INK,Color("14433e"),GOLD,WHITE,INK,WHITE,INK,INK,WHITE,Color("3c2824"),INK,INK,Color("263344"),Color("c4c4c4"),Color("88e9e9")][i]
+	var glove = [skin,INK,WHITE,WHITE,INK,skin,skin,skin,skin,skin,trim,skin,skin,Color("493329"),skin,skin][i]
+	var pants = INK if i in [11,14,15] else Color("172338") if i==10 else coat
 	if standing:
 		g.frame.origin.y = 0.49
 	for s in [-1,1]:
@@ -59,6 +59,9 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 		g.tube(shoulder-arm.y*0.25,0.127,0.163,0.54,coat,9,arm)
 		g.tube(shoulder-arm.y*0.455,0.137,0.143,0.117,trim,9,arm)
 		g.ball(shoulder-arm.y*0.585,Vector3.ONE*0.147,glove)
+		if i==15:
+			for j in 3:
+				g.tube(shoulder-arm.y*(0.133+j*0.102),0.171,0.171,0.105,WHITE if j==1 else Color("ffa9ce"),9,arm)
 		if i==7:
 			g.tube(shoulder-arm.y*0.21,0.158,0.17,0.14,Color("8895a4"),9,arm)
 		if i<5:
@@ -67,7 +70,8 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 			g.tube(shoulder-arm.y*0.19,0.166,0.172,0.146,Color("bc2924"),10,arm)
 	g.tube(Vector3(0,0.917,0),0.435,0.402,0.846,coat,12)
 	g.tube(Vector3(0,0.764,0),0.44,0.437,0.15 if i==8 else 0.102,metal if i==8 else INK,12)
-	g.box(Vector3(0,0.765,-0.44),Vector3(0.15,0.087,0.035),metal)
+	if i<14:
+		g.box(Vector3(0,0.765,-0.44),Vector3(0.15,0.087,0.035),metal)
 	g.tube(Vector3(0,1.31,0),0.35,0.32,0.18,trim)
 	if i==6:
 		for side in [-1,1]:
@@ -78,7 +82,17 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 		g.tube(Vector3(0,1,0),0.435,0.43,0.155,Color("8895a4"),12)
 		for side in [-1,1]:
 			g.box(Vector3(side*0.064,1.12,-0.441),Vector3(0.035,0.397,0.027),INK)
-	if i==13:
+	if i==14:
+		g.tube(Vector3(0,0.77,0),0.452,0.45,0.21,WHITE,12)
+		g.box(Vector3(0,0.948,-0.455),Vector3(0.026,0.69,0.026),INK)
+		g.ball(Vector3(0,1.31,0.18),Vector3(0.52,0.32,0.43),WHITE)
+		for s in [-1,1]:
+			g.box(Vector3(0.117*s,1.138,-0.426),Vector3(0.031,0.33,0.034),Color("898989"),Basis(Vector3.BACK,s*0.18))
+	elif i==15:
+		g.tube(Vector3(0,0.81,0),0.52,0.466,0.86,coat,14)
+		for j in 3:
+			g.tube(Vector3(0,0.93+(j-1)*0.154,0),0.526-j*0.011,0.515-j*0.011,0.157,WHITE if j==1 else Color("ffa9ce"),14)
+	elif i==13:
 		dress_uniform(g)
 	if i==10:
 		scorpion(g)
@@ -112,7 +126,7 @@ static func tilt_head(upper,angle,height):
 	upper.rotation.z = angle
 	upper.position = pivot-upper.basis*pivot
 
-const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643,0.601,0.65]
+const WIDTH = [0.595,0.66,0.637,0.685,0.615,0.67,0.616,0.662,0.586,0.642,0.612,0.643,0.601,0.65,0.63,0.695]
 const PORTRAIT = preload("res://portrait.gdshader")
 
 # Wrap the hairline from the forehead, over the ears and down to the nape.
@@ -164,14 +178,89 @@ static func hair_cap(g,width,hair,afro):
 					g.quad(row[k-1],p,p.lerp(center,0.34),row[k-1].lerp(center,0.34),hair)
 		previous = row
 
+# Fold a tapered strand along a swept centre line.
+static func lock(g,points,widths,col):
+	var prev
+	for k in points.size():
+		var p = points[k]
+		var d = points[mini(k+1,points.size()-1)]-points[maxi(k-1,0)]
+		var edge = Vector3(-d.y,d.x,0).normalized()*widths[k]
+		var row = [p-edge,p+Vector3.FORWARD*widths[k]*0.55,p+edge]
+		if k:
+			g.quad(prev[0],prev[1],row[1],row[0],col)
+			g.quad(prev[1],prev[2],row[2],row[1],col.lightened(0.13))
+		prev = row
+
+static func hood(g):
+	# Sew the opening, turned hem and back panels along a raised centre seam.
+	var cut = [Vector3(0,2.68,-0.51),Vector3(0.24,2.59,-0.52),Vector3(0.48,2.46,-0.48),
+		Vector3(0.60,2.24,-0.4),Vector3(0.61,1.97,-0.33),Vector3(0.53,1.68,-0.36),
+		Vector3(0.37,1.46,-0.42),Vector3(0.14,1.27,-0.49),Vector3(0,1.2,-0.5)]
+	var crown = [Vector3(0,3.04,0),Vector3(0.32,2.93,0),Vector3(0.6,2.71,-0.05),
+		Vector3(0.77,2.37,-0.09),Vector3(0.78,1.94,-0.08),Vector3(0.69,1.59,0),
+		Vector3(0.59,1.32,-0.1),Vector3(0.38,1.16,-0.2),Vector3(0,1.12,-0.3)]
+	var cloth = ["36353c","c2c6cd","fafafa","e4e6ed","f8f8fb","dadde6","bfc4d2"]
+	for side in [-1,1]:
+		var prev
+		for k in cut.size():
+			var a = cut[k]*Vector3(side,1,1)
+			var b = crown[k]*Vector3(side,1,1)
+			var lining = Vector3(a.x*0.68,2.0+(a.y-2.0)*0.75,-0.16)
+			var row = [lining,a,a.lerp(b,0.14)+Vector3.FORWARD*0.095,
+				a.lerp(b,0.26)+Vector3.FORWARD*0.113,a.lerp(b,0.39)+Vector3.FORWARD*0.049,
+				b,Vector3(b.x*0.84,b.y-0.045,0.48),Vector3(0,2.01+(b.y-2.01)*0.81,0.81)]
+			if k:
+				for j in cloth.size():
+					g.quad(prev[j],prev[j+1],row[j+1],row[j],Color(cloth[j]).darkened(0.018*k))
+			prev = row
+		for j in 3:
+			var x = side*(0.035+j*0.153)
+			var y = 2.64-j*0.062
+			lock(g,[Vector3(x,y,-0.48),Vector3(x+0.07*side,y-0.055,-0.5),
+				Vector3(x+0.11*side,y-0.136,-0.51),Vector3(x+0.036*side,y-0.201,-0.52)],
+				[0.045,0.105,0.062,0],INK)
+
+static func waves(g,hair):
+	# A centre part opens into a rippled bob with alternating swept ends.
+	for side in [-1,1]:
+		var prev
+		for j in 25:
+			var u = j/24.0
+			var a = lerpf(0.85,PI,u)
+			var wave = sin(j*PI/2)
+			var tip = j%2
+			var row = [Vector3(0,2.77,-0.43+u*0.95)]
+			var radii = [0.39,0.62,0.756,0.79,0.82,0.77,0.82+0.095*wave]
+			var levels = [2.78,2.60,2.34,2.03,1.75,1.53,1.36+0.14*tip+0.09*wave]
+			for k in radii.size():
+				var angle = a+(1-u)*[ -0.55,-0.18,0.12,0.1,0.14,0.04,-0.07 ][k]
+				var r = radii[k]+wave*0.025
+				row.append(Vector3(side*sin(angle)*r,levels[k],-cos(angle)*r))
+			row.append(row.back()+Vector3(-side*sin(a)*0.105,0.2,cos(a)*0.105))
+			if j==0:
+				for k in range(1,row.size()-1):
+					g.quad(row[k],row[k+1],row[k+1]*Vector3(0.8,1,0.42),row[k]*Vector3(0.8,1,0.42),hair.darkened(0.35))
+			else:
+				for k in range(row.size()-1):
+					var col = hair.lightened([0.0,0.09,0.17,0.03][j%4]).darkened([0.18,0,0,0.04,0.1,0.14,0.21,0.25,0.44][k])
+					g.quad(prev[k],prev[k+1],row[k+1],row[k],col)
+			prev = row
+		lock(g,[Vector3(0,2.735,-0.43),Vector3(side*0.26,2.74,-0.49),Vector3(side*0.51,2.53,-0.48),
+			Vector3(side*0.625,2.26,-0.45),Vector3(side*0.59,1.99,-0.431),Vector3(side*0.7,1.78,-0.41)],
+			[0.025,0.11,0.123,0.074,0.051,0],hair)
+		lock(g,[Vector3(side*0.08,2.74,-0.51),Vector3(side*0.18,2.61,-0.55),
+			Vector3(side*0.145,2.49,-0.56),Vector3(side*0.22,2.4,-0.57)],
+			[0.033,0.046,0.028,0],hair.lightened(0.11))
+
 static func head(g,i,skin):
 	var hair = Color(HAIR[i])
 	var width = WIDTH[i]
 	for s in [-1,1]:
-		g.ball(Vector3(s*width,1.928,0),Vector3(0.112,0.169,0.115),skin)
-		if i not in [2,6,12]:
+		if i not in [14,15]:
+			g.ball(Vector3(s*width,1.928,0),Vector3(0.112,0.169,0.115),skin)
+		if i not in [2,6,12,14,15]:
 			g.ball(Vector3(s*(width-0.058),2.231,0.074),Vector3(0.111,0.255,0.303),hair)
-	if i not in [2,6,12]:
+	if i not in [2,6,12,14,15]:
 		g.ball(Vector3(0,2.175,0.147),Vector3(width+0.035,0.592,0.557),hair,16,10)
 	match i:
 		0,4:
@@ -205,6 +294,8 @@ static func head(g,i,skin):
 			hair_cap(g,width,hair,true)
 		7:
 			g.ball(Vector3(0,2.46,0),Vector3(0.592,0.297,0.51),hair,16,8)
+		14: hood(g)
+		15: waves(g,hair)
 		13:
 			var blue = Color("7891a9")
 			g.tube(Vector3(0,2.50,0),0.689,0.717,0.27,Color("4a5e72"),20)
@@ -308,7 +399,7 @@ static func scorpion(g):
 
 # Take the median of the outer cheek pixels, excluding hair, chin and alpha.
 static func edge_tone(texture,stock,fallback):
-	if texture==null or (texture==FACES and stock in [0,12,13]):
+	if texture==null or (texture==FACES and stock in [0,12,13,14,15]):
 		return fallback
 	var image = texture.get_image()
 	if image==null:
@@ -362,6 +453,6 @@ static func fit_face(driver,texture: Texture2D,skin,stock := -1,standing := fals
 	var atlas = Vector4(stock%4/4.0,(stock/4)/4.0,0.25,0.25) if texture==FACES else Vector4(0,0,1,1)
 	material.set_shader_parameter("crop",atlas)
 	var capped = stock in [1,2,3,9,13]
-	material.set_shader_parameter("framing",Vector2(-0.13,1.29) if capped else Vector2(0.06 if stock==5 else -0.02,1.1))
+	material.set_shader_parameter("framing",Vector2(-0.11,1.12) if capped else Vector2(0,1))
 	face.material_override = material
 	driver.add_child(face)
