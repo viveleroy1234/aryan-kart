@@ -458,9 +458,20 @@ func weapon_model(rocket,homing,area=0):
 	elif track.id==track.MONTANA:
 		track.Montana.parcel(g)
 	else:
-		g.tube(Vector3.ZERO,0.84,0.49,0.72,Color("e92c5a"))
-		g.tube(Vector3(0,0.08,0),0.72,0.63,0.15,Color("ffe730"))
-		g.ball(Vector3(0,0.42,0),Vector3.ONE*0.23,Color("fff6b8"))
+		var olive = Color("888765")
+		var rim = Color("b4af8b")
+		var dark = Color("272834")
+		g.tube(Vector3.DOWN*0.135,0.79,0.846,0.47,olive,24)
+		g.tube(Vector3.UP*0.1,0.867,0.867,0.062,rim,24)
+		g.tube(Vector3.UP*0.14,0.812,0.786,0.04,olive,24)
+		g.tube(Vector3.UP*0.18,0.666,0.636,0.055,rim,24)
+		g.tube(Vector3.UP*0.22,0.604,0.57,0.067,olive,24)
+		g.tube(Vector3.UP*0.27,0.238,0.194,0.087,dark,10)
+		g.tube(Vector3.UP*0.32,0.119,0.1,0.037,Color("717581"),8)
+		g.ball(Vector3(0.31,0.267,-0.032),Vector3.ONE*0.048,Color("ff3434"))
+		for j in 12:
+			var rot = Basis(Vector3.UP,TAU*j/12)
+			g.box(Vector3(-0.2,0.286,0.226)+rot.z*0.125,Vector3(0.077,0.033,0.035),dark,rot)
 	return g.finish(self)
 
 func update_items(dt):

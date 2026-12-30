@@ -559,6 +559,10 @@ func item_icon(name,x,y):
 		label({"BOMB":"B","CASINO CHIP":"CHIP"}[name],x+26,y+32,20,GOLD,0.5)
 		return
 	if name=="SQUIRREL":
+		var fill = PackedVector2Array()
+		for p in preload("res://inventory.gd").squirrel_card():
+			fill.append(Vector2(x+8+36*(0.5+p.x/1.59),y+52*(0.5-p.y/2.32)))
+		draw_colored_polygon(fill,Color.WHITE)
 		draw_texture_rect(preload("res://squirrel.png"),Rect2(x+8,y,36,52),false)
 		return
 	if name=="MONSTER":

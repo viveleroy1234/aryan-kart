@@ -54,7 +54,7 @@ func update_slot(race,r):
 	current.rotation.z = 0.13*sin(t*2.7)
 	current.scale = Vector3.ONE*(0.78+0.22*absf(cos(r.reveal*29)) if r.reveal>0.34 else 1.0)
 
-func decal(parent,tex,dimensions,depth):
+func decal(parent,tex,dimensions,depth,cutout := false):
 	for sign_z in [-1,1]:
 		var quad = MeshInstance3D.new()
 		quad.mesh = QuadMesh.new()
@@ -62,6 +62,9 @@ func decal(parent,tex,dimensions,depth):
 		var mat = StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		if cutout and sign_z<0:
+			mat.uv1_scale.x = -1
+			mat.uv1_offset.x = 1
 		mat.albedo_texture = tex
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		quad.material_override = mat
@@ -83,6 +86,9 @@ func model(key,race):
 				shot.rotation = Vector3(0.6,PI*0.5,-0.6)
 				shot.scale = Vector3.ONE*0.69
 				shot.position = -(shot.basis*shot.get_aabb().get_center())
+			elif key=="MINE":
+				shot.rotation.x = 0.76
+				shot.scale = Vector3.ONE*1.17
 			elif key=="EVIL EYE":
 				shot.scale = Vector3.ONE*1.23
 		"MYSTERY BOX":
@@ -121,21 +127,29 @@ func model(key,race):
 			for side in [-1,1]:
 				g.box(Vector3(0,0,side*0.834),Vector3(0.53,0.53,0.12),WHITE,Basis(Vector3.BACK,PI/4))
 		"PULSE":
-			for j in 10:
-				var axis = Basis(Vector3.BACK,TAU*j/10)
-				g.tube(axis.y*0.72,0.18,0,0.8,Color("f155ff"),6,axis)
-			g.ball(Vector3.ZERO,Vector3.ONE*0.51,WHITE,8,5)
+			var casing = Color("414651")
+			var seam = Color("181c25")
+			var steel = Color("999fac")
+			var axial = Basis(Vector3.FORWARD,PI/2)
+			g.ball(Vector3(0.27,0,0),Vector3(0.85,0.55,0.55),casing,18,10)
+			g.tube(Vector3(-0.41,0,0),0.29,0.513,0.52,casing,16,axial)
+			for x in [-0.62,0.13,0.93]:
+				var radius = 0.32 if x!=0.13 else 0.552
+				g.tube(Vector3.RIGHT*x,radius,radius,0.026,seam,16,axial)
+			for j in 4:
+				var rot = Basis(Vector3.RIGHT,j*PI/2)
+				g.box(Vector3(-0.88,0,0)+rot.y*0.49,Vector3(0.39,0.04,1.01),steel,rot)
+				g.tri(Vector3(-0.58,0,0),Vector3(-1.06,0,0)+rot.y*0.49+rot.z*0.49,
+					Vector3(-0.67,0,0)+rot.y*0.49+rot.z*0.49,casing)
+				g.box(Vector3.RIGHT*0.12+rot.z*0.55,Vector3(0.13,0.072,0.028),steel,rot)
 		"FLAMETHROWER":
 			flame_pack(g)
 		"SQUIRREL":
-			var fur = Color("bc5e26")
-			g.ball(Vector3(0,-0.32,0),Vector3(0.48,0.57,0.4),fur)
-			g.ball(Vector3(0,0.36,0.13),Vector3.ONE*0.52,fur)
-			g.ball(Vector3(0.59,0,-0.37),Vector3(0.39,0.87,0.38),Color("e58738"))
-			for side in [-1,1]:
-				g.tube(Vector3(side*0.31,0.8,0.16),0.14,0,0.36,fur,5)
-				g.ball(Vector3(side*0.21,0.4,0.59),Vector3.ONE*0.081,BLACK,6,4)
-			g.ball(Vector3(0,0.19,0.58),Vector3(0.2,0.13,0.12),WHITE)
+			# A white card behind the enclosed gap preserves the original orange fur.
+			var outline = squirrel_card()
+			for i in range(1,outline.size()-1):
+				g.tri(outline[0],outline[i],outline[i+1],Color.WHITE)
+			decal(pivot,preload("res://squirrel.png"),Vector2(1.59,2.32),0.006,true)
 	if g.vertices.size():
 		g.finish(pivot)
 	return pivot
@@ -190,3 +204,9 @@ func flame_pack(g):
 	g.tube(p+rot.y*0.75,0.146,0.146,0.057,Color("d59347"),10,rot)
 	g.tube(p+rot.y*0.926,0.113,0,0.31,Color("ff5912"),7,rot)
 	g.tube(p+rot.y*0.85+Vector3.BACK*0.074,0.076,0,0.18,Color("ffeb42"),7,rot)
+
+static func squirrel_card():
+	var points = PackedVector3Array()
+	for uv in [Vector2(0.22,0.09),Vector2(0.57,0.076),Vector2(0.62,0.419),Vector2(0.44,0.54),Vector2(0.30,0.735),Vector2(0.133,0.737)]:
+		points.append(Vector3((uv.x-0.5)*1.59,(0.5-uv.y)*2.32,0))
+	return points
