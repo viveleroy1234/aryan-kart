@@ -26,6 +26,11 @@ const FX_DATA := {
 	"skid": [310.0, 0.13, 5]
 }
 
+const IMPACTS = [preload("res://impact1.wav"),preload("res://impact2.wav"),
+	preload("res://impact3.wav"),preload("res://impact4.wav")]
+var _impact := AudioStreamPlayer.new()
+var _impact_rng := RandomNumberGenerator.new()
+var _last_impact := -1
 var _music: AudioStreamPlayer
 var _narrator: AudioStreamPlayer
 var _voice_clips := {}
@@ -36,6 +41,8 @@ var _current := ""
 var enabled := true:
 	set(value):
 		enabled = value
+		if not enabled:
+			_impact.stop()
 		_sync_music()
 var _fx_players: Array[AudioStreamPlayer] = []
 var _fx_cursor := 0
@@ -180,7 +187,19 @@ func story_chapter(index: int):
 	_music.volume_db = FIUME_DUCK_DB
 	_narrator.play()
 
+func obstacle(distance: float):
+	if not enabled or distance>=45.0:
+		return
+	var index = _impact_rng.randi_range(0,IMPACTS.size()-1 if _last_impact<0 else IMPACTS.size()-2)
+	if _last_impact>=0 and index>=_last_impact:
+		index += 1
+	_last_impact = index
+	_impact.stream = IMPACTS[index]
+	_impact.volume_db = -11.0+linear_to_db(1.0-distance/45.0)
+	_impact.play()
+
 func _ready() -> void:
+	add_child(_impact)
 	_load_music()
 	_engine_stream = _make_tone(62.0, 0.50, 0, true, 0.72)
 	for i in FX_POOL:
@@ -232,6 +251,7 @@ func engine(index: int, speed: float, drifting: bool, boosting: bool, split: boo
 	player.volume_db = loudness
 
 func silence() -> void:
+	_impact.stop()
 	stop_story()
 	stop_engines()
 

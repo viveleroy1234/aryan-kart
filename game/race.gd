@@ -170,6 +170,11 @@ func set_pickup_visible(box,show_box):
 		return
 	# Stamp the road at impact. The hidden target keeps moving independently.
 	move_target(box)
+	var nearest = 45.0
+	for r in racers:
+		if r.human:
+			nearest = minf(nearest,absf(track.gap(r.distance,box.p.x)))
+	sound.obstacle(nearest)
 	var g = Geo.new()
 	var center = box.node.position+Vector3.UP*0.065
 	var last = Vector3.ZERO
@@ -471,7 +476,6 @@ func update_items(dt):
 				if r.finished<0 and r.height<1.6 and r.speed>5 and absf(track.gap(r.distance,box.p.x))<1.36 and absf(r.x-box.p.y)<1.35:
 					r.speed *= 0.92
 					r.gain_vril(OBSTACLE_VRIL)
-					fx(r,"item")
 					box.cooldown = track.beach.until_wave(box,clock) if track.beach else 6.0
 					set_pickup_visible(box,false)
 					break
