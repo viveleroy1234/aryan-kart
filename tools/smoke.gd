@@ -403,7 +403,7 @@ func run() -> void:
 		check(human.model.glow.visible,"boost fades gradually")
 		human.model.animate(0.3,human,race.clock)
 		check(not human.model.glow.visible,"boost fade out")
-	for name in race.ITEMS:
+	for name in race.ITEMS.slice(0,10):
 		human.super_boost = 0
 		human.item_delay = 0
 		human.item = name

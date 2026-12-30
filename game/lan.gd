@@ -562,9 +562,12 @@ func handle(id,p):
 			if playing and p.size()==2 and p[1] is float and members.has(int(p[1])):
 				var member = members[int(p[1])]
 				member.profile.nickname = "CPU "+member.name.left(12)
-		"pulse":
+		"pulse","blast":
 			if playing and p.size()==4 and p[1]==round_id and typeof(p[2])==TYPE_FLOAT and typeof(p[3])==TYPE_FLOAT and is_finite(p[2]) and absf(p[3])<=10:
-				game.race.show_pulse(p[2],p[3])
+				if p[0]=="blast":
+					game.race.explode(p[2],p[3])
+				else:
+					game.race.show_pulse(p[2],p[3])
 		"kart":
 			if not playing and p.size()==3 and typeof(p[1])==TYPE_FLOAT and members.has(int(p[1])) and (p[2]==0 or Kart.Vehicles.valid(p[2])):
 				var who = int(p[1])

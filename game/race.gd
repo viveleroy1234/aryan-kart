@@ -2,7 +2,9 @@ extends Node3D
 const Racer = preload("res://racer.gd")
 const Kart = preload("res://kart.gd")
 const Geo = preload("res://geometry.gd")
-const ITEMS = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCOLATE","GAS","FLAMETHROWER","COIN"]
+const ITEMS = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCOLATE","GAS","FLAMETHROWER","COIN","MYSTERY BOX","BOMB","CASINO CHIP"]
+const REVEAL_TIME = 0.86
+const CASINO_POOL = ["MONSTER","EVIL EYE","MINE","SHIELD","PULSE","PANZERFAUST","CHOCOLATE","GAS","FLAMETHROWER","COIN","BOMB","CASINO CHIP"]
 const OBSTACLE_VRIL = 20
 const CLOUD = 1
 const FLAME = 2
@@ -28,6 +30,7 @@ var pickups = []
 var weapons = []
 var weapon_id := 0
 var cameras = []
+var inventory = []
 var lifts = [0.0,0.0,0.0,0.0]
 var clock := -3.4
 var first_finish := -1.0
@@ -50,6 +53,10 @@ func start(game):
 	if lan.playing:
 		count = lan.grid.size()
 	cameras = game.cameras
+	for i in humans:
+		var slot = preload("res://inventory.gd").new()
+		add_child(slot)
+		inventory.append(slot)
 	var ids = []
 	for j in (0 if lan.playing else humans):
 		ids.append(game.paint[j])
@@ -203,7 +210,9 @@ func take(r):
 	var behind = maxf(0,order[0].distance-r.distance)
 	var rank = float(r.place-1)/maxi(1,count-1)
 	var comeback = 0.07+0.20*rank+0.45*smoothstep(12,105,behind)
-	if rng.randf()<comeback:
+	if track.id==track.CASINO:
+		r.item = "MYSTERY BOX"
+	elif rng.randf()<comeback:
 		r.item = "CHOCOLATE" if rng.randf()<0.55 else "EVIL EYE"
 	else:
 		var pool = [2,3,0,2,3,1,7,8,9] if r.place==1 else [0,1,1,2,3,4,7,8,9]
@@ -218,13 +227,70 @@ func strike(target,owner):
 		if owner.human:
 			owner.notice("DIRECT HIT!")
 
-func fire(r):
-	if r.item == "" or r.item_delay>0 or r.spin>0:
+func roll(r):
+	var pool = CASINO_POOL.duplicate()
+	if not racers.any(func(other):return other!=r and other.finished<0):
+		pool.erase("CASINO CHIP")
+	if r.super_boost>0:
+		pool.erase("COIN")
+	r.item = pool[rng.randi_range(0,pool.size()-1)]
+	r.reveal = REVEAL_TIME
+
+func swap_places(r):
+	var options = racers.filter(func(other):return other!=r and other.finished<0)
+	if options.is_empty():
+		r.turbo(2.35,"MONSTER")
 		return
-	if r.item=="COIN" and r.super_boost>0:
+	var other = options[rng.randi_range(0,options.size()-1)]
+	for field in [&"distance",&"x",&"angle",&"lap",&"lap_start"]:
+		var old = other.get(field)
+		other.set(field,r.get(field))
+		r.set(field,old)
+	for kart in [r,other]:
+		kart.swap_epoch = (kart.swap_epoch+1)%4
+		kart.air.reset(kart)
+		kart.push = 0
+		kart.touching_rail = false
+		kart.last_pad = -1
+		kart.x = clampf(kart.x,-kart.rail,kart.rail)
+		kart.model.transform = track.pose(kart.distance,kart.x)
+		kart.flash = 0.19
+		fx(kart,"item")
+
+func explode(s,x):
+	var geo = Geo.new()
+	for i in 12:
+		var rot = Basis(Vector3.UP,i*TAU/12)*Basis(Vector3.RIGHT,0.28+i%3*0.52)
+		geo.tube(rot.y*0.97,0.45,0.02,1.9,Color("ff7321") if i%2 else Color("fff490"),5,rot)
+	geo.ball(Vector3.ZERO,Vector3.ONE*0.94,Color("ffbb2a"))
+	var burst = geo.finish(self)
+	burst.position = track.at(s,x,0.82)
+	burst.scale = Vector3.ONE*0.12
+	var tween = burst.create_tween()
+	tween.tween_property(burst,"scale",Vector3.ONE*1.48,0.11)
+	tween.tween_property(burst,"scale",Vector3.ONE*0.01,0.23)
+	tween.tween_callback(burst.queue_free)
+
+func fire(r,automatic := false):
+	if r.item == "" or r.reveal>0 or r.finished>=0 or (not automatic and (r.item_delay>0 or r.spin>0)):
+		return
+	if r.item=="COIN" and r.super_boost>0 and not automatic:
 		return
 	fx(r,"fire")
 	match r.item:
+		"MYSTERY BOX":
+			roll(r)
+			return
+		"BOMB":
+			r.guard = 0
+			r.immune = 0
+			r.hit(0)
+			fx(r,"hit")
+			explode(r.distance,r.x)
+			if lan.playing and lan.host:
+				lan.broadcast(["blast",lan.round_id,r.distance,r.x])
+		"CASINO CHIP":
+			swap_places(r)
 		"COIN":
 			r.gain_vril(2*OBSTACLE_VRIL)
 		"MONSTER":
@@ -600,6 +666,15 @@ func tick(dt: float):
 				r.lap += 1
 				fx(r,"lap")
 				r.notice("FINAL LAP" if r.lap==laps else "LAP %d"%r.lap,1.65)
+	# Resolve after every driver has moved, so both sides of a swap use the same tick.
+	for r in racers:
+		if r.reveal>0:
+			r.reveal = maxf(0,r.reveal-dt)
+			if r.reveal==0:
+				if r.finished<0:
+					fire(r,true)
+				else:
+					r.item = ""
 	traffic(dt)
 	update_items(dt)
 	order.sort_custom(func(a,b):
@@ -634,6 +709,7 @@ func view(dt: float,snap := false):
 		box.node.position.y = box.y+sin(clock*3+i)*0.14
 	for i in humans:
 		var r = racers[i]
+		inventory[i].update_slot(self,r)
 		var camera = cameras[i]
 		# Lift the view over nearby karts without toggling their visibility.
 		var lift = 0.0

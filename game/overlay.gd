@@ -146,7 +146,9 @@ func admin_menu():
 		elif a.page==a.vehicles or a.page==a.tracks:
 			label("%02d"%(i+1),183,y+31,21,CYAN)
 		else:
-			item_icon(id,178,y-2)
+			draw_set_transform(Vector2(179,y),0,Vector2.ONE*(pitch-3)/52.0)
+			item_icon(id,0,0)
+			draw_set_transform(Vector2.ZERO)
 		label(id,260,y+32,21,PALE)
 		if focus and a.on_driver():
 			label("F / RB ADJUST   P / X REPLACE",1087,y+25,15,WHITE,1)
@@ -408,7 +410,7 @@ func party_hud(i):
 	map_draw(Vector2(right-69,y+235),87)
 	if r.item:
 		bevel(right-80,y+8,68,61,INK)
-		item_icon(r.item,right-72,y+12)
+		draw_texture_rect(game.race.inventory[i].get_texture(),Rect2(right-77,y+9,60,60),false)
 	var mid = (x+right)/2
 	rect(mid-88,y+322,176,12,GLASS)
 	rect(mid-88,y+322,176*r.vril/100.0,12,CYAN)
@@ -462,9 +464,13 @@ func hud(i):
 			if race.track.id==Circuit.MONTANA:
 				icon = Circuit.Montana.ITEMS.get(icon,icon)
 			bevel(253,y+18,66,59,Color("79bdd6") if icon=="SQUIRREL" else Color("1c2474"))
-			item_icon(icon,260,y+22)
+			draw_texture_rect(race.inventory[i].get_texture(),Rect2(256,y+18,60,60),false)
+			if r.reveal>0.34:
+				icon = "MYSTERY BOX"
 			arcade(game.admin.display(icon),333,y+45,21,GOLD)
-			if not mobile:
+			if r.reveal>0:
+				rect(333,y+56,129*r.reveal/race.REVEAL_TIME,6,CYAN)
+			elif not mobile:
 				arcade(key,333,y+71,19,WHITE)
 	else:
 		arcade("BEST LAP",37,bottom-66,23,GOLD)
@@ -542,6 +548,9 @@ const ITEM_TEXTURES = {
 }
 
 func item_icon(name,x,y):
+	if name in ["MYSTERY BOX","BOMB","CASINO CHIP"]:
+		label({"MYSTERY BOX":"BOX","BOMB":"B","CASINO CHIP":"CHIP"}[name],202,y+29,20,GOLD,0.5)
+		return
 	if name=="SQUIRREL":
 		draw_texture_rect(preload("res://squirrel.png"),Rect2(x+8,y,36,52),false)
 		return

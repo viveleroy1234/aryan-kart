@@ -96,10 +96,11 @@ func publish(lan):
 		data.encode_u32(offset+4,lan.inputs.get(id,{}).get("seq",0))
 		for j in FIELDS.size():
 			data.encode_float(offset+8+4*j,r.get(FIELDS[j]))
-		data[offset+stride-5] = race.ITEMS.find(r.item)+1
+		# Casino uses the spare high bits. Preserve the existing packet length.
+		data[offset+stride-5] = (race.ITEMS.find(r.item)+1) | (ceili(15*r.reveal/0.86)<<4)
 		data[offset+stride-4] = r.lap
 		data[offset+stride-3] = r.place
-		data[offset+stride-2] = r.last_pad+1
+		data[offset+stride-2] = (r.last_pad+1) | (r.swap_epoch<<6)
 		data[offset+stride-1] = int(r.touching_rail) | (int(r.was_reset)<<1) | (int(r.incoming)<<2) | (int(r.glow_time>0)<<3)
 		# Pack the Vril popup's remaining time into the unused upper nibble.
 		data[offset+stride-1] |= roundi(15*r.rage_time/Racer.RAGE_DURATION)<<4
@@ -251,14 +252,21 @@ func receive(lan,id,data: PackedByteArray):
 			dest.set(FIELDS[j],data.decode_float(offset+8+j*4))
 		dest.touching_rail = bool(data[offset+stride-1]&1)
 		dest.was_reset = bool(data[offset+stride-1]&2)
-		poses.append(playback.sample_pose(dest,pose))
+		var epoch = data[offset+stride-2]>>6
+		var swapped = epoch!=r.swap_epoch
+		r.swap_epoch = epoch
+		var sample = playback.sample_pose(dest,pose)
+		if swapped:
+			sample.reset = true
+		poses.append(sample)
 		r.incoming = bool(data[offset+stride-1]&4)
 		r.glow_time = dest.boost if data[offset+stride-1]&8 else 0.0
 		r.rage_time = (data[offset+stride-1]>>4)*Racer.RAGE_DURATION/15.0
-		dest.last_pad = data[offset+stride-2]-1
+		dest.last_pad = (data[offset+stride-2]&63)-1
 		r.lap = clampi(data[offset+stride-4],1,race.laps)
 		r.place = clampi(data[offset+stride-3],1,race.count)
-		var item = data[offset+stride-5]-1
+		var item = (data[offset+stride-5]&15)-1
+		r.reveal = (data[offset+stride-5]>>4)*0.86/15.0
 		var next_item = race.ITEMS[item] if item>=0 and item<race.ITEMS.size() else ""
 		if local and next_item!=r.item:
 			race.fx(r,"item" if next_item else "fire")
@@ -268,6 +276,9 @@ func receive(lan,id,data: PackedByteArray):
 			driver.last_host_clock = clock
 			driver.newest = newest
 			driver.reconcile(race,r,data.decode_u32(offset+4),seq)
+			if swapped:
+				driver.correction = Vector2.ZERO
+				driver.heading_error = 0
 		elif done or newest<0:
 			r.model.transform = race.track.pose(r.distance,r.x)
 	var hidden = data.decode_s64(17)
