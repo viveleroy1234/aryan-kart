@@ -18,17 +18,20 @@ var shown = ""
 func _init():
 	size = Vector2i(64,64)
 	transparent_bg = true
+	render_target_clear_mode = CLEAR_MODE_ALWAYS
 	own_world_3d = true
 	render_target_update_mode = UPDATE_DISABLED
 	var cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 2.45
+	cam.size = 2.62
 	cam.position = Vector3(0,0.87,4)
 	cam.rotation.x = -0.214
 	add_child(cam)
 
 func update_slot(race,r):
 	if r.item=="":
+		if current:
+			current.hide()
 		render_target_update_mode = UPDATE_DISABLED
 		shown = ""
 		return
@@ -83,21 +86,15 @@ func model(key,race):
 			elif key=="EVIL EYE":
 				shot.scale = Vector3.ONE*1.23
 		"MYSTERY BOX":
-			var box = MeshInstance3D.new()
-			box.mesh = BoxMesh.new()
-			box.mesh.size = Vector3.ONE*1.44
-			var mat = StandardMaterial3D.new()
-			mat.albedo_texture = preload("res://power_box.png")
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			box.material_override = mat
-			pivot.add_child(box)
+			race.pickup_box(pivot)
 		"MONSTER","GAS":
-			var radius = 0.42 if key=="MONSTER" else 0.73
-			var h = 2.02 if key=="MONSTER" else 1.52
-			g.tube(Vector3.ZERO,radius,radius,h,WHITE if key=="MONSTER" else Color("836029"),12)
-			for s in [-1,1]:
-				g.tube(Vector3.UP*h*s*0.49,radius+0.04,radius+0.04,0.084,Color("bcc8d8"),12)
-			decal(pivot,LABELS[key],Vector2(radius*2,h),radius+0.01)
+			var slim = key=="MONSTER"
+			var radius = 0.42 if slim else 0.73
+			var h = 2.02 if slim else 1.52
+			var metal = Color("bcc8d8") if slim else Color("b18c52")
+			for side in [-1,1]:
+				g.tube(Vector3.UP*h*side*0.49,radius+0.026,radius+0.026,0.073,metal,16)
+			wrap_can(pivot,LABELS[key],radius,h,slim)
 		"CHOCOLATE","COIN","CASINO CHIP":
 			var chip = key=="CASINO CHIP"
 			var depth = 0.27 if key=="CHOCOLATE" else 0.135
@@ -129,10 +126,7 @@ func model(key,race):
 				g.tube(axis.y*0.72,0.18,0,0.8,Color("f155ff"),6,axis)
 			g.ball(Vector3.ZERO,Vector3.ONE*0.51,WHITE,8,5)
 		"FLAMETHROWER":
-			g.tube(Vector3(-0.38,-0.24,0),0.4,0.4,1.16,RED,10)
-			g.tube(Vector3(0.23,0.24,0),0.27,0.34,0.94,BLACK,9,Basis(Vector3.FORWARD,PI/2))
-			for j in 3:
-				g.tube(Vector3(0.81,0.25,0),0.21,0,0.76,GOLD if j==1 else RED,6,Basis(Vector3.FORWARD,0.41+j*0.57))
+			flame_pack(g)
 		"SQUIRREL":
 			var fur = Color("bc5e26")
 			g.ball(Vector3(0,-0.32,0),Vector3(0.48,0.57,0.4),fur)
@@ -145,3 +139,54 @@ func model(key,race):
 	if g.vertices.size():
 		g.finish(pivot)
 	return pivot
+
+# Repeat the printed panel on opposite halves of a closed cylindrical wall.
+func wrap_can(parent,texture,r,h,slim):
+	var wall = Geo.new()
+	var crop = Rect2(0.13,0.116,0.74,0.77) if slim else Rect2(0.093,0.115,0.815,0.765)
+	for j in 16:
+		for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+			var angle = (j+corner.x)*TAU/16-PI/2
+			wall.vertices.append(Vector3(r*sin(angle),h*(0.5-corner.y),r*cos(angle)))
+			wall.uv.append(crop.position+Vector2((j%8+corner.x)/8.0,corner.y)*crop.size)
+			wall.colors.append(Color.WHITE.darkened(0.16-0.16*cos(angle+0.6)))
+	var mesh = wall.finish(parent)
+	mesh.material_override.albedo_texture = texture
+	mesh.material_override.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+
+func flame_pack(g):
+	var olive = Color("849658")
+	var steel = Color("656973")
+	var rubber = Color("282832")
+	g.box(Vector3(-0.3,-0.01,-0.21),Vector3(1.05,1.39,0.12),rubber)
+	for x in [-0.57,-0.03]:
+		var p = Vector3(x,-0.06,0.02)
+		g.tube(p,0.259,0.259,1.08,olive,10)
+		for side in [-1,1]:
+			g.ball(p+Vector3.UP*side*0.54,Vector3(0.26,0.18,0.26),olive,10,5)
+			g.tube(p+Vector3.UP*side*0.38,0.27,0.27,0.067,Color("495131"),10)
+		g.tube(p+Vector3.UP*0.73,0.105,0.105,0.105,steel,8)
+		g.box(p+Vector3(0,0.02,0.255),Vector3(0.2,0.077,0.02),Color("e9deb5"))
+	var top = Vector3(-0.3,0.59,0.258)
+	var crossbar = Basis(Vector3.BACK,PI/2)
+	g.tube(top,0.146,0.146,0.84,Color("abb078"),10,crossbar)
+	for side in [-1,1]:
+		g.tube(top+Vector3.RIGHT*side*0.32,0.154,0.154,0.062,rubber,8,crossbar)
+		g.ball(top+Vector3.RIGHT*side*0.42,Vector3(0.095,0.146,0.146),olive)
+	var hose = [Vector3(-0.53,-0.61,0.12),Vector3(-0.52,-0.88,0.2),Vector3(-0.22,-1.035,0.25),
+		Vector3(0.24,-1.04,0.26),Vector3(0.53,-0.87,0.23),Vector3(0.54,-0.58,0.22)]
+	for j in range(1,hose.size()):
+		var d = hose[j]-hose[j-1]
+		g.tube(hose[j]-d*0.5,0.062,0.062,d.length()+0.035,rubber,7,Basis(Quaternion(Vector3.UP,d.normalized())))
+	var rot = Basis(Vector3.FORWARD,0.095)
+	var p = Vector3(0.6,0.06,0.22)
+	g.tube(p,0.069,0.069,1.41,steel,8,rot)
+	for offset in [-0.46,0.14]:
+		var hub = p+rot.y*offset
+		g.tube(hub,0.105,0.105,0.24,olive,8,rot)
+		g.box(hub+rot.x*0.16,Vector3(0.33,0.115,0.12),rubber,rot)
+		g.box(hub+rot.x*0.17+rot.y*0.096,Vector3(0.14,0.05,0.06),steel,rot)
+	g.tube(p+rot.y*0.61,0.125,0.145,0.29,rubber,10,rot)
+	g.tube(p+rot.y*0.75,0.146,0.146,0.057,Color("d59347"),10,rot)
+	g.tube(p+rot.y*0.926,0.113,0,0.31,Color("ff5912"),7,rot)
+	g.tube(p+rot.y*0.85+Vector3.BACK*0.074,0.076,0,0.18,Color("ffeb42"),7,rot)

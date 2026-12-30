@@ -182,7 +182,7 @@ func set_pickup_visible(box,show_box):
 		last = edge
 	box.mark = g.finish(self,110)
 
-func make_pickups():
+static func pickup_box(parent):
 	var g = Geo.new()
 	for normal in [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3.UP,Vector3.DOWN]:
 		var up = Vector3.UP if normal.y==0 else Vector3.FORWARD
@@ -191,8 +191,12 @@ func make_pickups():
 			g.vertices.append((normal+right*(2*uv.x-1)+up*(1-2*uv.y))*0.69)
 			g.uv.append(uv)
 			g.colors.append(Color.WHITE.darkened(0.09-0.09*normal.dot(Geo.SUN.normalized())))
-	var proto = g.finish(self,185)
+	var proto = g.finish(parent,185)
 	proto.material_override.albedo_texture = preload("res://power_box.png")
+	return proto
+
+func make_pickups():
+	var proto = pickup_box(self)
 	for i in track.boxes.size():
 		var p = track.boxes[i]
 		var mesh = proto if i==0 else proto.duplicate()
