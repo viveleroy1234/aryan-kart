@@ -367,13 +367,13 @@ func weapon_model(rocket,homing,area=0):
 		fire.material_override = material
 		add_child(fire)
 		return fire
-	elif homing:
+	elif rocket and not homing:
 		g.tube(Vector3(0,0,0.49),0.15,0.15,1.42,Color("797347"),9,Kart.PIPE)
 		g.tube(Vector3(0,0,-0.24),0.48,0.16,0.64,Color("988451"),10,Kart.PIPE)
 		g.tube(Vector3(0,0,-0.74),0.29,0.48,0.38,Color("c4aa69"),10,Kart.PIPE)
 		g.tube(Vector3(0,0,-0.54),0.49,0.49,0.09,Color("40392a"),10,Kart.PIPE)
 		g.tube(Vector3(0,0,1.56),0.2,0.01,0.8,Color("ffbc1c"),8,Kart.PIPE)
-	elif rocket:
+	elif rocket and homing:
 		g.ball(Vector3.ZERO,Vector3(0.78,0.78,0.32),Color("173687"),16)
 		for side in [-1,1]:
 			g.tube(Vector3(0,0,side*0.27),0.56,0.56,0.14,Kart.WHITE,16,Kart.PIPE)
