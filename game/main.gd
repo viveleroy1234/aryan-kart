@@ -55,7 +55,8 @@ func _ready():
 		Circuit.HYPERBOREA:Circuit.Hyperborea.course(),Circuit.WARSAW:Circuit.Warsaw.course(),
 		Circuit.MALL:Circuit.Mall.course(),Circuit.BEACH:Circuit.Beach.course(),Circuit.MONTANA:Circuit.Montana.course(),
 		Circuit.CASINO:Circuit.Casino.course(),
-		Circuit.CITY:Circuit.City.course()}
+		Circuit.CITY:Circuit.City.course(),
+		Circuit.AGARTHA:Circuit.Agartha.course()}
 	add_child(controls)
 	config.load(settings_path)
 	sound.enabled = config.get_value("game","audio",true)
@@ -226,7 +227,7 @@ func rows() -> Array:
 			var is_gp = mode==1
 			var list = [["Start cup" if is_gp else "Start race"],["Mode",MODES[mode]],
 				["Cup" if is_gp else "Track",Circuit.CUP if is_gp else admin.track_name(course)],
-				["Engine",CLASSES[speed_class]],["Laps",str(laps)],["P1 kart",admin.vehicle_name(vehicles[0])]]
+				["Engine",CLASSES[speed_class]],["Stages","3"] if course==Circuit.AGARTHA else ["Laps",str(laps)],["P1 kart",admin.vehicle_name(vehicles[0])]]
 			if humans==2:
 				list.append(["P2 kart",admin.vehicle_name(vehicles[1])])
 			for i in humans:
@@ -326,7 +327,7 @@ func begin(new_series := false):
 	cursor = 0
 
 func record_key():
-	var key = "%d-%d-%d-%d"%[course,speed_class,laps,int(assist)]
+	var key = "%d-%d-%d-%d"%[course,speed_class,1 if course==Circuit.AGARTHA else laps,int(assist)]
 	if course==Circuit.FIUME:
 		key += "-ridge"
 	return key+"-v"+str(vehicles[0])

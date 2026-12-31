@@ -6,6 +6,7 @@ const Prison = preload("res://prison.gd")
 const Fiume = preload("res://fiume.gd")
 const Hyperborea = preload("res://hyperborea.gd")
 const Beach = preload("res://beach.gd")
+const Agartha = preload("res://agartha.gd")
 const City = preload("res://city.gd")
 const Casino = preload("res://casino.gd")
 const Mall = preload("res://mall.gd")
@@ -17,7 +18,7 @@ var trees = []
 const NAMES = ["Grand Meadow","Clover Downs","Sunbreak Bay","Copper Mesa",
 	"Night Express","Powder Peak","Cocoa Ridge","Autumn Park",
 	"Floodlight Arena","Glacier Lake","Crown Gardens","Ember Keep",
-	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall","Beach","Montana","Casino","City"]
+	"Canopy Run","Highland Pass","Ghost Pier","Prism Orbit","Prison","Fiume 1919","Hyperborea","Warsaw 1945","Shopping Mall","Beach","Montana","Casino","City","Agartha"]
 const PRISON = 16
 const FIUME = 17
 const HYPERBOREA = 18
@@ -27,11 +28,12 @@ const BEACH = 21
 const MONTANA = 22
 const CASINO = 23
 const CITY = 24
+const AGARTHA = 25
 # Preserve the original wire IDs and record keys even when courses are archived.
-const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA,CASINO,CITY]
+const ACTIVE = [PRISON,FIUME,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA,CASINO,CITY,AGARTHA]
 const CUP = "Aurora"
 const THEMES = ["park","farm","palm","desert","city","snow","desert","autumn",
-	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall","beach","montana","casino","city"]
+	"arena","ice","garden","lava","jungle","pine","ghost","space","prison","fiume","hyperborea","warsaw","mall","beach","montana","casino","city","agartha"]
 # sky, horizon, ground, foliage, highlands, asphalt, racing stripe
 const PALETTE = [
 	["1067ed","b5ebff","83df1b","58c51f","39aa50","9b9b97","f72610"],
@@ -58,7 +60,8 @@ const PALETTE = [
 	["508197","c0d8d2","b9a17c","8f966a","6e8d90","e7c696","bc4935"],
 	["3a82b0","ffe5bb","819348","25543d","537781","ad8050","c06023"],
 	["1a1031","3e1534","261732","fed25c","891334","791631","f0b133"],
-	["4b91df","ffd5ae","898292","4fa049","778cba","494659","ea3540"]]
+	["4b91df","ffd5ae","898292","4fa049","778cba","494659","ea3540"],
+	["407eba","c5e1ef","ddf3fa","339543","6485b0","b4dcef","188aca"]]
 const MILK = Color("fffbed")
 const NAVY = Color("202442")
 var id: int
@@ -67,6 +70,7 @@ var points := PackedVector3Array()
 var rights := PackedVector3Array()
 var step: float
 var length: float
+var finish_distance: float
 var bounds: Rect2
 var minimap := PackedVector2Array()
 var pads = []
@@ -99,6 +103,7 @@ func setup(index: int, data):
 	for p in data.points:
 		points.append(Vector3(p[0],p[1],p[2]))
 	length = points.size()*step
+	finish_distance = length*Agartha.FINISH if id==AGARTHA else length
 	low = points[0].y
 	high = low
 	bounds = Rect2(Vector2(points[0].x,points[0].z),Vector2.ZERO)
@@ -109,10 +114,13 @@ func setup(index: int, data):
 		low = minf(low,p.y)
 		high = maxf(high,p.y)
 		bounds = bounds.expand(Vector2(p.x,p.z))
-	for i in range(0,points.size(),4):
+	for i in range(0,ceili(finish_distance/step),4):
 		minimap.append(map_at(i*step))
-	minimap.append(minimap[0])
-	if id == CITY:
+	minimap.append(map_at(finish_distance))
+	if id == AGARTHA:
+		for j in 11:
+			add_boxes(finish_distance*(j+0.38)/11.0)
+	elif id == CITY:
 		for j in 11:
 			add_boxes(length*(j+0.38)/11.0)
 	elif id == BEACH:
@@ -183,6 +191,7 @@ func make_sky():
 	sky.set_shader_parameter("haze",palette[1])
 	sky.set_shader_parameter("ridge",palette[4])
 	sky.set_shader_parameter("night",dark)
+	sky.set_shader_parameter("hollow",id==AGARTHA)
 	sky.set_shader_parameter("downtown",id==CITY)
 	sky.set_shader_parameter("polar",id==HYPERBOREA)
 	sky.set_shader_parameter("overcast",id in [WARSAW,BEACH])
@@ -236,6 +245,8 @@ func band(i: int,l: float,r: float,y: float,h: float,col: Color,tile := 0,period
 func build_road():
 	for i in points.size():
 		var s = i*step
+		if id==AGARTHA and s>finish_distance+48 and s<length-24:
+			continue
 		var stripe = palette[6]
 		if theme == "space":
 			stripe = Color.from_hsv(fposmod(i*0.008,1.0),0.72,1.0)
@@ -263,7 +274,9 @@ func build_road():
 			road = [Color("df9653"),Color("dbad72"),Color("ffde89"),Color("c27b47"),Color("d99d57")][["desert","farm","palm","jungle","arena"].find(theme)]
 		band(i,-10.65,10.65,-0.43,-0.43,NAVY)
 		for side in [-1,1]:
-			if id==CITY:
+			if id==AGARTHA:
+				Agartha.section(self,i,side)
+			elif id==CITY:
 				City.section(self,i,side)
 			elif id==CASINO:
 				Casino.section(self,i,side)
@@ -277,7 +290,7 @@ func build_road():
 				band(i,side*8,side*10.8,-0.02,-0.02,palette[2],0 if mall else Tiles.GRASS,2)
 			if beach:
 				beach.shore(i,side)
-			elif id!=PRISON and id!=CASINO and id!=CITY:
+			elif id!=PRISON and id!=CASINO and id!=CITY and id!=AGARTHA:
 				var block = WALL[(i/2)%4] if theme in ["park","garden","autumn","arena","farm"] else (stripe if i%4<2 else MILK)
 				band(i,side*10.59,side*10.59,-0.44,0.85,block,Tiles.BLOCK,2)
 				band(i,side*10.56,side*10.97,0.86,0.86,block.lightened(0.36))
@@ -305,6 +318,8 @@ func build_road():
 				g.quad(at(a,x,0.08),at(a+0.9,pad.y,0.08),at(b+0.9,pad.y,0.08),at(b,x,0.08),Color("ff7226") if j%2 else Color("fff44a"))
 	if beach:
 		beach.build()
+	elif id==AGARTHA:
+		Agartha.new().build(self)
 	elif id==CITY:
 		City.new().build(self)
 	elif id==CASINO:
@@ -325,7 +340,7 @@ func build_road():
 		var foliage = MultiMeshInstance3D.new()
 		foliage.multimesh = MultiMesh.new()
 		foliage.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		foliage.multimesh.mesh = Trees.tree(theme,palette[3])
+		foliage.multimesh.mesh = Trees.tree("jungle" if id==AGARTHA else theme,palette[3])
 		foliage.multimesh.instance_count = trees.size()
 		for j in trees.size():
 			foliage.multimesh.set_instance_transform(j,trees[j])
@@ -373,7 +388,7 @@ func start_line():
 	for j in 32:
 		for k in 3:
 			g.box(Vector3(j*0.5-7.75,0.028,k*0.5-0.5),Vector3(0.5,0.03,0.5),MILK if (j+k)%2 else NAVY)
-	if id in [PRISON,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA,CASINO,CITY]:
+	if id in [PRISON,HYPERBOREA,WARSAW,MALL,BEACH,MONTANA,CASINO,CITY,AGARTHA]:
 		g.frame = Transform3D.IDENTITY
 		return
 	for side in [-1,1]:

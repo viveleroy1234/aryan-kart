@@ -286,11 +286,13 @@ func setup():
 	label("%02d   /   %s"%[Circuit.ACTIVE.find(game.course)+1,series],714,537,16,GOLD,0,0.1)
 	label(game.admin.track_name(game.course),694,581,30,WHITE,0,0.12)
 	var info = "%.2f km    /    %d laps"%[track.length/1000.0,game.laps]
+	if game.course==Circuit.AGARTHA:
+		info = "%.2f km    /    3 stages"%(track.finish_distance/1000.0)
 	if game.mode==2:
 		var best = game.config.get_value("records",game.record_key(),INF)
 		info = "Personal best     "+(time_text(best) if best<INF else "--:--.--")
 	if game.mode==1:
-		info = "%d races    /    %d laps each"%[Circuit.ACTIVE.size(),game.laps]
+		info = "%d races    /    %d laps + staged finale"%[Circuit.ACTIVE.size(),game.laps]
 	label(info,708,619,19,PALE,0,0,true)
 	map_draw(Vector2(1160,573),107,false)
 	footer("ENTER / A  SELECT    ESC / B  BACK","LEFT / RIGHT  CHANGE    C  CREATOR")
@@ -359,7 +361,7 @@ func results():
 		label("%02d"%(i+1),63,y+28,21,GOLD if i==0 else WHITE,0,0.15)
 		slash(113,y+7,11,27,Kart.PAINT[r.model.car_id],6)
 		label(game.display_name(r),136,y+27,18 if game.lan.playing else 20)
-		var result = time_text(r.finished) if r.finished>=0 else "Lap %d"%r.lap
+		var result = time_text(r.finished) if r.finished>=0 else ("Stage %d"%stage_number(r) if game.course==Circuit.AGARTHA else "Lap %d"%r.lap)
 		if gp:
 			result = "%d PTS"%game.points[r.slot]
 		label(result,480,y+27,17,WHITE,1,0,true)
@@ -400,6 +402,9 @@ func map_draw(mid,extent,live=true):
 	else:
 		draw_circle(poly[0],6,RED)
 
+func stage_number(r):
+	return clampi(1+floori(r.distance*3/game.track.finish_distance),1,3)
+
 func party_hud(i):
 	var r = game.race.racers[i]
 	var frame = game.screens[i]
@@ -408,7 +413,7 @@ func party_hud(i):
 	var right = x+frame.size.x
 	var color = [GOLD,CYAN,RED,Color("98ff74")][i]
 	arcade("P%d  %s"%[i+1,game.display_name(r)],x+14,y+29,20,color)
-	arcade("LAP %d/%d"%[r.lap,game.laps],x+14,y+56,18)
+	arcade("STAGE %d/3"%stage_number(r) if game.course==Circuit.AGARTHA else "LAP %d/%d"%[r.lap,game.laps],x+14,y+56,18)
 	arcade("#%d"%r.place,x+14,y+335,42,color)
 	arcade("%d KM/H"%roundi(abs(r.speed)*3.6),right-16,y+335,20,WHITE,1)
 	map_draw(Vector2(right-69,y+235),87)
@@ -436,8 +441,11 @@ func hud(i):
 	var bottom = y+h
 	var accent = GOLD if i==0 else CYAN
 	var race = game.race
-	arcade("LAP",34,y+53,33,accent)
-	arcade("%d/%d"%[r.lap,race.laps],119,y+54,37,WHITE)
+	if game.course==Circuit.AGARTHA:
+		arcade("STAGE %d/3"%stage_number(r),34,y+53,31,accent)
+	else:
+		arcade("LAP",34,y+53,33,accent)
+		arcade("%d/%d"%[r.lap,race.laps],119,y+54,37,WHITE)
 	var mobile = game.controls.mobile
 	arcade(game.display_name(r) if game.lan.playing else game.seat_name(i),34,y+89,21,accent)
 	if game.lan.playing:
@@ -673,7 +681,7 @@ func lobby():
 		var ids = lan.grid if lan.net else lan.peers.keys()
 		label("LOBBY  %d/%d"%[ids.size(),lan.room_limit()] if lan.net else "PLAYERS  %d"%ids.size(),654,499,20,GOLD)
 		if lan.net:
-			label("%s / %d LAPS"%[game.admin.track_name(game.course),game.laps],1252,499,17,WHITE,1)
+			label(game.admin.track_name(game.course)+" / 3 STAGES" if game.course==Circuit.AGARTHA else "%s / %d LAPS"%[game.admin.track_name(game.course),game.laps],1252,499,17,WHITE,1)
 		for n in mini(ids.size(),10):
 			var id = ids[n]
 			var x = 650+(n/5)*310

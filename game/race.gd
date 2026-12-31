@@ -45,7 +45,7 @@ func start(game):
 	controls = game.controls
 	humans = game.humans
 	controls.solo = humans==1
-	laps = game.laps
+	laps = 1 if track.id==track.AGARTHA else game.laps
 	limit = SPEED[game.speed_class]
 	assist = game.assist
 	trial = game.mode == 2
@@ -95,6 +95,14 @@ func start(game):
 	view(0.0,true)
 
 func make_targets():
+	if track.id==track.AGARTHA:
+		for i in 14:
+			var d = track.finish_distance*(1+(i+0.6)/14.0)/3
+			var x = [-4,1,5,-2,3,-5,0][i%7]
+			var spike = track.Agartha.spike(self)
+			spike.transform = track.pose(d,x)
+			pickups.append({"node":spike,"p":Vector2(d,x),"cooldown":0.0,"phase":i*2.4,"mark":null})
+		return
 	if track.beach:
 		track.beach.deploy(self)
 		return
@@ -141,6 +149,8 @@ func target_model(i):
 	return mesh
 
 func move_target(target):
+	if track.id==track.AGARTHA:
+		return
 	if track.beach:
 		track.beach.march(target,clock)
 		return
@@ -187,7 +197,7 @@ func set_pickup_visible(box,show_box):
 		var size = 0.88+0.19*sin(3*angle+box.phase)+0.15*cos(7*angle)
 		var edge = track.at(box.p.x+sin(angle)*size*1.35,box.p.y+cos(angle)*size,0.065)
 		if i:
-			g.tri(center,last,edge,Color("31cce5") if track.id==track.MONTANA else Color("ff1712"))
+			g.tri(center,last,edge,Color("31cce5") if track.id in [track.MONTANA,track.AGARTHA] else Color("ff1712"))
 		last = edge
 	box.mark = g.finish(self,110)
 
@@ -654,6 +664,9 @@ func tick(dt: float):
 	if humans==2:
 		lead = maxf(lead,racers[1].distance)
 	for r in racers:
+		if track.id==track.AGARTHA and r.finished>=0 and r.distance>=track.finish_distance+24:
+			r.speed = 0
+			continue
 		var boost_before = r.boost
 		var charge_before = r.charge
 		var flash_before = r.flash
@@ -675,7 +688,7 @@ func tick(dt: float):
 			fx(r,"skid")
 		if r.flash>flash_before:
 			fx(r,"hit")
-		if r.distance>=track.length*r.lap and r.finished<0:
+		if r.distance>=track.finish_distance*r.lap and r.finished<0:
 			r.best_lap = minf(r.best_lap,clock-r.lap_start)
 			r.lap_start = clock
 			if r.lap==laps:

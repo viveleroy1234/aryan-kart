@@ -308,7 +308,7 @@ func run() -> void:
 	# Build each course and exercise the real race camera at representative turns.
 	game.setup(1)
 	game.cursor = 2
-	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.BEACH,game.Circuit.MONTANA,game.Circuit.CASINO,game.Circuit.CITY,game.Circuit.PRISON]:
+	for expected in [game.Circuit.FIUME,game.Circuit.HYPERBOREA,game.Circuit.WARSAW,game.Circuit.MALL,game.Circuit.BEACH,game.Circuit.MONTANA,game.Circuit.CASINO,game.Circuit.CITY,game.Circuit.AGARTHA,game.Circuit.PRISON]:
 		game.adjust(1)
 		check(game.course==expected,"track selection excludes archived routes")
 	game.adjust(-1)
@@ -319,6 +319,9 @@ func run() -> void:
 		game.mode = 0
 		game.laps = 1
 		game.begin(false)
+		if i==game.Circuit.AGARTHA:
+			check(game.race.laps==1 and game.track.finish_distance<game.track.length,"three stages in one run")
+			check(game.race.pickups.size()==game.track.boxes.size()+14,"tunnel ice obstacles")
 		if i==game.Circuit.MONTANA:
 			check(game.race.pickups.size()>game.track.boxes.size(),"Montana has robot obstacles")
 			var parcel = game.race.weapon_model(false,false)

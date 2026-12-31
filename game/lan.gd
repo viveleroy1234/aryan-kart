@@ -181,7 +181,7 @@ func avatar(slot := 0):
 	var a = {"name":name,"tag":tag,"paint":(game.paint[0]+slot)%8,"custom":profile.custom,
 		"vehicle":game.vehicles[0] if slot==0 else seat_vehicles[slot],"stock":stock,"extended":true,
 		"room_delta":1,"capacity":MAX_PLAYERS,"drive_window":1,"shared":1,"courses":game.Circuit.ACTIVE.max()+1,
-		"hyperborea":1,"beach":1,"casino":1,"city":1,"montana":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
+		"hyperborea":1,"beach":1,"casino":1,"agartha":1,"city":1,"montana":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
 	if slot==0 and seat_count>1:
@@ -500,7 +500,9 @@ func handle(id,p):
 			var profile = decode_avatar(p[2])
 			if not profile or (members.size()>=8 and p[2].get("capacity",8)!=MAX_PLAYERS):
 				return
-			if game.course==game.Circuit.CITY and p[2].get("city")!=1:
+			if game.course==game.Circuit.AGARTHA and p[2].get("agartha")!=1:
+				game.course = game.Circuit.PRISON
+			elif game.course==game.Circuit.CITY and p[2].get("city")!=1:
 				game.course = game.Circuit.PRISON
 			elif game.course==game.Circuit.CASINO and p[2].get("casino")!=1:
 				game.course = game.Circuit.PRISON
@@ -696,7 +698,7 @@ func rows():
 	if host:
 		list.append(["Start race","","start"])
 		list.append(["Track",game.admin.track_name(game.course),"track"])
-		list.append(["Laps",str(game.laps),"laps"])
+		list.append(["Stages","3","wait"] if game.course==game.Circuit.AGARTHA else ["Laps",str(game.laps),"laps"])
 	elif waiting_host:
 		list.append(["Waiting for host","","wait"])
 	elif joined:
@@ -792,6 +794,8 @@ func action(cmd):
 					tracks.erase(game.Circuit.BEACH)
 				if member.get("city")!=1:
 					tracks.erase(game.Circuit.CITY)
+				if member.get("agartha")!=1:
+					tracks.erase(game.Circuit.AGARTHA)
 				if member.get("casino")!=1:
 					tracks.erase(game.Circuit.CASINO)
 				if member.get("montana")!=1:

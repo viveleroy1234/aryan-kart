@@ -5,6 +5,7 @@ uniform vec3 haze : source_color;
 uniform vec3 ridge : source_color;
 uniform bool night;
 uniform bool downtown;
+uniform bool hollow;
 uniform bool polar;
 uniform bool overcast;
 uniform sampler2D solar : filter_linear, repeat_disable;
@@ -48,7 +49,7 @@ void sky(){
 		}
 	}
 	vec3 axis = normalize(downtown ? vec3(1.,0.43,0.) : vec3(0.0,0.29,-1.0));
-	if (!overcast && dot(EYEDIR,axis) > 0.97) {
+	if (!overcast && !hollow && dot(EYEDIR,axis) > 0.97) {
 		vec3 right = downtown ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
 		vec2 p = vec2(dot(EYEDIR,right), dot(EYEDIR,cross(right,axis))) * 6.0;
 		float angle = TIME * 0.09817477;
@@ -77,5 +78,16 @@ void sky(){
 		col = mix(ridge,haze,0.18+0.12*sin(u*8.+1.8));
 	}
 	col = mix(haze,col,smoothstep(-0.02,0.055,y));
+	if (hollow && POSITION.y < -30.) {
+		vec2 uv = floor(EYEDIR.xz*360.)/360.;
+		float trees = noise(uv*16.)*0.52 + noise(uv*55.)*0.35 + noise(uv*134.)*0.25;
+		float rim = abs(y-0.42) + (trees-0.47)*0.45;
+		vec3 mist = mix(vec3(1.,0.87,0.42),vec3(0.06,0.69,0.66),smoothstep(0.,0.46,y));
+		vec3 leaf = mix(vec3(0.013,0.14,0.11),vec3(0.55,0.86,0.15),trees*trees);
+		col = mix(mist,leaf,smoothstep(0.14,0.36,rim));
+		float core = max(0.,dot(EYEDIR,normalize(vec3(0.9,0.32,0.42))));
+		col = mix(col,vec3(1.,0.64,0.12),pow(core,22.0));
+		col = mix(col,vec3(1.,1.,0.74),smoothstep(0.988,0.99,core));
+	}
 	COLOR = floor(col*31.+0.5)/31.;
 }
