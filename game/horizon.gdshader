@@ -4,6 +4,7 @@ uniform vec3 zenith : source_color;
 uniform vec3 haze : source_color;
 uniform vec3 ridge : source_color;
 uniform bool night;
+uniform bool downtown;
 uniform bool polar;
 uniform bool overcast;
 uniform sampler2D solar : filter_linear, repeat_disable;
@@ -46,9 +47,10 @@ void sky(){
 			col = mix(vec3(0.59,0.79,1.0), vec3(1.0,1.0,0.99),smoothstep(0.56,0.69,f));
 		}
 	}
-	vec3 axis = normalize(vec3(0.0,0.29,-1.0));
+	vec3 axis = normalize(downtown ? vec3(1.,0.43,0.) : vec3(0.0,0.29,-1.0));
 	if (!overcast && dot(EYEDIR,axis) > 0.97) {
-		vec2 p = vec2(EYEDIR.x, dot(EYEDIR,cross(vec3(1.,0.,0.),axis))) * 6.0;
+		vec3 right = downtown ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
+		vec2 p = vec2(dot(EYEDIR,right), dot(EYEDIR,cross(right,axis))) * 6.0;
 		float angle = TIME * 0.09817477;
 		vec2 uv = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * p;
 		if (max(abs(uv.x),abs(uv.y)) <= 1.0) {

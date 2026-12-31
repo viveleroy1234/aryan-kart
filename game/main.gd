@@ -54,7 +54,8 @@ func _ready():
 	courses = {Circuit.PRISON:Circuit.Prison.course(),Circuit.FIUME:Circuit.Fiume.course(),
 		Circuit.HYPERBOREA:Circuit.Hyperborea.course(),Circuit.WARSAW:Circuit.Warsaw.course(),
 		Circuit.MALL:Circuit.Mall.course(),Circuit.BEACH:Circuit.Beach.course(),Circuit.MONTANA:Circuit.Montana.course(),
-		Circuit.CASINO:Circuit.Casino.course()}
+		Circuit.CASINO:Circuit.Casino.course(),
+		Circuit.CITY:Circuit.City.course()}
 	add_child(controls)
 	config.load(settings_path)
 	sound.enabled = config.get_value("game","audio",true)
@@ -317,7 +318,7 @@ func begin(new_series := false):
 	cameras[0].h_offset = 0
 	cameras[0].v_offset = 0
 	state = "race"
-	sound.select_music(course==Circuit.FIUME,course==Circuit.HYPERBOREA,course==Circuit.WARSAW,course==Circuit.MONTANA,course==Circuit.CASINO,course==Circuit.BEACH)
+	sound.select_music(course==Circuit.FIUME,course==Circuit.HYPERBOREA,course==Circuit.WARSAW,course==Circuit.MONTANA,course==Circuit.CASINO,course==Circuit.BEACH,course==Circuit.CITY)
 	sound.begin_story()
 	race = Race.new()
 	add_child(race)

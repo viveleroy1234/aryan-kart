@@ -115,6 +115,8 @@ func make_targets():
 		move_target(pickups.back())
 
 func target_model(i):
+	if track.city_guest:
+		return track.city_guest.duplicate()
 	if track.id==track.MONTANA:
 		return track.Montana.robot(i)
 	if track.mall:
@@ -148,13 +150,15 @@ func move_target(target):
 	target.node.position = target.origin+target.right*offset
 	if track.id==track.MONTANA:
 		target.node.position.y += 0.13*sin(clock*4+target.phase)
-	if track.mall or track.mammoth_mesh:
+	if track.city_guest or track.mall or track.mammoth_mesh:
 		var direction = cos(clock*target.rate+target.phase)
 		var heading = -1.53*clampf(direction*5,-1,1)
 		var stride = clock*10+target.phase
 		if track.mall:
 			track.mall.Walker.animate(target.node,stride)
-		var size = 1.14 if track.mall else 0.43
+		var size = 1.14 if track.mall else (0.92 if track.city_guest else 0.43)
+		if track.city_guest:
+			target.node.position.y += absf(sin(stride))*0.13
 		target.node.basis = (track.pose(target.p.x).basis*Basis(Vector3.UP,heading)*Basis(Vector3.BACK,sin(stride)*0.035)).scaled(Vector3.ONE*size)
 
 func set_pickup_visible(box,show_box):
