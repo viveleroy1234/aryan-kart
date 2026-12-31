@@ -44,10 +44,11 @@ static func section(t,i,s):
 	t.band(i,s*10.86,s*24,0.13,0.13,Color("b1acaa") if i%2 else Color("bfb8b2"))
 
 func build(t):
-	var template = Cast.model(t,9,true)
-	template.visibility_range_end = 107
-	template.get_node("Face").visibility_range_end = 88
-	t.city_guest = template
+	for id in [9,7]:
+		var guest = Cast.model(t,id,true)
+		guest.visibility_range_end = 107
+		guest.get_node("Face").visibility_range_end = 88
+		t.city_guests.append(guest)
 	for side in [-1,1]:
 		var tower = Vector3(23*side,-6,-440+side*18)
 		g.frame = Transform3D(Basis(Vector3.UP,0.22).scaled(Vector3(1,0.75,1)),tower)
@@ -97,7 +98,8 @@ func build(t):
 				taxi()
 			if i%22==3:
 				for k in 3:
-					var guest = template if i==3 and side==-1 and k==0 else template.duplicate()
+					var template = t.city_guests[(i/22+k)%2]
+					var guest = template if i==3 and side==-1 and k<2 else template.duplicate()
 					if not guest.get_parent():
 						t.add_child(guest)
 					guest.transform = t.pose(d+k*1.64,side*(12.4+k%2),0.15)

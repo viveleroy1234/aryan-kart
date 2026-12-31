@@ -72,7 +72,7 @@ var minimap := PackedVector2Array()
 var pads = []
 var mall
 var beach
-var city_guest
+var city_guests = []
 var spectator_groups = []
 var mammoth_mesh: Mesh
 var boxes = []
