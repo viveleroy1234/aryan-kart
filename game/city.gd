@@ -59,6 +59,7 @@ func build(t):
 		for y in [52,105,154]:
 			g.box(Vector3.UP*y,Vector3(32.8,2,32.8),Color("a6aaba"))
 		if side<0:
+			smoke(t,g.frame*Vector3(6,158,0))
 			g.tube(Vector3.UP*171,0.65,0.22,27,Color("eae7e1"))
 	g.finish(t).material_override.disable_fog = true
 	# Setback skyline beyond the course, including the pointed midtown spire.
@@ -67,7 +68,7 @@ func build(t):
 		var p = Vector3(sin(theta)*471,0,-cos(theta)*432)
 		if absf(p.x)<54 and p.z<0:
 			continue
-		var h = t.rng.randf_range(27,90)
+		var h = t.rng.randf_range(27,73)
 		g.frame = Transform3D(Basis.IDENTITY,p)
 		var hue = Color("5b6989").lightened(t.rng.randf()*0.32)
 		g.box(Vector3.UP*(h*0.5-4),Vector3(32,h+8,29),hue)
@@ -138,3 +139,46 @@ func taxi():
 			g.box(Vector3(s*0.83,0.88,signf(z)*2.8),Vector3(0.6,0.34,0.14),WHITE if z<0 else Color.RED)
 		for k in 12:
 			g.box(Vector3(s*1.19,1.14+k%2*0.15,k*0.2-1.1),Vector3(0.04,0.16,0.22),BLACK)
+
+func smoke(t,origin):
+	# A single world-space emitter shared by all cameras.
+	var plume = CPUParticles3D.new()
+	plume.amount = 32
+	plume.lifetime = 9
+	plume.preprocess = 9
+	plume.local_coords = false
+	plume.direction = Vector3(0.55,1,0.12)
+	plume.spread = 13
+	plume.initial_velocity_min = 6
+	plume.initial_velocity_max = 9
+	plume.gravity = Vector3(1.45,-0.41,0)
+	plume.scale_amount_min = 0.8
+	plume.scale_amount_max = 1.3
+	plume.scale_amount_curve = Curve.new()
+	plume.scale_amount_curve.add_point(Vector2(0,0.2))
+	plume.scale_amount_curve.add_point(Vector2(1,1))
+	plume.color_ramp = Gradient.new()
+	plume.color_ramp.offsets = PackedFloat32Array([0,0.16,0.6,1])
+	plume.color_ramp.colors = PackedColorArray([Color("22202a99"),Color("24212bdf"),Color("34314090"),Color("534d5900")])
+	var puff = QuadMesh.new()
+	puff.size = Vector2(32,32)
+	var mat = StandardMaterial3D.new()
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.disable_fog = true
+	var tex = GradientTexture2D.new()
+	tex.width = 32
+	tex.height = 32
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5,0.5)
+	tex.fill_to = Vector2(1,0.5)
+	tex.gradient = Gradient.new()
+	tex.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
+	mat.albedo_texture = tex
+	puff.material = mat
+	plume.mesh = puff
+	plume.position = origin
+	t.add_child(plume)
