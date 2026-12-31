@@ -1,6 +1,6 @@
 # Aryan Kart
 
-An arcade kart racer for Godot 4.8 and Windows x64. The eight active tracks are Prison, Fiume 1919, Hyperborea, Warsaw 1945, Shopping Mall, Beach, Montana and Casino. It builds its own roads, scenery, drivers, textures, HUD, engine sounds and effects. No ROM or asset extraction is required.
+An arcade kart racer for Godot 4.8 and Windows x64. The ten active tracks are Prison, Fiume 1919, Hyperborea, Warsaw 1945, Shopping Mall, Beach, Montana, Casino, City and Agartha. It builds its own roads, scenery, drivers, textures, HUD, engine sounds and effects. No ROM or asset extraction is required.
 
 ## Play
 
@@ -89,10 +89,14 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 
 **Casino** loops through a pair of galleries and an atrium. Press **E** or **LB/LT** once after collecting a mystery box to reveal and immediately use its contents. Casino items include the Bomb and Casino Chip. Casino has its own looping soundtrack. Everyone in the lobby needs Casino to select it.
 
-* **Grand Prix** runs the eight-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945 to Shopping Mall to Beach to Montana to Casino. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
+**City** runs through 1.96 km of Manhattan-inspired blocks with crossing pedestrians, yellow cabs and a 1990s skyline. Its soundtrack is `newyork.mp3`.
+
+**Agartha** is a 2.42 km run with three continuous stages. Pass the Antarctic research station, dodge the ice spires in the tunnel and finish in the jungle beneath the inner sun. The lap setting applies only to circuit races. Every lobby member needs the new courses to select them.
+
+* **Grand Prix** runs the ten-race Aurora Cup in order from Prison to Fiume 1919 to Hyperborea to Warsaw 1945 to Shopping Mall to Beach to Montana to Casino to City to Agartha. Points per race run from 12 to 1 in the order 12, 9, 7, 5, 4, 3, 2, 1. Ties go to the better finisher in the last race.
 * **Time trial** runs solo without items. Personal records are saved per track, engine class, lap count and assist setting in `user://settings.cfg`.
 * Pick 100, 150 or 200 cc and one to five laps. Steer assist defaults to off. Release steering to hold your heading through a bend until you steer or hit the rail. Turn assist on in race setup for automatic alignment and edge correction. The 16 stock characters and custom drivers use the handling of their selected vehicle.
-* At speed, tap Space to hop over rough ground. Small hops and drift hops cannot trick. Tap Space at a ramp lip or in the air during a large jump for a spin trick worth 35 Vril on landing. Ground slowdown resumes on touchdown. Drifts no longer charge Vril.
+* At speed, tap Space to hop over rough ground. Small hops and drift hops cannot trick. Tap Space at a ramp lip or in the air during a large jump for a camera-facing wave worth 35 Vril on landing. Ground slowdown resumes on touchdown. Drifts no longer charge Vril.
 * Moving obstacles gesture like the spectators and leave a red mark only after impact. Hitting one gives 20% Vril at an 8% speed cost. Targets return after six seconds or with the next landing wave on Beach. Time trials have no targets. Use a Coin from a red item box for 40% Vril, equal to two obstacle hits. A full meter grants four seconds of Super Boost. Charging pauses during Super Boost.
 * Press the accelerator on **1** for a launch boost. Steer and press Drift for a tiny entry hop into a slide. Motorcycle, Horse, Velociraptor and Bicycle turn inward. Other vehicles swing outward first. Release on blue, orange or purple sparks for 0.74, 1.32 or 1.90 seconds of mini-turbo. Stronger steering into the slide builds charge faster. Charge stays at maximum until you release Drift. Braking hard, spinning or scraping a rail pauses charging without losing the stored turbo. Release and press again to start another slide. Follow another kart closely for a slipstream and drive over orange arrows for more speed.
 * **Panzerfaust** follows its lane. **Evil Eye** homes in on a nearby rival. Hold look behind to fire either backward. A flashing **!** warns of an incoming projectile.
@@ -104,7 +108,9 @@ The revised Fiume route climbs 26 metres from the quays to the ridge, then desce
 
 The game uses a shared 3D world with a chase camera per player. Driving uses distance along the course, lateral position and heading relative to the road. It follows the main route through forks. The geometry is adapted for kart and camera clearance. Original shortcuts, battle arenas, character sprites, music and game physics are outside this build.
 
-The 16 earlier routes are preserved in `archive/circuits.json` outside the game project. The two Python commands below regenerate and check those archived paths only. The eight active routes are built in Godot. Run the tests and export commands from the repository root.
+Updated hosts compress each race snapshot independently when every guest supports it. A missed update does not block the next one. Mixed-version rooms retain the original layout. Run `godot --headless --path game --script ../tools/net_bench.gd` for the ten-seat payload comparison and simulated packet loss tests. For the ten-seat loopback test, start three instances of `godot --headless --path game --script ../tools/lan_test.gd -- --test --lan-test --full` together, adding `--host` to one instance only.
+
+The 16 earlier routes are preserved in `archive/circuits.json` outside the game project. The two Python commands below regenerate and check those archived paths only. The ten active routes are built in Godot. Run the tests and export commands from the repository root.
 
 ```powershell
 python tools/courses.py
