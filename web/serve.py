@@ -1,5 +1,7 @@
 """Serve the export and broker invite-only browser rooms on one origin."""
 import argparse
+import errno
+import socket
 import asyncio
 import itertools
 import json
@@ -177,6 +179,29 @@ def app(folder):
     return site
 
 
+def bind_party(hosts, port):
+    # Reserve the same port on every interface before starting the lobby.
+    # A probe followed by a second bind would race concurrent launches.
+    for candidate in range(port, min(port + 20, 65536)):
+        sockets = []
+        try:
+            for host in hosts:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sockets.append(sock)
+                if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                sock.bind((host, candidate))
+                sock.setblocking(False)
+            return sockets
+        except OSError as exc:
+            for sock in sockets:
+                sock.close()
+            if exc.errno not in (errno.EADDRINUSE, 10048):
+                raise
+            print(f"Port {candidate} is busy. Trying the next port.", flush=True)
+    raise OSError("No available party port. Close an unused server or choose another --port.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bind", default="127.0.0.1", help="Local IP address or wifi for private IPv4 addresses")
@@ -188,10 +213,21 @@ if __name__ == "__main__":
     hosts = [args.bind]
     if args.bind == "wifi":
         import ipaddress
-        import socket
         networks = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
         hosts = ["127.0.0.1"] + sorted({
             ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
             if any(ipaddress.ip_address(ip) in subnet for subnet in networks)
         })
-    web.run_app(app(args.root), host=hosts, port=args.port)
+        if not 1 <= args.port <= 65535:
+            parser.error("Choose a port between 1 and 65535.")
+        try:
+            sockets = bind_party(hosts, args.port)
+        except OSError as exc:
+            parser.error(str(exc))
+        for sock in sockets:
+            ip, port = sock.getsockname()
+            label = "PC only" if ip == "127.0.0.1" else "Share on this network"
+            print(f"{label}  http://{ip}:{port}/", flush=True)
+        web.run_app(app(args.root), sock=sockets, print=None)
+    else:
+        web.run_app(app(args.root), host=hosts, port=args.port)

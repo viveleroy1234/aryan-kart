@@ -3,7 +3,7 @@
 ## Play on the same Wi-Fi
 
 1. On one PC with Python 3.11 or newer installed, extract the ZIP and open **web/Start Browser Party.cmd**. First launch installs the web server dependency in a local virtual environment. Leave this window running. Use a trusted network.
-2. On the PC and each phone, open the same private address printed by the server, for example `http://192.168.0.20:8088/`. The 127.0.0.1 address only works on the PC itself. If Windows prompts, allow the server on private networks only.
+2. On the PC and each phone, open the same private address printed by the server, for example `http://192.168.0.20:8088/`. If port 8088 is busy, the launcher tries the next available port through 8107. Use the exact port printed in the same server window for every player. The 127.0.0.1 address only works on the PC itself. If Windows prompts, allow the server on private networks only.
 3. Set **Player name** on the home screen and enter **Browser party**. The first player to select **Invite** becomes the race host. Numbers distinguish players with the same name. The invited player selects **Join**. Use **Pick driver** and **Kart** before readying up.
 4. The host chooses the track and laps. Each guest selects **Ready**, then the host selects **Start race**. Changing track or laps clears readiness.
 5. Choose **Return to lobby** after the podium. Guests who return before the host stay connected. The host picks the next race. Use **Leave lobby** to disconnect.
