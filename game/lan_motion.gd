@@ -17,6 +17,11 @@ var recovered_inputs = 0
 var skipped_inputs = 0
 const HEADER = 26
 const WEAPON_BYTES = 9
+const PACKED = 128
+const MAX_WEAPONS = 48
+var pack_frames := false
+var previous_hidden
+var slot_by_id = {}
 # Include the hidden integrator state needed to replay steering, drift and rail hits.
 const FIELDS = [&"distance",&"x",&"angle",&"speed",&"steer",&"slide",&"charge",
 	&"boost",&"draft",&"push",&"bump",&"hop",&"flash",&"finished",
@@ -64,11 +69,35 @@ func packet(kind: int,round_id: int,size: int) -> PackedByteArray:
 	data.encode_u32(5,tick)
 	return data
 
+# Keep the routing header readable for packet coalescing. Each body is fully
+# independent, so losing a packet never forces a retransmit or a baseline reset.
+func compress_frame(data: PackedByteArray) -> PackedByteArray:
+	var compressed = data.slice(HEADER).compress(FileAccess.COMPRESSION_FASTLZ)
+	if compressed.is_empty() or compressed.size()+HEADER>=data.size():
+		return data
+	var header = data.slice(0,HEADER)
+	header[25] |= PACKED
+	header.append_array(compressed)
+	return header
+
+func expand_frame(data: PackedByteArray,players: int) -> PackedByteArray:
+	var count = data[25]&0x7f
+	var expected = players*stride+count*WEAPON_BYTES
+	if count>MAX_WEAPONS or data.size()<=HEADER or data.size()>=expected+HEADER:
+		return PackedByteArray()
+	var body = data.slice(HEADER).decompress(expected,FileAccess.COMPRESSION_FASTLZ)
+	if body.size()!=expected:
+		return PackedByteArray()
+	var header = data.slice(0,HEADER)
+	header[25] = count
+	header.append_array(body)
+	return header
+
 func publish(lan):
 	tick += 1
 	var race = lan.game.race
 	var half_tick = tick%2!=0 and not race.ended
-	var count = mini(48,race.weapons.size())
+	var count = mini(MAX_WEAPONS,race.weapons.size())
 	var weapon_start = HEADER+stride*race.count
 	var data = packet(FINISH if race.ended else FRAME,lan.round_id,weapon_start+count*WEAPON_BYTES)
 	data.encode_float(9,race.clock)
@@ -104,6 +133,8 @@ func publish(lan):
 		data[offset+stride-1] = int(r.touching_rail) | (int(r.was_reset)<<1) | (int(r.incoming)<<2) | (int(r.glow_time>0)<<3)
 		# Pack the Vril popup's remaining time into the unused upper nibble.
 		data[offset+stride-1] |= roundi(15*r.rage_time/Racer.RAGE_DURATION)<<4
+	if pack_frames and not race.ended:
+		data = compress_frame(data)
 	# All browser guests negotiate the current format. Cross the JS bridge
 	# once per snapshot rather than serializing nine identical buffers.
 	if lan.get("web") and not race.ended:
@@ -112,7 +143,7 @@ func publish(lan):
 	# Legacy native guests still negotiate packet layout and cadence.
 	var old_frame = PackedByteArray()
 	for id in lan.grid:
-		if id!=1:
+		if id!=1 and id<lan.VIRTUAL:
 			if half_tick and lan.members[id].get("drive_window",0)!=1:
 				continue
 			var legacy = lan.members[id].get("legacy",false)
@@ -210,20 +241,29 @@ func receive(lan,id,data: PackedByteArray):
 	if id!=1 or seq<=newest or data[0] not in [FRAME,FINISH] or data.size()<HEADER:
 		return
 	var weapon_start = HEADER+stride*lan.grid.size()
+	if data[25]&PACKED:
+		if data[0]!=FRAME:
+			return
+		data = expand_frame(data,lan.grid.size())
+		if data.is_empty():
+			return
 	var legacy = data.size()==weapon_start-4*lan.grid.size()+WEAPON_BYTES*data[25]
 	if legacy:
 		data = convert_frame(data,lan.grid.size(),false)
-	if data[25]>48 or data.size()!=weapon_start+WEAPON_BYTES*data[25]:
+	if data[25]>MAX_WEAPONS or data.size()!=weapon_start+WEAPON_BYTES*data[25]:
 		return
 	var clock = data.decode_float(9)
 	var first = data.decode_float(13)
 	if not is_finite(clock) or not is_finite(first):
 		return
+	if slot_by_id.is_empty():
+		for i in lan.grid.size():
+			slot_by_id[lan.grid[i]] = i
 	var offsets = []
 	offsets.resize(lan.grid.size())
 	for j in offsets.size():
 		var offset = HEADER+j*stride
-		var slot = lan.grid.find(data.decode_u32(offset))
+		var slot = slot_by_id.get(data.decode_u32(offset),-1)
 		if slot<0 or offsets[slot]!=null:
 			return
 		for k in FIELDS.size():
@@ -282,7 +322,11 @@ func receive(lan,id,data: PackedByteArray):
 		elif done or newest<0:
 			r.model.transform = race.track.pose(r.distance,r.x)
 	var hidden = data.decode_s64(17)
-	for i in race.pickups.size():
+	var changed = -1 if previous_hidden==null else hidden^previous_hidden
+	previous_hidden = hidden
+	for i in range(race.pickups.size() if changed else 0):
+		if not (changed & (1<<i)):
+			continue
 		if legacy and race.pickups[i].has("phase"):
 			race.pickups[i].node.hide()
 		else:

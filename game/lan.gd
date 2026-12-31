@@ -180,7 +180,7 @@ func avatar(slot := 0):
 	var name = public_name() if slot==0 else "%s P%d"%[seat_label(slot).left(14),slot+1]
 	var a = {"name":name,"tag":tag,"paint":(game.paint[0]+slot)%8,"custom":profile.custom,
 		"vehicle":game.vehicles[0] if slot==0 else seat_vehicles[slot],"stock":stock,"extended":true,
-		"room_delta":1,"capacity":MAX_PLAYERS,"drive_window":1,"shared":1,"courses":game.Circuit.ACTIVE.max()+1,
+		"packed_frame":1,"room_delta":1,"capacity":MAX_PLAYERS,"drive_window":1,"shared":1,"courses":game.Circuit.ACTIVE.max()+1,
 		"hyperborea":1,"beach":1,"casino":1,"agartha":1,"city":1,"montana":1,"mall":1,"warsaw":1,"fiume":FIUME_REVISION,
 		"hair":profile.hair,"tint":profile.tint,"skin":profile.skin,
 		"face":Marshalls.raw_to_base64(portrait.get_image().get_data()) if portrait else ""}
@@ -855,6 +855,13 @@ func start_local():
 	inputs.clear()
 	motion = Motion.new()
 	motion.configure(local_count)
+	if host:
+		# Negotiate once at race start. Older clients keep the existing wire format.
+		motion.pack_frames = true
+		for id in grid:
+			if id!=1 and id<VIRTUAL and members[id].get("packed_frame")!=1:
+				motion.pack_frames = false
+				break
 	game.humans = local_count
 	game.controls.assign_party(local_count,Input.get_connected_joypads())
 	if host:

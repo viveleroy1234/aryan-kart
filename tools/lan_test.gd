@@ -40,9 +40,12 @@ func run():
 		game.course = game.Circuit.BEACH
 	elif host and OS.get_cmdline_user_args().has("--hyperborea"):
 		game.course = game.Circuit.HYPERBOREA
-	var shared = OS.get_cmdline_user_args().has("--shared")
+	var full = OS.get_cmdline_user_args().has("--full")
+	var shared = full or OS.get_cmdline_user_args().has("--shared")
+	if full and host:
+		game.course = game.Circuit.AGARTHA
 	if shared:
-		game.lan.seat_count = 3 if host else 4
+		game.lan.seat_count = (2 if full else 3) if host else 4
 	game.lan.open()
 	game.lan.diagnostics = true
 	began = Time.get_ticks_msec()
@@ -55,13 +58,13 @@ func run():
 		if stage==0:
 			if host:
 				for id in l.peers:
-					if l.peers[id].name.begins_with("BEAR "):
+					if l.peers[id].name.begins_with("BEAR ") and (not full or l.peers.values().filter(func(p):return p.name.begins_with("BEAR ")).size()>=2):
 						l.invite(id)
 						stage = 1
 			elif not l.invites.is_empty():
 				l.accept(l.invites.keys()[0])
 				stage = 1
-		elif stage==1 and l.grid.size()==(7 if shared else 2):
+		elif stage==1 and l.grid.size()==(10 if full else (7 if shared else 2)):
 			var remote = l.members[l.grid[l.local_count]].profile
 			if remote.portrait==null or remote.portrait.get_image().get_pixel(0,0)!=(Color.BLUE if host else Color.RED):
 				push_error("Missing remote avatar")
@@ -90,7 +93,7 @@ func run():
 					return
 				start_distance = game.race.racers[l.local_count].distance
 				if shared:
-					if game.humans!=(3 if host else 4):
+					if game.humans!=game.lan.seat_count or (full and (game.course!=game.Circuit.AGARTHA or (host and not l.motion.pack_frames))):
 						quit(1)
 						return
 					game.controls.assign_party(game.humans,[10,11,12])
@@ -120,7 +123,7 @@ func run():
 				push_error("Missing live LAN stats")
 				quit(1)
 				return
-			print(l.stats_lines," throttle ",l.net.get_peer(l.grid[l.local_count]).get_statistic(ENetPacketPeer.PEER_PACKET_THROTTLE), " tick ",l.motion.tick," frames ",l.motion.frames_used)
+			print(l.stats_lines," throttle ",l.net.get_peer(l.grid[l.local_count] if host else 1).get_statistic(ENetPacketPeer.PEER_PACKET_THROTTLE), " tick ",l.motion.tick," frames ",l.motion.frames_used)
 			var rival = game.race.racers[l.local_count]
 			if shared:
 				for racer in game.race.racers:
@@ -138,8 +141,8 @@ func run():
 			if host and game.race.clock>2.0 and game.state=="race":
 				for r in game.race.racers:
 					if r.finished<0:
-						r.lap = game.laps
-						r.distance = game.track.length*game.laps-0.1
+						r.lap = game.race.laps
+						r.distance = game.track.finish_distance*game.race.laps-0.1
 			if game.state=="results":
 				print("RESULTS ",game.display_name(game.standings[0]))
 				await capture("results")

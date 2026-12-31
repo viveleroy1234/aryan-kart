@@ -26,7 +26,8 @@ class Fixture:
 	var assist = false
 	const ITEMS = ["MONSTER"]
 	func fx(_r,_key): pass
-	func _init():
+	func _init(size := 2):
+		count = size
 		for i in count:
 			var r = Racer.new(i,true,Kart.new())
 			r.distance = 0
@@ -68,6 +69,7 @@ func scenario(label,latency,spread,loss,blackout=false):
 	var guest = Endpoint.new()
 	server.host = true
 	server.loaded[2] = true
+	server.motion.pack_frames = label!="steady"
 	server.grid = [1,2]
 	guest.grid = [2,1]
 	for peer in [server,guest]:
@@ -144,8 +146,59 @@ func scenario(label,latency,spread,loss,blackout=false):
 		return -1
 	return taps
 
+# Measure identical authoritative state sent to nine peers, including a busy
+# projectile field. A receiver must recover arbitrary frames in isolation.
+func full_room():
+	var server = Endpoint.new()
+	server.host = true
+	var race = Fixture.new(10)
+	server.game = {"race":race,"t":0.0}
+	var motion = server.motion
+	for i in 10:
+		server.grid.append(i+1)
+		server.members[i+1] = {"drive_window":1}
+		var r = race.racers[i]
+		r.distance = i*13.4
+		r.x = sin(i)*7
+		r.speed = 27.1+sin(i)*10
+		r.place = i+1
+	for i in 48:
+		race.weapons.append({"uid":i,"s":i*2.67,"x":sin(i)*5,"rocket":true,"homing":false,"direction":1})
+	var raw_bytes = 0
+	var sent_bytes = 0
+	var peak = 0
+	for tick in 240:
+		race.clock = tick*STEP
+		if tick%5==0:
+			race.weapons.pop_back()
+		for r in race.racers:
+			r.distance += r.speed*STEP
+			r.steer = sin(tick*0.037+r.slot)
+			r.angle = r.steer*0.14
+			r.charge = maxf(r.steer,0.0)
+			server.inputs[r.slot+1] = {"seq":tick}
+		motion.pack_frames = false
+		motion.publish(server)
+		var raw = server.wire[0]
+		server.wire.clear()
+		motion.tick -= 1
+		motion.pack_frames = true
+		motion.publish(server)
+		var sent = server.wire[0]
+		if server.wire.size()!=9 or motion.expand_frame(sent,10)!=raw:
+			push_error("Snapshot round-trip failed")
+			return false
+		server.wire.clear()
+		raw_bytes += raw.size()
+		sent_bytes += sent.size()
+		peak = maxi(peak,sent.size())
+	print("10 seats, 9 guests, 60 Hz. Payload B/s ",raw_bytes*9/4," -> ",sent_bytes*9/4," peak packet ",peak)
+	race.dispose()
+	server.free()
+	return sent_bytes<raw_bytes and peak<=1200
+
 func _initialize():
-	var good = scenario("steady",1,0,0.0)==15
+	var good = full_room() and scenario("steady",1,0,0.0)==15
 	good = scenario("bursty",1,2,.08)==15 and good
 	good = scenario("distance",3,3,.1,true)==15 and good
 	quit(0 if good else 1)
