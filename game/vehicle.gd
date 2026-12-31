@@ -12,6 +12,7 @@ const RED = Color("f54532")
 var g = Geo.new()
 var paint: Color
 var kart
+var right_hand
 var seat := Vector3.ZERO
 var lean := 0.045
 
@@ -82,7 +83,15 @@ func wheel(x,z,r,width,steers := false,hub := STEEL):
 	kart.wheels.append(node)
 
 func hands(x,y,z):
+	if kart is Dictionary and kart.get("bare",false):
+		return
 	for side in [-1,1]:
+		var body_mesh = g
+		if side==1 and not kart is Dictionary:
+			g = Geo.new()
 		var hand = Vector3(x+0.36*side,y,z)
 		rod(seat+Vector3(0.33*side,1.02,0),hand,0.126,paint)
 		g.ball(hand,Vector3.ONE*0.144,CREAM,8,5)
+		if g!=body_mesh:
+			right_hand = g.finish(kart.shell)
+			g = body_mesh

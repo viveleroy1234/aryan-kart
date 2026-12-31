@@ -164,7 +164,7 @@ func animal(t,d,x,bare,size,rider_allowed=true):
 	while animals.size()<=id:
 		var root = Node3D.new()
 		var mount = Raptor.new()
-		mount.kart = {"shell":root}
+		mount.kart = {"shell":root,"bare":animals.is_empty()}
 		mount.paint = Color("bc8450")
 		mount.body()
 		mount.g.finish(root)

@@ -32,7 +32,7 @@ static func portrait_view(parent,i,texture=null):
 	camera.look_at(Vector3(0,1.99,0))
 	return vp
 
-static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedaling:=false):
+static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedaling:=false,rigged:=false):
 	var g = Geo.new()
 	var coat = Color(COAT[i])
 	var texture = portrait_texture if portrait_texture else FACES
@@ -40,6 +40,7 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 	var metal = Color("dedede") if i in [1,4,5,8,10,11] else GOLD
 	var trim = [Color("493329"),INK,Color("14433e"),GOLD,WHITE,INK,WHITE,INK,INK,WHITE,Color("3c2824"),INK,INK,Color("263344"),Color("c4c4c4"),Color("88e9e9")][i]
 	var glove = [skin,INK,WHITE,WHITE,INK,skin,skin,skin,skin,skin,trim,skin,skin,Color("493329"),skin,skin][i]
+	var sleeve = Geo.new() if rigged else null
 	var pants = INK if i in [11,14,15] else Color("172338") if i==10 else coat
 	if standing:
 		g.frame.origin.y = 0.49
@@ -55,19 +56,22 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 			g.ball(Vector3(x,0.255,-0.61),Vector3(0.16,0.13,0.255),INK)
 		var arm = Basis(Vector3.RIGHT,0.14 if standing else 0.89)
 		var shoulder = Vector3(s*0.428,1.145,0)
-		g.ball(shoulder,Vector3.ONE*0.173,coat)
-		g.tube(shoulder-arm.y*0.25,0.127,0.163,0.54,coat,9,arm)
-		g.tube(shoulder-arm.y*0.455,0.137,0.143,0.117,trim,9,arm)
-		g.ball(shoulder-arm.y*0.585,Vector3.ONE*0.147,glove)
+		var part = sleeve if rigged and s==1 else g
+		if part==sleeve:
+			sleeve.frame.origin = -shoulder
+		part.ball(shoulder,Vector3.ONE*0.173,coat)
+		part.tube(shoulder-arm.y*0.25,0.127,0.163,0.54,coat,9,arm)
+		part.tube(shoulder-arm.y*0.455,0.137,0.143,0.117,trim,9,arm)
+		part.ball(shoulder-arm.y*0.585,Vector3.ONE*0.147,glove)
 		if i==15:
 			for j in 3:
-				g.tube(shoulder-arm.y*(0.133+j*0.102),0.171,0.171,0.105,WHITE if j==1 else Color("ffa9ce"),9,arm)
+				part.tube(shoulder-arm.y*(0.133+j*0.102),0.171,0.171,0.105,WHITE if j==1 else Color("ffa9ce"),9,arm)
 		if i==7:
-			g.tube(shoulder-arm.y*0.21,0.158,0.17,0.14,Color("8895a4"),9,arm)
+			part.tube(shoulder-arm.y*0.21,0.158,0.17,0.14,Color("8895a4"),9,arm)
 		if i<5:
-			g.box(shoulder+Vector3(0,0.16,0),Vector3(0.24,0.045,0.17),metal)
+			part.box(shoulder+Vector3(0,0.16,0),Vector3(0.24,0.045,0.17),metal)
 		if s==1 and i==0:
-			g.tube(shoulder-arm.y*0.19,0.166,0.172,0.146,Color("bc2924"),10,arm)
+			part.tube(shoulder-arm.y*0.19,0.166,0.172,0.146,Color("bc2924"),10,arm)
 	g.tube(Vector3(0,0.917,0),0.435,0.402,0.846,coat,12)
 	g.tube(Vector3(0,0.764,0),0.44,0.437,0.15 if i==8 else 0.102,metal if i==8 else INK,12)
 	if i<14:
@@ -110,6 +114,11 @@ static func model(parent,i,standing=false,portrait_texture=null,tilt:=0.0,pedali
 	if tilt==0:
 		head(g,i,skin)
 	var mesh = g.finish(parent)
+	if rigged:
+		var arm_mesh = sleeve.finish(mesh)
+		arm_mesh.name = "RightArm"
+		arm_mesh.position = -sleeve.frame.origin
+		arm_mesh.material_override.albedo_texture = null
 	mesh.material_override.albedo_texture = null
 	if tilt==0:
 		fit_face(mesh,texture,skin,i,standing)

@@ -16,6 +16,8 @@ var foot_sparks: Array[CPUParticles3D] = []
 var shield: MeshInstance3D
 var sparks: Node3D
 var driver: Node3D
+var wave_arm: MeshInstance3D
+var custom_wave := false
 var wheels = []
 var car_id: int
 const Vehicles = preload("res://vehicles.gd")
@@ -50,10 +52,18 @@ func rider(g,profile,paint,stock_face):
 		g.ball(Vector3(0,1.15,0),Vector3(0.44,0.13,0.42),paint)
 		custom_head(g,profile,paint,skin)
 		driver = g.finish(shell)
+		custom_wave = true
+		var arm = Basis(Vector3.RIGHT,0.89)
+		g.tube(-arm.y*0.24,0.122,0.151,0.53,paint,9,arm)
+		g.ball(-arm.y*0.57,Vector3.ONE*0.15,skin)
+		wave_arm = g.finish(driver)
+		wave_arm.position = Vector3(0.42,1.12,0)
+		wave_arm.hide()
 		if profile.portrait:
 			Cast.fit_face(driver,profile.portrait,skin)
 	else:
-		driver = Cast.model(shell,stock,false,stock_face,0.0,vehicle_id==12)
+		driver = Cast.model(shell,stock,false,stock_face,0.0,vehicle_id==12,true)
+		wave_arm = driver.get_node("RightArm")
 	driver.position = vehicle.seat
 	if not custom and stock==10 and vehicle_id==1:
 		driver.position.y += 0.22 # Clear the high bench back.
@@ -195,7 +205,18 @@ func update_glow(dt,active):
 
 func animate(dt, r, clock):
 	update_glow(dt,r.glow_time>0 and r.boost>0)
-	shell.rotation.y = -r.visual_angle() - r.slide*(0.14 if r.inward else 0.31) + TAU*r.spin/0.85 + r.air.visual_angle
+	# Ease into a half turn and hold the greeting through the apex.
+	var progress = fposmod(r.air.visual_angle,TAU)/TAU
+	var enter = smoothstep(0.0,0.31,progress)
+	var exit = smoothstep(0.69,1.0,progress)
+	var wave = enter-exit
+	var yaw = -r.visual_angle() - r.slide*(0.14 if r.inward else 0.31)
+	shell.rotation.y = yaw*(1.0-wave) + TAU*r.spin/0.85 + PI*(enter+exit)
+	if wave_arm:
+		wave_arm.visible = not custom_wave or wave>0.01
+		wave_arm.basis = Basis(Vector3.BACK,wave*(PI*0.75+0.19*sin(progress*TAU*3)))*Basis(Vector3.RIGHT,-0.89*wave)*Basis.from_scale(Vector3(1,1+0.29*wave,1+0.29*wave))
+		if vehicle and vehicle.right_hand:
+			vehicle.right_hand.visible = wave<0.01
 	shell.rotation.x = clampf(r.air.vertical_velocity*0.019,-0.16,0.16) if r.air.airborne else 0.0
 	shell.rotation.z = r.steer*(vehicle.lean if vehicle else 0.045)
 	shell.position.y = r.height
